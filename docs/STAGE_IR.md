@@ -11,14 +11,14 @@ Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Stage boundaries, [MCP_TOO
 ## Stage pipeline (v0)
 
 ```text
-Parse → Extract → Resolve → Store (writers shipped; orchestration P5 scope 41) → Query → MCP
+Parse → Extract → Resolve → Store (`repomagic.ingest.ingest_repo`) → Query → MCP
 ```
 
 ```mermaid
 flowchart LR
   Parse["Parse: ParseUnit"] --> Extract["Extract: ExtractBundle"]
   Extract --> Resolve["Resolve: ResolveResult"]
-  Resolve --> Store["Store: writers shipped; orchestration pending"]
+  Resolve --> Store["Store: ingest_repo"]
   Extract --> Candidates["Entry/Sink candidates"]
 ```
 
