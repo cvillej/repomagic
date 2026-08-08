@@ -209,7 +209,7 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 
 Deferred until **H2** after P3 path fidelity:
 
-- Postgres 3NF product inventory schema sketch  
+- ~~Postgres 3NF product inventory schema sketch~~ → [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (H2 scope 32: `inventory` schema sketch + [`schema/inventory/`](../schema/inventory/))  
 - Eval harness specialist agents + suite reporting at scale  
 - Zoekt MCP product integration  
 - Optional barium attachment model  
@@ -219,6 +219,10 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 ---
 
 ## Changelog
+
+### 0.1.11
+
+- H2 scope 32: Postgres 3NF product inventory schema sketch — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (`inventory.repo`, `index_run`, `file`, `symbol`, `import_decl`; reference DDL at [`schema/inventory/`](../schema/inventory/)).
 
 ### 0.1.10
 
