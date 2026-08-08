@@ -4,7 +4,7 @@
 
 Define the **Postgres 3NF product inventory schema** for H2 dual-store: factual metadata about indexed repos, files, symbols, and imports. Inventory shaped in H2 scope 32; Alembic migration, SQLAlchemy models, and ingest writers land in later build scopes.
 
-Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D1/D6; [STAGE_IR.md](./STAGE_IR.md) (extract IR field shapes); sibling H2 scopes: graph store + provenance ([GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md), scope 33), inventory MCP contract (scope 34).
+Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D1/D6; [STAGE_IR.md](./STAGE_IR.md) (extract IR field shapes); sibling H2 scopes: graph store + provenance ([GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md), scope 33), inventory MCP contract ([INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), scope 34).
 
 ---
 
@@ -283,7 +283,7 @@ Control fixture [`eval/fixtures/same-file-chain/chain.go`](../eval/fixtures/same
 | Deferred to | Topic |
 |-------------|-------|
 | ~~H2 scope 33~~ | ~~Graph nodes/edges, confidence, provenance records~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
-| H2 scope 34 | Inventory MCP tool contract (`repo_info`, `find_symbol`, etc.) |
+| ~~H2 scope 34~~ | ~~Inventory MCP tool contract (`repo_info`, `find_symbol`, etc.)~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
 | H2 scope 35 | Zoekt MCP product surface |
 | Later build | Alembic migration, SQLAlchemy models, ingest writers |
 | Later | Eval suite metadata tables, barium enrichment |

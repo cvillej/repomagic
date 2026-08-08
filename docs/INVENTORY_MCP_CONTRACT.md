@@ -1,0 +1,540 @@
+# MCP Tool Contract — v0 Inventory Tools
+
+## Purpose
+
+Define the **agent-facing MCP tool I/O contract** for v0 Postgres inventory (facts) tools: `repo_info`, `list_files`, and `find_symbol`. Contract shaped in H2 scope 34; MCP server handlers and Postgres query layer land in later build scopes.
+
+Related docs: [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres 3NF schema), [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D6; sibling structure tools: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md); sibling Zoekt contract (H2 scope 35).
+
+---
+
+## Tool family (v0)
+
+| Tool | Purpose |
+|------|---------|
+| `repo_info` | Repo on disk, last indexed, remote URL, file count, languages; optional generated summary |
+| `list_files` | List files under a repo-relative path prefix |
+| `find_symbol` | Find symbol locations by name and optional kind filter |
+
+**Out of scope for this contract:** structure tools (`path`, `callers`, `callees`) → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md); Zoekt/search MCP (H2 scope 35); barium attachment tools; `list_imports` and other inventory tables not required by ARCHITECTURE example questions.
+
+---
+
+## Shared types
+
+Inventory tools return **deterministic facts** from Postgres `inventory` schema rows. No confidence tiers, resolution methods, or call edges — those belong to structure tools and the graph store.
+
+### Path and line rules
+
+Shared with [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) and [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md):
+
+| Rule | Detail |
+|------|--------|
+| File paths | Repo-relative, forward slashes, no leading `./` |
+| Line numbers | 1-based, inclusive `end_line` when present |
+| Symbol names | Human-readable (`TaskHandler.CreateTask`, `samefilechain.Mid`) |
+
+### `Location`
+
+Same shape as structure tools — a source span in a repo:
+
+```json
+{
+  "file": "internal/rest/task_handler.go",
+  "start_line": 36,
+  "end_line": 82,
+  "symbol": "TaskHandler.CreateTask"
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `file` | yes | Repo-relative path |
+| `start_line` | yes | 1-based start line |
+| `end_line` | no | 1-based end line (inclusive) |
+| `symbol` | no | Human-readable symbol name at this location |
+
+### `RepoRef`
+
+Every inventory tool accepts a repo handle as a plain string argument `repo`. Callers may pass:
+
+- Absolute `local_path` (canonical inventory key), e.g. `/Users/dev/eval/fixtures/r2-slice`
+- Suite repo id (eval harness), e.g. `MarioCarrion/todo-api-microservice-example@67d074…`
+- Eval fixture path key, e.g. `eval/fixtures/same-file-chain`
+
+Implementations resolve `repo` to `inventory.repo.local_path` or surrogate `repo_id`. Resolution rules are implementation detail; the contract requires consistent lookup for the same repo across all three tools.
+
+### `SymbolKind`
+
+Closed enum matching [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) `inventory.symbol.kind`:
+
+`func` | `method` | `type` | `var` | `const` | `other`
+
+### `IndexStatus`
+
+Enum from `inventory.index_run.status`:
+
+`running` | `succeeded` | `failed`
+
+### `LanguageCount`
+
+```json
+{
+  "language": "go",
+  "file_count": 42
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `language` | yes | Language tag from `inventory.file.language` |
+| `file_count` | yes | Count of files with this language in the repo |
+
+### `GeneratedField`
+
+Optional text that is **not** a pipeline fact — must be labeled so agents do not treat it as indexed evidence.
+
+```json
+{
+  "text": "Todo API microservice with REST handlers and PostgreSQL persistence.",
+  "provenance": "generated"
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `text` | yes | The generated content |
+| `provenance` | yes | Always `"generated"` in v0 |
+
+**Rule:** Any field populated by LLM or heuristic summarization (e.g. `inventory.repo.summary`) must use `GeneratedField`, never a bare string presented as fact.
+
+### `FileEntry`
+
+```json
+{
+  "path": "internal/rest/task_handler.go",
+  "language": "go",
+  "size_bytes": 4096
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `path` | yes | Repo-relative file path |
+| `language` | yes | Language tag |
+| `size_bytes` | yes | File size at last index |
+
+### `SymbolMatch`
+
+A symbol row joined to its file path — location facts only, no graph edges.
+
+```json
+{
+  "location": {
+    "file": "internal/rest/task_handler.go",
+    "start_line": 36,
+    "end_line": 82,
+    "symbol": "TaskHandler.CreateTask"
+  },
+  "name": "CreateTask",
+  "kind": "method",
+  "qualified_name": "rest.TaskHandler.CreateTask",
+  "package_path": "github.com/MarioCarrion/todo-api-microservice-example/internal/rest"
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `location` | yes | File path + line span |
+| `name` | yes | Short symbol name |
+| `kind` | yes | `SymbolKind` |
+| `qualified_name` | no | Fully qualified name when known |
+| `package_path` | no | Declaring package/module path |
+
+---
+
+## Tool: `repo_info`
+
+Answer boring factual questions about an indexed repo: where on disk, when last indexed, how many files, what languages.
+
+Maps to ARCHITECTURE example questions: *Where is this repo on disk? When was it last indexed? How many files? What languages?*
+
+### Arguments
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `repo` | string | required | Repo handle (see `RepoRef`) |
+
+### Result
+
+```json
+{
+  "found": true,
+  "local_path": "/Users/dev/eval/fixtures/r2-slice",
+  "remote_url": "github.com/MarioCarrion/todo-api-microservice-example",
+  "last_indexed_at": "2026-08-08T12:00:00Z",
+  "index_status": "succeeded",
+  "file_count": 128,
+  "languages": [
+    { "language": "go", "file_count": 120 },
+    { "language": "sql", "file_count": 8 }
+  ],
+  "summary": {
+    "text": "Todo API microservice with REST handlers and PostgreSQL persistence.",
+    "provenance": "generated"
+  }
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `found` | yes | `false` when repo is not in inventory; other fields omitted or null |
+| `local_path` | when found | Absolute filesystem path |
+| `remote_url` | no | Git remote if known |
+| `last_indexed_at` | when found | `finished_at` of last successful `index_run` (ISO 8601) |
+| `index_status` | when found | Status of last successful run |
+| `file_count` | when found | Derived count from `inventory.file` |
+| `languages` | when found | Per-language file counts, descending by count |
+| `summary` | no | Optional `GeneratedField`; omit when not stored |
+
+**Semantics:**
+
+- `found=false`: repo string did not match any `inventory.repo` row. Do not invent defaults.
+- `last_indexed_at` is null when repo exists but has no successful index run yet.
+- Counts and languages are facts from indexed rows, not estimates.
+
+---
+
+## Tool: `list_files`
+
+List files under a repo-relative path prefix.
+
+Maps to ARCHITECTURE example question: *List files under `internal/handlers/`.*
+
+### Arguments
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `repo` | string | required | Repo handle |
+| `path_prefix` | string | required | Repo-relative prefix; forward slashes; trailing `/` optional |
+| `limit` | integer | `200` | Maximum files returned |
+
+### Result
+
+```json
+{
+  "found": true,
+  "files": [
+    {
+      "path": "internal/rest/task_handler.go",
+      "language": "go",
+      "size_bytes": 4096
+    },
+    {
+      "path": "internal/rest/routes.go",
+      "language": "go",
+      "size_bytes": 1024
+    }
+  ]
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `found` | yes | `false` when repo not in inventory |
+| `files` | when found | Sorted by `path` ascending; empty array when prefix matches nothing |
+
+**Semantics:**
+
+- Prefix match: `path LIKE path_prefix || '%'` (normalize trailing slash).
+- `found=false` when repo unknown; `found=true` with empty `files` when prefix has no matches.
+- Does not return file contents or symbol lists — use Zoekt (scope 35) or `find_symbol`.
+
+---
+
+## Tool: `find_symbol`
+
+Find symbols by short name with optional kind filter.
+
+Maps to ARCHITECTURE example question: *Where is function `CreateTask`? File path and line number.*
+
+### Arguments
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `repo` | string | required | Repo handle |
+| `name` | string | required | Short symbol name (exact match) |
+| `kinds` | `SymbolKind[]` | omit = all | Filter by symbol kind; e.g. `["func", "method"]` for functions |
+| `limit` | integer | `50` | Maximum matches returned |
+
+### Result
+
+```json
+{
+  "found": true,
+  "matches": [
+    {
+      "location": {
+        "file": "internal/rest/task_handler.go",
+        "start_line": 36,
+        "end_line": 82,
+        "symbol": "TaskHandler.CreateTask"
+      },
+      "name": "CreateTask",
+      "kind": "method",
+      "qualified_name": "rest.TaskHandler.CreateTask",
+      "package_path": "github.com/MarioCarrion/todo-api-microservice-example/internal/rest"
+    }
+  ]
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `found` | yes | `false` when repo not in inventory |
+| `matches` | when found | Sorted by `location.file` then `location.start_line`; empty when name not found |
+
+**Semantics:**
+
+- Exact match on `inventory.symbol.name` (case-sensitive for Go).
+- Default `kinds` filter for “where is function X?”: `["func", "method"]` is a common caller choice but omitting `kinds` returns all kinds.
+- Multiple matches are valid (overloaded names, duplicate identifiers across packages).
+- Results are **extract facts**, not resolved call targets — use structure tools for callers/callees.
+
+---
+
+## Non-goals (this document)
+
+| Deferred to | Topic |
+|-------------|-------|
+| [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | Structure/path tools with confidence |
+| H2 scope 35 | Zoekt search MCP tool family |
+| Later build | MCP server handlers, Postgres query layer, Alembic migration, ingest writers |
+| Later | `list_imports`, index-run history tools, eval suite metadata tools |
+| Out of scope | Call edges, confidence tiers, Zoekt hits, barium evidence in inventory responses |
+
+---
+
+## Worked examples
+
+### Example 1 — Control: same-file chain (`ctrl-same-file-chain`)
+
+Fixture: [eval/fixtures/same-file-chain/chain.go](../eval/fixtures/same-file-chain/chain.go)
+
+#### `repo_info` request
+
+```json
+{
+  "repo": "eval/fixtures/same-file-chain"
+}
+```
+
+#### `repo_info` response (illustrative)
+
+```json
+{
+  "found": true,
+  "local_path": "/Users/dev/repomagic/eval/fixtures/same-file-chain",
+  "remote_url": null,
+  "last_indexed_at": "2026-08-08T10:00:00Z",
+  "index_status": "succeeded",
+  "file_count": 1,
+  "languages": [
+    { "language": "go", "file_count": 1 }
+  ]
+}
+```
+
+#### `list_files` request
+
+```json
+{
+  "repo": "eval/fixtures/same-file-chain",
+  "path_prefix": "",
+  "limit": 50
+}
+```
+
+#### `list_files` response
+
+```json
+{
+  "found": true,
+  "files": [
+    {
+      "path": "chain.go",
+      "language": "go",
+      "size_bytes": 512
+    }
+  ]
+}
+```
+
+#### `find_symbol` request (`Entry`)
+
+```json
+{
+  "repo": "eval/fixtures/same-file-chain",
+  "name": "Entry",
+  "kinds": ["func"],
+  "limit": 10
+}
+```
+
+#### `find_symbol` response
+
+```json
+{
+  "found": true,
+  "matches": [
+    {
+      "location": {
+        "file": "chain.go",
+        "start_line": 6,
+        "end_line": 8,
+        "symbol": "Entry"
+      },
+      "name": "Entry",
+      "kind": "func",
+      "qualified_name": "samefilechain.Entry",
+      "package_path": "samefilechain"
+    }
+  ]
+}
+```
+
+---
+
+### Example 2 — R2: HTTP create task slice (`r2-slice`)
+
+Fixture slice: [eval/fixtures/r2-slice/](../eval/fixtures/r2-slice/)
+
+#### `repo_info` request
+
+```json
+{
+  "repo": "MarioCarrion/todo-api-microservice-example@67d0742177b5dbc9ddfcddaf4769d814d8ba0d5d"
+}
+```
+
+#### `repo_info` response (illustrative)
+
+```json
+{
+  "found": true,
+  "local_path": "/Users/dev/repomagic/eval/fixtures/r2-slice",
+  "remote_url": "github.com/MarioCarrion/todo-api-microservice-example",
+  "last_indexed_at": "2026-08-08T11:00:00Z",
+  "index_status": "succeeded",
+  "file_count": 128,
+  "languages": [
+    { "language": "go", "file_count": 120 },
+    { "language": "sql", "file_count": 8 }
+  ],
+  "summary": {
+    "text": "Todo API microservice with REST handlers and PostgreSQL persistence.",
+    "provenance": "generated"
+  }
+}
+```
+
+#### `list_files` request
+
+```json
+{
+  "repo": "eval/fixtures/r2-slice",
+  "path_prefix": "internal/rest/",
+  "limit": 50
+}
+```
+
+#### `list_files` response (sample)
+
+```json
+{
+  "found": true,
+  "files": [
+    {
+      "path": "internal/rest/routes.go",
+      "language": "go",
+      "size_bytes": 2048
+    },
+    {
+      "path": "internal/rest/task_handler.go",
+      "language": "go",
+      "size_bytes": 4096
+    }
+  ]
+}
+```
+
+#### `find_symbol` request (`CreateTask`)
+
+```json
+{
+  "repo": "eval/fixtures/r2-slice",
+  "name": "CreateTask",
+  "kinds": ["func", "method"],
+  "limit": 20
+}
+```
+
+#### `find_symbol` response (illustrative)
+
+```json
+{
+  "found": true,
+  "matches": [
+    {
+      "location": {
+        "file": "internal/rest/task_handler.go",
+        "start_line": 36,
+        "end_line": 82,
+        "symbol": "TaskHandler.CreateTask"
+      },
+      "name": "CreateTask",
+      "kind": "method",
+      "qualified_name": "rest.TaskHandler.CreateTask",
+      "package_path": "github.com/MarioCarrion/todo-api-microservice-example/internal/rest"
+    }
+  ]
+}
+```
+
+Line numbers in R2 examples are approximate for illustration; implementations must match the pinned repo revision.
+
+---
+
+## Contract violations
+
+The following responses **break** this contract:
+
+1. **Structural smuggling:** returning `Edge`, `confidence`, or `method` fields in inventory tool results.
+2. **Search smuggling:** returning Zoekt hit snippets or relevance scores from inventory tools.
+3. **Generated-as-fact:** returning `repo.summary` as a plain string without `provenance: "generated"`.
+4. **Graph joins required:** inventory answers that require Neo4j traversal to produce (callers, paths, unresolved call sites).
+5. **Invented counts:** file or language counts not derived from `inventory.file` rows.
+
+Honest empty results are valid: `found=true` with `matches=[]` when symbol name not found; `found=false` when repo not indexed.
+
+---
+
+## Agent evaluation alignment
+
+Inventory tools complement structure tools in agent workflows:
+
+1. Use `repo_info` to confirm repo is indexed and pick languages before deeper exploration.
+2. Use `list_files` to narrow directory scope before Zoekt or graph queries.
+3. Use `find_symbol` to locate a symbol's file/line before calling `path` or `callers`.
+
+Implementers of the inventory MCP build scope should treat this document and the Pydantic models in [`src/repomagic/mcp/inventory_contract.py`](../src/repomagic/mcp/inventory_contract.py) as the schema source of truth until formal JSON Schema files are added.
+
+---
+
+## Changelog
+
+### 0.1.0
+
+- Initial v0 contract shaped in H2 scope 34 (`Inventory MCP tool contract sketch`)
+- Tools: `repo_info`, `list_files`, `find_symbol`
+- Shared types, fact vs generated semantics, control + R2 worked examples

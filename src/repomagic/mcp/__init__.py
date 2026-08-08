@@ -1,4 +1,4 @@
-"""MCP tool I/O contracts — docs/MCP_TOOL_CONTRACT.md."""
+"""MCP tool I/O contracts — docs/MCP_TOOL_CONTRACT.md, docs/INVENTORY_MCP_CONTRACT.md."""
 
 from repomagic.mcp.contract import (
     CalleesRequest,
@@ -11,15 +11,41 @@ from repomagic.mcp.contract import (
     SymbolRef,
     UnresolvedItem,
 )
+from repomagic.mcp.inventory_contract import (
+    FileEntry,
+    FindSymbolRequest,
+    FindSymbolResult,
+    GeneratedField,
+    GeneratedProvenance,
+    IndexStatus,
+    LanguageCount,
+    ListFilesRequest,
+    ListFilesResult,
+    RepoInfoRequest,
+    RepoInfoResult,
+    SymbolMatch,
+)
 
 __all__ = [
     "CalleesRequest",
     "CallersRequest",
     "EdgesResult",
+    "FileEntry",
+    "FindSymbolRequest",
+    "FindSymbolResult",
+    "GeneratedField",
+    "GeneratedProvenance",
+    "IndexStatus",
+    "LanguageCount",
+    "ListFilesRequest",
+    "ListFilesResult",
     "PathItem",
     "PathRequest",
     "PathResult",
+    "RepoInfoRequest",
+    "RepoInfoResult",
     "SinkLabel",
+    "SymbolMatch",
     "SymbolRef",
     "UnresolvedItem",
 ]
