@@ -16,4 +16,4 @@ Apply migrations from repo root:
 uv run alembic upgrade head
 ```
 
-Neo4j structure writers landed in P5 scope 39 (test-only callers); dual-store orchestration lands in P5 scope 41; Neo4j-backed structure MCP cutover in scope 45.
+Neo4j structure writers landed in P5 scope 39; dual-store orchestration shipped in P5 scope 41; Neo4j-backed structure MCP cutover in scope 45.

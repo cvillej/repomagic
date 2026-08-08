@@ -91,6 +91,8 @@ Pitch sequencing is stored in `shapeup.pitch_dependency` (seeded: P3 depends on 
 | `repomagic-shapeup scope add --pitch P0 --name "..."` | Add scope to active bet |
 | `repomagic-shapeup scope done --scope-id 1` | Mark scope complete |
 | `repomagic-shapeup scope close 1 --note "…"` | Mark done + optional decision + show next work |
+| `repomagic-shapeup scope close-from-commit-msg PATH` | Close scopes from `Closes-Scope:` trailers (git hook) |
+| `repomagic-shapeup hooks install` | Set `core.hooksPath` to `.githooks` |
 | `repomagic-shapeup doctor` | Report plan desync **errors** only (non-zero exit if findings) |
 | `repomagic-shapeup audit` | Full audit: errors + warnings across DB and docs; `--strict` elevates warnings |
 | `repomagic-shapeup hill update --scope-id 1 --phase uphill` | Record hill movement |
@@ -146,8 +148,8 @@ Shape Up integration tests use a **transactional rollback fixture** (`shapeup_se
 |------|------------|
 | What's next | [`.cursor/rules/shapeup-whats-next.mdc`](../.cursor/rules/shapeup-whats-next.mdc) |
 | Plan review before closeout | [`.cursor/rules/shapeup-plan-review.mdc`](../.cursor/rules/shapeup-plan-review.mdc) |
-| Scope closeout + verify `next` (before claiming done; before commit when possible) | [`.cursor/rules/shapeup-scope-closeout.mdc`](../.cursor/rules/shapeup-scope-closeout.mdc) |
+| Scope closeout + verify `next` (via `Closes-Scope` trailer or manual `scope close`) | [`.cursor/rules/shapeup-scope-closeout.mdc`](../.cursor/rules/shapeup-scope-closeout.mdc) |
 | Reconcile plan desync | `repomagic-shapeup audit` (full) or `doctor` (errors only) |
 | Agent notes | [AGENT_NOTES.md](./AGENT_NOTES.md) |
 
-Endgame order: **tests green → plan review → scope close + verify `next` → commit (when asked)**. No git hooks auto-close scopes.
+Endgame order: **tests green → plan review → git commit with `Closes-Scope: N` → hook closes + verify `next` → push**. Install hooks: `uv run repomagic-shapeup hooks install`.

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import subprocess
 from datetime import date
+from pathlib import Path
 
 import typer
 from rich.console import Console
 from rich.table import Table
 
+from repomagic.config import find_repo_root
 from repomagic.shapeup.db import session_scope
 from repomagic.shapeup.models import Appetite, CyclePhase, HillPhase, PitchStatus
 from repomagic.shapeup.service import ShapeUpService
@@ -23,6 +26,7 @@ bet_app = typer.Typer(help="Betting table commands.")
 scope_app = typer.Typer(help="Scope commands.")
 hill_app = typer.Typer(help="Hill chart commands.")
 decision_app = typer.Typer(help="Decision log commands.")
+hooks_app = typer.Typer(help="Git hooks commands.")
 
 app.add_typer(cycle_app, name="cycle")
 app.add_typer(pitch_app, name="pitch")
@@ -30,6 +34,7 @@ app.add_typer(bet_app, name="bet")
 app.add_typer(scope_app, name="scope")
 app.add_typer(hill_app, name="hill")
 app.add_typer(decision_app, name="decision")
+app.add_typer(hooks_app, name="hooks")
 
 
 @cycle_app.command("current")
@@ -410,6 +415,51 @@ def scope_close(
                     )
                     break
         console.print(f"[bold]Next:[/bold] {result.next_work}")
+
+
+@scope_app.command("close-from-commit-msg")
+def scope_close_from_commit_msg(
+    commit_msg_file: Path = typer.Argument(
+        ...,
+        help="Path to commit message file (git commit-msg hook arg).",
+        exists=True,
+        readable=True,
+    ),
+) -> None:
+    """Close scopes listed in Closes-Scope trailers; no-op when none present."""
+    message = commit_msg_file.read_text(encoding="utf-8")
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        try:
+            results = svc.close_scopes_from_commit_message(message)
+        except ValueError as exc:
+            console.print(f"[red]{exc}[/red]")
+            raise typer.Exit(code=1) from exc
+        if not results:
+            return
+        for result in results:
+            if result.closed:
+                console.print(f"Closed scope {result.scope_id}: {result.scope_name}")
+                if result.decision_id is not None:
+                    console.print(f"Recorded decision {result.decision_id}")
+            else:
+                console.print(f"Scope {result.scope_id} already done: {result.scope_name}")
+
+
+@hooks_app.command("install")
+def hooks_install() -> None:
+    """Set core.hooksPath to .githooks for this repository."""
+    repo_root = find_repo_root()
+    hooks_dir = repo_root / ".githooks"
+    if not hooks_dir.is_dir():
+        console.print(f"[red]Missing hooks directory: {hooks_dir}[/red]")
+        raise typer.Exit(code=1)
+    subprocess.run(
+        ["git", "config", "core.hooksPath", ".githooks"],
+        check=True,
+        cwd=repo_root,
+    )
+    console.print(f"Installed git hooks from {hooks_dir}")
 
 
 @hill_app.command("update")

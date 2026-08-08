@@ -1,0 +1,4 @@
+#!/bin/sh
+# Close Shape Up scopes when the commit message includes a Closes-Scope trailer.
+set -e
+uv run repomagic-shapeup scope close-from-commit-msg "$1"

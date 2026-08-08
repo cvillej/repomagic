@@ -14,6 +14,7 @@ from repomagic.shapeup.audit import (
     default_docs_root,
     parse_docs_done_scope_ids,
 )
+from repomagic.shapeup.commit_msg import CommitScopeCloseResult, commit_subject, parse_closes_scope_ids
 
 from repomagic.shapeup.models import (
     Appetite,
@@ -358,6 +359,43 @@ class ShapeUpService:
             decision_id=decision_id,
             next_work=next_work,
         )
+
+    def close_scopes_from_commit_message(self, message: str) -> list[CommitScopeCloseResult]:
+        """Close scopes listed in Closes-Scope trailers; idempotent for already-done scopes."""
+        scope_ids = parse_closes_scope_ids(message)
+        if not scope_ids:
+            return []
+
+        subject = commit_subject(message)
+        results: list[CommitScopeCloseResult] = []
+        for scope_id in scope_ids:
+            scope = self.session.get(Scope, scope_id)
+            if scope is None:
+                raise ValueError(f"Unknown scope: {scope_id}")
+            if scope.status == ScopeStatus.DONE:
+                results.append(
+                    CommitScopeCloseResult(
+                        scope_id=scope_id,
+                        scope_name=scope.name,
+                        closed=False,
+                    )
+                )
+                continue
+            close_result = self.close_scope(
+                scope_id,
+                note=f"{subject} (no plan update)",
+                decision_kind="built",
+                decision_body=subject,
+            )
+            results.append(
+                CommitScopeCloseResult(
+                    scope_id=scope_id,
+                    scope_name=close_result.scope.name,
+                    closed=True,
+                    decision_id=close_result.decision_id,
+                )
+            )
+        return results
 
     def doctor(self) -> list[DoctorFinding]:
         """Report Shape Up desync errors (delegates to audit, errors only)."""

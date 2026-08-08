@@ -55,6 +55,7 @@ docker compose --env-file .env -f docker/compose.yml up -d
 uv sync --extra dev
 uv run alembic upgrade head
 uv run repomagic-shapeup seed
+uv run repomagic-shapeup hooks install
 uv run repomagic-shapeup status
 ```
 
@@ -72,5 +73,6 @@ docker compose --env-file .env -f docker/compose.yml up -d
 uv sync --extra dev
 uv run alembic upgrade head
 uv run repomagic-shapeup seed
+uv run repomagic-shapeup hooks install
 uv run repomagic-shapeup status
 ```

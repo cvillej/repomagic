@@ -11,16 +11,22 @@ After completing work for a scoped deliverable (shaping doc, code, docs alignmen
 
 ## Required closeout
 
-1. Prefer atomic closeout:
+1. Prefer scope-completing commits with a trailer:
+
+   ```text
+   Closes-Scope: 41
+   ```
+
+   The git `commit-msg` hook (`.githooks/commit-msg`) runs `scope close-from-commit-msg` automatically. Install hooks: `uv run repomagic-shapeup hooks install`.
+
+2. Manual closeout is still valid:
 
    ```bash
    uv run repomagic-shapeup scope close <scope_id> --note "…" \
-     --decision-kind shaped --decision-body "…"
+     --decision-kind built --decision-body "…"
    ```
 
-   (`--decision-*` optional; `scope done` + separate `decision record` is acceptable if both run.)
-
-2. **Verify before claiming complete:**
+3. **Verify before claiming complete:**
    - `uv run repomagic-shapeup scope list --pitch …` shows the scope as **`done`**
    - `uv run repomagic-shapeup next` **Answer** is no longer that scope
 
