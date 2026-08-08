@@ -5,7 +5,7 @@ from rich.console import Console
 from rich.table import Table
 
 from repomagic.shapeup.db import session_scope
-from repomagic.shapeup.models import Appetite, HillPhase, PitchStatus
+from repomagic.shapeup.models import Appetite, CyclePhase, HillPhase, PitchStatus
 from repomagic.shapeup.service import ShapeUpService
 
 app = typer.Typer(
@@ -60,6 +60,28 @@ def cycle_list() -> None:
                 (cycle.notes or "")[:60],
             )
         console.print(table)
+
+
+@cycle_app.command("set-phase")
+def cycle_set_phase(
+    name: str = typer.Option(..., help="Cycle name."),
+    phase: CyclePhase = typer.Option(..., help="shaping, building, cooldown, or closed."),
+) -> None:
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        cycle = svc.set_cycle_phase(name, phase)
+        console.print(f"Cycle {cycle.name} phase → {cycle.phase.value}")
+
+
+@cycle_app.command("activate")
+def cycle_activate(
+    name: str = typer.Option(..., help="Cycle name to move to building."),
+) -> None:
+    """Set cycle to building and activate STOPPED bets on that cycle."""
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        svc.activate_cycle_bets(name)
+        console.print(f"Activated cycle {name} (building; STOPPED bets → in_progress).")
 
 
 @app.command("status")
@@ -218,6 +240,19 @@ def bet_list(cycle: str | None = typer.Option(None)) -> None:
                 bet.circuit_breaker.value,
             )
         console.print(table)
+
+
+@bet_app.command("ship")
+def bet_ship(
+    pitch: str = typer.Option(..., help="Pitch external id."),
+    note: str | None = typer.Option(None, help="Optional ship note."),
+) -> None:
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        bet = svc.ship_bet(pitch_external_id=pitch, note=note)
+        console.print(
+            f"Shipped pitch={pitch} bet_id={bet.id} circuit={bet.circuit_breaker.value}"
+        )
 
 
 @scope_app.command("add")

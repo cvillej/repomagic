@@ -169,3 +169,44 @@ Global result:   <suite / whole-tool effect>
 Decision:        keep / revert / narrow / expand
 Next pressure:   <what the run made obvious>
 ```
+
+## Agent-behavior evaluation protocol
+
+Scored agent runs against labeled cases use **fixed prompts**. Do not improvise tool instructions during a scored run.
+
+### Setup
+
+1. Index / load the pinned revision for the case’s repo (or the in-tree fixture for `ctrl-same-file-chain`).
+2. Give the agent only the MCP tools under test (v0: `path`, `callers` / `callees` when available).
+3. Use the case’s `question` text **verbatim** as the user message (no added hints about file paths or expected sinks).
+
+### Fixed prompts
+
+**Path recovery (primary)**
+
+```text
+Using only the available tools, answer the following. Prefer high-confidence
+structural answers; label anything uncertain as hypothesis.
+
+{case.question}
+```
+
+**Neighborhood check (optional second turn, same case)**
+
+```text
+For the entry point of the previous question, list confident callers and
+callees (min confidence: confident). Do not invent edges.
+```
+
+### Rules
+
+1. **No prompt improvisation** — do not tell the agent which files to open or which symbols are expected.
+2. **Record raw tool output** — save MCP responses (or transcripts) with the case id and suite_version.
+3. **Score from the suite rubric** — path recovery (`hit` / `partial` / `miss`), misleading risk (`clean` / `noisy` / `misleading`), trust (`yes` / `partial` / `no`) against `expected` and `must_not`.
+4. **One case at a time** — do not batch unrelated cases into a single agent session for scored runs.
+5. **Control first (recommended)** — if `ctrl-same-file-chain` is `miss`, stop and fix extraction before interpreting other scores.
+
+### Non-goals of this protocol
+
+- No automated harness required in P1 (manual or scripted runs both OK if prompts stay fixed).
+- No free-form “explore the repo” scored runs — those are exploratory only.

@@ -18,7 +18,7 @@ High-fidelity program graph for path tracing — project docs.
 | File | Description |
 |------|-------------|
 | [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) | Suite design, scoring, process rules, templates |
-| [EVALUATION_CASES.md](./EVALUATION_CASES.md) | Candidate repos and cases (`0.1.0-candidates` until P1 completes) |
+| [EVALUATION_CASES.md](./EVALUATION_CASES.md) | Pinned R1–R3 cases + control (`suite_version` 0.2.0 ready-for-scoring) |
 
 ## Planning and process
 
@@ -35,9 +35,9 @@ High-fidelity program graph for path tracing — project docs.
 
 ## Status
 
-- **Planning:** Shape Up substrate shipped (P0). Active shaping: `cycle-1-eval-mvp` (P1 eval suite + P2 docs/MVP). P3 shaping in `cycle-2-tracer-shaping`.
+- **Planning:** P0 substrate and P2 MVP/docs shipped. `cycle-1-eval-mvp` building: P1 eval suite. P3 shaping in `cycle-2-tracer-shaping`.
 - **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge.
-- **Eval:** Cases are candidates until P1 pins R1–R3 and hand-labels paths.
+- **Eval:** [EVALUATION_CASES.md](./EVALUATION_CASES.md) `0.2.0` ready-for-scoring (R1–R3 pinned + labeled; R4/R5 and name-collision deferred). Agent protocol in [EVALUATION_SUITE.md](./EVALUATION_SUITE.md).
 - **Config:** `.env` at repo root; see [CONFIGURATION.md](./CONFIGURATION.md).
 
 Check live plan: `uv run repomagic-shapeup status` and `uv run repomagic-shapeup next`.

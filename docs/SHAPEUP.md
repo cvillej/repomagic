@@ -44,11 +44,14 @@ Configuration is loaded from `.env` only. See [CONFIGURATION.md](./CONFIGURATION
 |---------|---------|
 | `repomagic-shapeup cycle current` | Active cycle |
 | `repomagic-shapeup cycle list` | All cycles |
+| `repomagic-shapeup cycle set-phase --name … --phase building` | Set cycle phase |
+| `repomagic-shapeup cycle activate --name …` | Building + activate STOPPED bets |
 | `repomagic-shapeup status` | H1 in-flight bets and scopes |
 | `repomagic-shapeup next` | Recommended next scopes |
 | `repomagic-shapeup pitch list` | Pitches (optional `--horizon H1`) |
 | `repomagic-shapeup pitch show P0` | Pitch detail |
 | `repomagic-shapeup bet place --pitch P3 --cycle cycle-2` | Place a bet |
+| `repomagic-shapeup bet ship --pitch P1` | Mark in-progress bet shipped |
 | `repomagic-shapeup scope add --pitch P0 --name "..."` | Add scope to active bet |
 | `repomagic-shapeup hill update --scope-id 1 --phase uphill` | Record hill movement |
 | `repomagic-shapeup decision record ...` | Append decision log entry |
@@ -81,8 +84,8 @@ Default: **6 weeks building + 2 weeks cool-down**. Adjust dates per row in `shap
 
 After `seed`, the DB contains:
 
-- **P0** — tracking substrate (bet on `cycle-0-substrate`, in progress)
-- **P1, P2** — eval suite + MVP doc (bet on `cycle-1-eval-mvp`, shaping)
+- **P0** — tracking substrate (shipped on `cycle-0-substrate`)
+- **P1, P2** — eval suite + MVP doc (bet on `cycle-1-eval-mvp`)
 - **P3, P4** — thin tracer + FastAPI pack (shaped pitches, not yet in active build cycle)
 - **H2 / H3** — dual store and long-term vision pitches
 
