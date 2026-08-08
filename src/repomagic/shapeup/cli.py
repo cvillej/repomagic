@@ -118,22 +118,41 @@ def status() -> None:
 
 
 @app.command("next")
-def next_cmd(limit: int = typer.Option(10, help="Max scopes to show.")) -> None:
+def next_cmd(limit: int = typer.Option(10, help="Max related scopes to show.")) -> None:
+    """Deterministic answer to “what work is next?” — primary SoT for agents."""
     with session_scope() as session:
         svc = ShapeUpService(session)
-        items = svc.next_scopes(limit=limit)
-        if not items:
-            console.print("[dim]Nothing queued. Check status or add scopes to active bets.[/dim]")
-            return
-        table = Table("Pitch", "Scope", "Status", "Reason")
-        for item in items:
-            table.add_row(
-                item.pitch_external_id or item.pitch_title,
-                item.scope_name,
-                item.status.value,
-                item.reason,
+        rec = svc.whats_next(limit=limit)
+        console.print(f"[bold]Answer:[/bold] {rec.primary_action}")
+        console.print(f"[bold]Mode:[/bold] {rec.mode}")
+        console.print(f"[bold]Why:[/bold] {rec.why}")
+        if rec.focus_cycle_name:
+            console.print(f"[bold]Focus cycle:[/bold] {rec.focus_cycle_name}")
+        if rec.pitch_external_id:
+            console.print(f"[bold]Pitch:[/bold] {rec.pitch_external_id}")
+        if rec.bet_id is not None:
+            console.print(f"[bold]Bet:[/bold] {rec.bet_id}")
+        if rec.scope_id is not None:
+            console.print(f"[bold]Scope:[/bold] {rec.scope_id} ({rec.scope_name})")
+        if rec.dependency_blockers:
+            console.print(
+                f"[yellow]Blocked by:[/yellow] {', '.join(rec.dependency_blockers)}"
             )
-        console.print(table)
+        if rec.hygiene:
+            console.print("[bold]Hygiene:[/bold]")
+            for note in rec.hygiene:
+                console.print(f"  - {note}")
+        if rec.scopes:
+            table = Table("Pitch", "Scope", "Status", "Cycle", "Reason")
+            for item in rec.scopes:
+                table.add_row(
+                    item.pitch_external_id or item.pitch_title,
+                    f"{item.scope_id}: {item.scope_name}",
+                    item.status.value,
+                    item.cycle_name or "-",
+                    item.reason,
+                )
+            console.print(table)
 
 
 @pitch_app.command("create")
@@ -200,6 +219,21 @@ def pitch_list(horizon: str | None = typer.Option(None, help="Filter by H1/H2/H3
                 pitch.status.value,
             )
         console.print(table)
+
+
+@pitch_app.command("depend")
+def pitch_depend(
+    pitch: str = typer.Option(..., help="Pitch that is blocked (e.g. P3)."),
+    on: str = typer.Option(..., help="Pitch that must be DONE first (e.g. P1)."),
+) -> None:
+    """Record that --pitch depends on --on being DONE before recommend-to-bet."""
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        dep = svc.add_pitch_dependency(pitch, on)
+        console.print(
+            f"Dependency: {pitch} depends on {on} "
+            f"(pitch_id={dep.pitch_id}, depends_on={dep.depends_on_pitch_id})"
+        )
 
 
 @bet_app.command("place")

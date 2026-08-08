@@ -23,12 +23,42 @@ uv run repomagic-shapeup seed
 # 6. Apply plan audit corrections (existing DBs; idempotent)
 uv run repomagic-shapeup apply-audit
 
-# 7. Check planning state
-uv run repomagic-shapeup status
+# 7. What’s next (primary)
 uv run repomagic-shapeup next
+uv run repomagic-shapeup status
 ```
 
 Configuration is loaded from `.env` only. See [CONFIGURATION.md](./CONFIGURATION.md).
+
+## What’s next (`next`)
+
+**Agents and humans:** answer “what work is next?” with one command:
+
+```bash
+uv run repomagic-shapeup next
+```
+
+Output always includes:
+
+| Field | Meaning |
+|-------|---------|
+| **Answer** | Single primary action (scope work, `cycle activate`, `bet place`, wait on deps, or idle) |
+| **Mode** | `building_scopes` \| `activate_stopped` \| `place_bet` \| `shaping` \| `cooldown_hygiene` \| `idle` |
+| **Why** | Rule-based reason (not chat history) |
+| **Focus cycle / Pitch / Bet / Scope** | Context ids when relevant |
+| **Blocked by** | Unfinished pitch dependencies |
+| **Hygiene** | e.g. empty building cycles, ephemeral `cycle-test-*` still open |
+
+Selection priority:
+
+1. Open scopes on **IN_PROGRESS** H1 bets (any non-closed cycle; test cycles ranked last)
+2. **STOPPED** bets whose pitch dependencies are all `DONE` → activate that cycle
+3. **SHAPED** H1 pitches with deps met and no open bet → place bet
+4. Otherwise shaping / cooldown / idle with an explicit reason
+
+Pitch sequencing is stored in `shapeup.pitch_dependency` (seeded: P3 depends on P1+P2; P4 depends on P3). Add edges with `pitch depend --pitch P3 --on P1`.
+
+`status` uses the same **focus cycle** helper as `next` (actionable work preferred over empty BUILDING/test cycles).
 
 ## Horizons
 
@@ -42,20 +72,21 @@ Configuration is loaded from `.env` only. See [CONFIGURATION.md](./CONFIGURATION
 
 | Command | Purpose |
 |---------|---------|
-| `repomagic-shapeup cycle current` | Active cycle |
+| `repomagic-shapeup next` | **Deterministic “what’s next”** (primary SoT) |
+| `repomagic-shapeup cycle current` | Focus / active cycle |
 | `repomagic-shapeup cycle list` | All cycles |
 | `repomagic-shapeup cycle set-phase --name … --phase building` | Set cycle phase |
 | `repomagic-shapeup cycle activate --name …` | Building + activate STOPPED bets |
-| `repomagic-shapeup status` | H1 in-flight bets and scopes |
-| `repomagic-shapeup next` | Recommended next scopes |
+| `repomagic-shapeup status` | In-progress H1 bets on focus cycle |
 | `repomagic-shapeup pitch list` | Pitches (optional `--horizon H1`) |
 | `repomagic-shapeup pitch show P0` | Pitch detail |
+| `repomagic-shapeup pitch depend --pitch P3 --on P1` | Record pitch dependency |
 | `repomagic-shapeup bet place --pitch P3 --cycle cycle-2` | Place a bet |
 | `repomagic-shapeup bet ship --pitch P1` | Mark in-progress bet shipped |
 | `repomagic-shapeup scope add --pitch P0 --name "..."` | Add scope to active bet |
 | `repomagic-shapeup hill update --scope-id 1 --phase uphill` | Record hill movement |
 | `repomagic-shapeup decision record ...` | Append decision log entry |
-| `repomagic-shapeup seed` | Load repomagic plan (P0–P4) |
+| `repomagic-shapeup seed` | Load repomagic plan (P0–P4) + default deps |
 | `repomagic-shapeup apply-audit` | Apply plan audit corrections (idempotent) |
 
 ## Python API
@@ -66,8 +97,9 @@ from repomagic.shapeup.service import ShapeUpService
 
 with session_scope() as session:
     svc = ShapeUpService(session)
+    rec = svc.whats_next()
+    print(rec.mode, rec.primary_action)
     summary = svc.status()
-    next_items = svc.next_scopes()
 ```
 
 ## Conventions

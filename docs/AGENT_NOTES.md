@@ -2,6 +2,12 @@
 
 Conventions for agents working in this repository.
 
+## Plan-mode questions (HARD STOP)
+
+If AskQuestion / “ask user” UI is unavailable or errors while you need a clarifying decision: **stop**, print the question in chat, and **do not** invent defaults or continue the plan until the user replies.
+
+Cursor rule (always applied, read first): [`.cursor/rules/00-plan-mode-questions.mdc`](../.cursor/rules/00-plan-mode-questions.mdc)
+
 ## Configuration
 
 **Always use `.env`; never rely on shell environment variables.**
@@ -40,7 +46,9 @@ If you believe denormalization, document storage, graph-native modeling, or anot
 Product and project planning state lives in Postgres schema **`shapeup`**.
 
 - Source of truth: the database, accessed via [`src/repomagic/shapeup/`](../src/repomagic/shapeup/) (library + CLI).
+- **What’s next:** always run `uv run repomagic-shapeup next` first. Cursor rule: [`.cursor/rules/shapeup-whats-next.mdc`](../.cursor/rules/shapeup-whats-next.mdc).
 - Do not maintain parallel markdown roadmaps as authoritative state.
+- Pitch sequencing uses `shapeup.pitch_dependency` (not DecisionLog prose).
 - See [SHAPEUP.md](./SHAPEUP.md) for compose, migrate, and CLI usage.
 
 ## Infrastructure

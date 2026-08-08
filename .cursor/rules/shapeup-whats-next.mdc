@@ -1,0 +1,34 @@
+---
+description: For “what’s next / what should we work on”, run `repomagic-shapeup next` first — never invent from chat or markdown Status.
+alwaysApply: true
+---
+
+# What’s next (Shape Up)
+
+## Mandated procedure
+
+When the user asks what work is next, project status, what to work on, or similar:
+
+1. Run **first** (and treat as source of truth):
+
+   ```bash
+   uv run repomagic-shapeup next
+   ```
+
+2. Optionally run `uv run repomagic-shapeup status` for in-flight bet/scope detail **after** `next`.
+3. Answer by reporting the CLI **Answer:** line plus **Mode:** — do not re-derive from memory.
+
+## Forbidden as source of truth
+
+- Prior chat answers about “what’s next”
+- Narrative Status blocks in markdown (e.g. `docs/README.md`)
+- DecisionLog archaeology or ad-hoc SQL — unless `next` is broken and the user asks to debug
+
+## If the CLI fails
+
+Say that Postgres/migrations/config failed. Do **not** invent next work from conversation history.
+
+## Docs
+
+- [docs/SHAPEUP.md](../docs/SHAPEUP.md) — CLI contract
+- [docs/AGENT_NOTES.md](../docs/AGENT_NOTES.md) — agent conventions

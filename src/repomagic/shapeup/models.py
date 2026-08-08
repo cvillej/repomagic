@@ -137,6 +137,38 @@ class Pitch(Base):
 
     horizon: Mapped[Horizon] = relationship(back_populates="pitches")
     bets: Mapped[list[Bet]] = relationship(back_populates="pitch")
+    dependencies: Mapped[list[PitchDependency]] = relationship(
+        back_populates="pitch",
+        foreign_keys="PitchDependency.pitch_id",
+    )
+
+
+class PitchDependency(Base):
+    """Pitch B depends on pitch A being DONE before B is recommended to bet/activate."""
+
+    __tablename__ = "pitch_dependency"
+    __table_args__ = (
+        CheckConstraint(
+            "pitch_id <> depends_on_pitch_id",
+            name="ck_pitch_dependency_not_self",
+        ),
+        {"schema": "shapeup"},
+    )
+
+    pitch_id: Mapped[int] = mapped_column(
+        ForeignKey("shapeup.pitch.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    depends_on_pitch_id: Mapped[int] = mapped_column(
+        ForeignKey("shapeup.pitch.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+    pitch: Mapped[Pitch] = relationship(
+        back_populates="dependencies",
+        foreign_keys=[pitch_id],
+    )
+    depends_on: Mapped[Pitch] = relationship(foreign_keys=[depends_on_pitch_id])
 
 
 class Bet(Base):

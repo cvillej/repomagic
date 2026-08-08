@@ -1,0 +1,34 @@
+---
+description: HARD STOP — when AskQuestion UI is unavailable, print questions in chat and wait; never invent defaults.
+alwaysApply: true
+---
+
+# Plan-mode questions — HARD STOP (read first)
+
+This rule overrides convenience defaults. Violate it and you corrupt planning.
+
+## When it applies
+
+- Plan mode is active, **or**
+- You are gathering requirements / decisions before writing or confirming a plan (`CreatePlan` or equivalent).
+
+## If a clarifying question is needed
+
+1. Prefer the AskQuestion / “ask user” UI when it works.
+2. If that UI is **unavailable, missing, errors, or fails to parse** — you **MUST MUST MUST**:
+   - **STOP** all further planning and implementation work for that decision.
+   - **PRINT** the question(s) plainly in the chat (numbered options if helpful).
+   - **WAIT** for the user’s reply.
+3. You **MUST NOT**:
+   - Choose a “sensible default”
+   - Invent an answer
+   - Call `CreatePlan` / continue the plan
+   - Proceed as if the user already chose
+
+## Only fallback
+
+Re-ask the same question in plain text. That is the only allowed fallback when AskQuestion fails.
+
+## Decision-critical questions
+
+If you already identified a question as decision-critical, you may **not** bypass it by picking defaults “to keep moving.” Stop and print it.

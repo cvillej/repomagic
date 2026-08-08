@@ -16,6 +16,7 @@ from repomagic.shapeup.models import (
     HillPhase,
     HillUpdate,
     Pitch,
+    PitchDependency,
     PitchStatus,
     Scope,
     ScopeStatus,
@@ -26,6 +27,7 @@ from repomagic.shapeup.queries import (
     get_next_scopes,
     get_pitch_by_external_id,
     get_status_summary,
+    get_whats_next,
     list_bets,
     list_cycles,
     list_pitches,
@@ -288,6 +290,55 @@ class ShapeUpService:
     def next_scopes(self, limit: int = 10):
         return get_next_scopes(self.session, limit=limit)
 
+    def whats_next(self, limit: int = 10):
+        return get_whats_next(self.session, limit=limit)
+
+    def add_pitch_dependency(
+        self, pitch_external_id: str, depends_on_external_id: str
+    ) -> PitchDependency:
+        pitch = get_pitch_by_external_id(self.session, pitch_external_id)
+        if pitch is None:
+            raise ValueError(f"Unknown pitch: {pitch_external_id}")
+        depends_on = get_pitch_by_external_id(self.session, depends_on_external_id)
+        if depends_on is None:
+            raise ValueError(f"Unknown pitch: {depends_on_external_id}")
+        if pitch.id == depends_on.id:
+            raise ValueError("A pitch cannot depend on itself.")
+
+        existing = self.session.get(
+            PitchDependency, {"pitch_id": pitch.id, "depends_on_pitch_id": depends_on.id}
+        )
+        if existing is not None:
+            return existing
+
+        dep = PitchDependency(pitch_id=pitch.id, depends_on_pitch_id=depends_on.id)
+        self.session.add(dep)
+        self.session.flush()
+        return dep
+
+    def ensure_default_pitch_dependencies(self) -> None:
+        """Idempotent sequencing edges: P3←P1/P2, P4←P3."""
+        edges = (("P3", "P1"), ("P3", "P2"), ("P4", "P3"))
+        for pitch_id, depends_on in edges:
+            if get_pitch_by_external_id(self.session, pitch_id) is None:
+                continue
+            if get_pitch_by_external_id(self.session, depends_on) is None:
+                continue
+            self.add_pitch_dependency(pitch_id, depends_on)
+
+    def close_ephemeral_test_cycles(self) -> None:
+        """Close cycle-test-* cycles so they do not steal focus."""
+        cycles = self.session.scalars(
+            select(Cycle).where(
+                Cycle.name.startswith("cycle-test-"),
+                Cycle.phase != CyclePhase.CLOSED,
+            )
+        ).all()
+        for cycle in cycles:
+            cycle.phase = CyclePhase.CLOSED
+        if cycles:
+            self.session.flush()
+
     def update_pitch(
         self,
         external_id: str,
@@ -461,10 +512,14 @@ class ShapeUpService:
         if self.session.scalar(
             select(DecisionLog).where(DecisionLog.kind == "plan_audit_applied")
         ):
+            self.ensure_default_pitch_dependencies()
+            self.close_ephemeral_test_cycles()
             return
 
         p0 = get_pitch_by_external_id(self.session, "P0")
         if p0 is None:
+            self.ensure_default_pitch_dependencies()
+            self.close_ephemeral_test_cycles()
             return
 
         for scope in self.list_scopes_for_pitch("P0"):
@@ -602,10 +657,15 @@ class ShapeUpService:
             if scope.status != ScopeStatus.DONE:
                 self.mark_scope_done(scope.id, note="Docs alignment shipped with plan audit.")
 
+        self.ensure_default_pitch_dependencies()
+        self.close_ephemeral_test_cycles()
+
     def seed_repomagic_plan(self) -> None:
         """Seed cycles, pitches, bets, and scopes for the repomagic project."""
         existing = self.session.scalar(select(Pitch).where(Pitch.external_id == "P0"))
         if existing:
+            self.ensure_default_pitch_dependencies()
+            self.close_ephemeral_test_cycles()
             return
 
         today = datetime.now(tz=UTC).date()
@@ -812,4 +872,5 @@ class ShapeUpService:
             ),
         )
 
+        self.ensure_default_pitch_dependencies()
         _ = bet_p0
