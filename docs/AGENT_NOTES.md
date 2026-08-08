@@ -46,7 +46,7 @@ If you believe denormalization, document storage, graph-native modeling, or anot
 Product and project planning state lives in Postgres schema **`shapeup`**.
 
 - Source of truth: the database, accessed via [`src/repomagic/shapeup/`](../src/repomagic/shapeup/) (library + CLI).
-- **What’s next:** always run `uv run repomagic-shapeup next` first. Cursor rule: [`.cursor/rules/shapeup-whats-next.mdc`](../.cursor/rules/shapeup-whats-next.mdc).
+- **What’s next:** run `uv run repomagic-shapeup next`; answer with the **Answer** work line (not shell ceremony). Auto-run `cycle activate` gates; never auto `bet place`. Cursor rule: [`.cursor/rules/shapeup-whats-next.mdc`](../.cursor/rules/shapeup-whats-next.mdc).
 - Do not maintain parallel markdown roadmaps as authoritative state.
 - Pitch sequencing uses `shapeup.pitch_dependency` (not DecisionLog prose).
 - See [SHAPEUP.md](./SHAPEUP.md) for compose, migrate, and CLI usage.

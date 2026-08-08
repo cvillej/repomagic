@@ -1,5 +1,5 @@
 ---
-description: For “what’s next / what should we work on”, run `repomagic-shapeup next` first — never invent from chat or markdown Status.
+description: For “what’s next”, run Shape Up next, unlock stopped bets, answer with the product work — never lead with shell ceremony.
 alwaysApply: true
 ---
 
@@ -9,14 +9,30 @@ alwaysApply: true
 
 When the user asks what work is next, project status, what to work on, or similar:
 
-1. Run **first** (and treat as source of truth):
+1. Run:
 
    ```bash
    uv run repomagic-shapeup next
    ```
 
-2. Optionally run `uv run repomagic-shapeup status` for in-flight bet/scope detail **after** `next`.
-3. Answer by reporting the CLI **Answer:** line plus **Mode:** — do not re-derive from memory.
+2. Read **Answer:** (the work) and optional **Gate:** / **Mode:**.
+
+3. **If Mode is `activate_stopped` (or Gate is `cycle activate …`):**
+   - Run that activate command immediately (bet was already decided; this only unlocks it).
+   - Run `uv run repomagic-shapeup next` again.
+   - Then answer the user.
+
+4. **If Mode is `place_bet`:**
+   - Do **not** run `bet place` unless the user explicitly asks.
+   - Tell them the work and that a betting-table decision is still required.
+
+5. **User-facing answer (required):**
+   - Lead with the product work from **Answer:** (e.g. “Next: build/shape MCP tool contract sketch on P3…”).
+   - Optionally one short clause about unlock/bet if it mattered.
+   - Do **not** make the shell command the main answer.
+   - Do **not** paste raw CLI blocks as the whole reply.
+
+6. Optionally run `uv run repomagic-shapeup status` for in-flight detail after the answer is clear.
 
 ## Forbidden as source of truth
 

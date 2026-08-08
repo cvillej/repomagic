@@ -123,7 +123,9 @@ def next_cmd(limit: int = typer.Option(10, help="Max related scopes to show.")) 
     with session_scope() as session:
         svc = ShapeUpService(session)
         rec = svc.whats_next(limit=limit)
-        console.print(f"[bold]Answer:[/bold] {rec.primary_action}")
+        console.print(f"[bold]Answer:[/bold] {rec.work}")
+        if rec.gate:
+            console.print(f"[bold]Gate:[/bold] {rec.gate}")
         console.print(f"[bold]Mode:[/bold] {rec.mode}")
         console.print(f"[bold]Why:[/bold] {rec.why}")
         if rec.focus_cycle_name:

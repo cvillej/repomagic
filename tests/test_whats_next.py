@@ -77,7 +77,11 @@ def test_whats_next_activate_p3_when_p1_p2_done(database_url: str) -> None:
         rec = svc.whats_next()
         assert rec.mode == "activate_stopped"
         assert rec.pitch_external_id == "P3"
-        assert "cycle-2-tracer-shaping" in rec.primary_action
+        assert "MCP tool contract sketch" in rec.work
+        assert rec.gate is not None
+        assert "cycle activate" in rec.gate
+        assert "cycle-2-tracer-shaping" in rec.gate
+        assert "cycle activate" not in rec.work
 
 
 def test_whats_next_building_scopes_when_in_progress(database_url: str) -> None:
@@ -102,6 +106,8 @@ def test_whats_next_building_scopes_when_in_progress(database_url: str) -> None:
         assert rec.pitch_external_id == "P3"
         assert rec.scope_id is not None
         assert rec.scopes
+        assert "MCP tool contract sketch" in rec.work
+        assert rec.gate is None
 
 
 def test_whats_next_blocked_when_deps_unmet(database_url: str) -> None:

@@ -60,8 +60,9 @@ class StatusSummary:
 @dataclass
 class NextRecommendation:
     mode: str
-    primary_action: str
+    work: str
     why: str
+    gate: str | None = None
     focus_cycle_name: str | None = None
     pitch_external_id: str | None = None
     bet_id: int | None = None
@@ -70,6 +71,22 @@ class NextRecommendation:
     dependency_blockers: list[str] = field(default_factory=list)
     hygiene: list[str] = field(default_factory=list)
     scopes: list[NextScope] = field(default_factory=list)
+
+    @property
+    def primary_action(self) -> str:
+        """Backward-compatible alias for work (product answer)."""
+        return self.work
+
+
+def _work_from_scope(
+    *,
+    pitch_external_id: str | None,
+    pitch_title: str,
+    scope_name: str,
+    verb: str = "Build/shape",
+) -> str:
+    pitch = pitch_external_id or pitch_title
+    return f"{verb}: {scope_name} ({pitch} — {pitch_title})"
 
 
 def get_horizon_by_code(session: Session, code: str) -> Horizon | None:
@@ -363,9 +380,10 @@ def get_whats_next(session: Session, limit: int = 10) -> NextRecommendation:
         top = building[0]
         return NextRecommendation(
             mode="building_scopes",
-            primary_action=(
-                f"Work scope {top.scope_id} ({top.scope_name}) on "
-                f"{top.pitch_external_id or top.pitch_title}"
+            work=_work_from_scope(
+                pitch_external_id=top.pitch_external_id,
+                pitch_title=top.pitch_title,
+                scope_name=top.scope_name,
             ),
             why=top.reason,
             focus_cycle_name=top.cycle_name or focus_name,
@@ -381,19 +399,36 @@ def get_whats_next(session: Session, limit: int = 10) -> NextRecommendation:
     if stopped:
         bet = stopped[0]
         pitch_id = bet.pitch.external_id or bet.pitch.title
+        open_scopes = [
+            s
+            for s in sorted(bet.scopes, key=lambda x: x.sort_order)
+            if s.status in OPEN_SCOPE_STATUSES
+        ]
+        top_scope = open_scopes[0] if open_scopes else None
+        work = (
+            _work_from_scope(
+                pitch_external_id=bet.pitch.external_id,
+                pitch_title=bet.pitch.title,
+                scope_name=top_scope.name,
+            )
+            if top_scope
+            else f"Build/shape: {pitch_id} — {bet.pitch.title}"
+        )
         return NextRecommendation(
             mode="activate_stopped",
-            primary_action=(
-                f"uv run repomagic-shapeup cycle activate --name {bet.cycle.name}  "
-                f"# unlocks STOPPED bet for {pitch_id}"
+            work=work,
+            gate=(
+                f"uv run repomagic-shapeup cycle activate --name {bet.cycle.name}"
             ),
             why=(
-                f"Pitch {pitch_id} has STOPPED bet with open scopes; "
-                "dependencies are satisfied."
+                f"Next work is ready on {pitch_id}; cycle {bet.cycle.name} has a "
+                "STOPPED bet (already decided) — unlock then execute the scope."
             ),
             focus_cycle_name=bet.cycle.name,
             pitch_external_id=bet.pitch.external_id,
             bet_id=bet.id,
+            scope_id=top_scope.id if top_scope else None,
+            scope_name=top_scope.name if top_scope else None,
             dependency_blockers=[],
             hygiene=hygiene,
             scopes=[
@@ -404,11 +439,10 @@ def get_whats_next(session: Session, limit: int = 10) -> NextRecommendation:
                     pitch_title=bet.pitch.title,
                     scope_name=s.name,
                     status=s.status,
-                    reason="Activate cycle to start this scope.",
+                    reason="Ready once cycle is activated.",
                     cycle_name=bet.cycle.name,
                 )
-                for s in sorted(bet.scopes, key=lambda x: x.sort_order)
-                if s.status in OPEN_SCOPE_STATUSES
+                for s in open_scopes
             ][:limit],
         )
 
@@ -418,7 +452,11 @@ def get_whats_next(session: Session, limit: int = 10) -> NextRecommendation:
         cycle_hint = focus_name or "CYCLE"
         return NextRecommendation(
             mode="place_bet",
-            primary_action=(
+            work=(
+                f"Shape/build: {pitch.title} ({pitch.external_id}) — "
+                "bet not placed yet (betting-table decision)."
+            ),
+            gate=(
                 f"uv run repomagic-shapeup bet place --pitch {pitch.external_id} "
                 f"--cycle {cycle_hint}"
             ),
@@ -453,9 +491,9 @@ def get_whats_next(session: Session, limit: int = 10) -> NextRecommendation:
                 mode = "cooldown_hygiene"
             return NextRecommendation(
                 mode=mode,
-                primary_action=(
-                    f"Wait on dependencies for {pitch.external_id}: "
-                    f"{', '.join(blockers)} must be DONE"
+                work=(
+                    f"Wait: {pitch.external_id} ({pitch.title}) is blocked until "
+                    f"{', '.join(blockers)} are DONE"
                 ),
                 why="Next shaped/bet pitch is blocked by unfinished dependencies.",
                 focus_cycle_name=focus_name,
@@ -467,7 +505,7 @@ def get_whats_next(session: Session, limit: int = 10) -> NextRecommendation:
     if focus and focus.phase == CyclePhase.COOLDOWN:
         return NextRecommendation(
             mode="cooldown_hygiene",
-            primary_action="Cool-down: close empty building cycles; shape or bet next H1 pitch.",
+            work="Cool-down hygiene: close empty building cycles; shape or bet next H1 pitch.",
             why=f"Focus cycle {focus.name} is in cooldown with no actionable scopes/bets.",
             focus_cycle_name=focus_name,
             hygiene=hygiene,
@@ -476,7 +514,9 @@ def get_whats_next(session: Session, limit: int = 10) -> NextRecommendation:
     if focus and focus.phase == CyclePhase.SHAPING:
         return NextRecommendation(
             mode="shaping",
-            primary_action=f"Continue shaping on cycle {focus.name}; add scopes or place bets when ready.",
+            work=(
+                f"Continue shaping on cycle {focus.name}; add scopes or place bets when ready."
+            ),
             why="No in-progress scopes and no dependency-ready STOPPED/SHAPED pitches.",
             focus_cycle_name=focus_name,
             hygiene=hygiene,
@@ -484,7 +524,7 @@ def get_whats_next(session: Session, limit: int = 10) -> NextRecommendation:
 
     return NextRecommendation(
         mode="idle",
-        primary_action=(
+        work=(
             "Nothing actionable. Close empty building cycles, mark pitches DONE, "
             "add scopes, or place bets."
         ),

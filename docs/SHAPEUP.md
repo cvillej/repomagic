@@ -42,7 +42,8 @@ Output always includes:
 
 | Field | Meaning |
 |-------|---------|
-| **Answer** | Single primary action (scope work, `cycle activate`, `bet place`, wait on deps, or idle) |
+| **Answer** | Product work in plain language (build/shape this scope or pitch) |
+| **Gate** | Optional process step (`cycle activate` or `bet place`) — not the user-facing answer |
 | **Mode** | `building_scopes` \| `activate_stopped` \| `place_bet` \| `shaping` \| `cooldown_hygiene` \| `idle` |
 | **Why** | Rule-based reason (not chat history) |
 | **Focus cycle / Pitch / Bet / Scope** | Context ids when relevant |
@@ -52,9 +53,11 @@ Output always includes:
 Selection priority:
 
 1. Open scopes on **IN_PROGRESS** H1 bets (any non-closed cycle; test cycles ranked last)
-2. **STOPPED** bets whose pitch dependencies are all `DONE` → activate that cycle
-3. **SHAPED** H1 pitches with deps met and no open bet → place bet
+2. **STOPPED** bets whose pitch dependencies are all `DONE` → **Answer** = first open scope; **Gate** = activate cycle
+3. **SHAPED** H1 pitches with deps met and no open bet → **Answer** = pitch work; **Gate** = place bet (do not auto-run)
 4. Otherwise shaping / cooldown / idle with an explicit reason
+
+**Agent UX:** answer with **Answer** (the work). Auto-run **Gate** only for `cycle activate` (unlock already-decided bets). Never auto-run `bet place`.
 
 Pitch sequencing is stored in `shapeup.pitch_dependency` (seeded: P3 depends on P1+P2; P4 depends on P3). Add edges with `pitch depend --pitch P3 --on P1`.
 
@@ -98,7 +101,7 @@ from repomagic.shapeup.service import ShapeUpService
 with session_scope() as session:
     svc = ShapeUpService(session)
     rec = svc.whats_next()
-    print(rec.mode, rec.primary_action)
+    print(rec.mode, rec.work, rec.gate)
     summary = svc.status()
 ```
 
