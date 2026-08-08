@@ -42,7 +42,7 @@ Until a full framework pack exists:
 - **Sinks:** string/heuristic patterns for DB (`Query`, `Exec`, `sqlx`, store methods) and config (`os.Getenv`, config structs); always label confidence.
 - **Suite labels** are ground truth for eval; product heuristics must converge toward them, not replace hand labels in v0.
 
-Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink discovery heuristics: P3 scope 17.
+Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink discovery model: [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md).
 
 ## MCP tools (v0 minimum)
 

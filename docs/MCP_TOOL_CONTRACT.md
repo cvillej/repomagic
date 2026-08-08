@@ -108,7 +108,7 @@ When a path terminates at a labeled sink:
 }
 ```
 
-Sink kinds for v0: `db`, `config`. Entry/sink discovery heuristics are shaped in P3 scope 17; this contract only defines how sinks appear in `path` results.
+Sink kinds for v0: `db`, `config`. Entry/sink discovery heuristics: [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md). This contract only defines how sinks appear in `path` results.
 
 ---
 
@@ -201,7 +201,7 @@ Same shape as `callers`; edges run `symbol → callee`.
 
 ## Non-goals (this document)
 
-- Entry/sink **discovery** heuristics → P3 scope 17
+- Entry/sink **discovery** heuristics → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)
 - Stage IR / graph persistence schema → other architecture slices
 - MCP server implementation → P3 scope 21
 - Inventory, Zoekt, barium tool families → H2 / MVP deferrals

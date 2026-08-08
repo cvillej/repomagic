@@ -325,6 +325,44 @@ class ShapeUpService:
             if get_pitch_by_external_id(self.session, depends_on) is None:
                 continue
             self.add_pitch_dependency(pitch_id, depends_on)
+        self.ensure_p3_tracer_scopes()
+
+    def ensure_p3_tracer_scopes(self) -> None:
+        """Idempotent P3 scope list for cycle-2-tracer-shaping (shaping + build order)."""
+        if get_pitch_by_external_id(self.session, "P3") is None:
+            return
+
+        cycle_name = "cycle-2-tracer-shaping"
+        scopes_spec: list[tuple[str, int, str | None]] = [
+            ("MCP tool contract sketch", 1, None),
+            ("Entry/sink discovery model", 2, None),
+            (
+                "Stage IR / extract type sketch",
+                3,
+                "Docs-only IR for symbols, call sites, imports, candidate entries/sinks.",
+            ),
+            (
+                "Parse/extract/resolve stub interfaces",
+                4,
+                "Go/Python stubs implementing stage contracts.",
+            ),
+            ("Same-file control green", 5, None),
+            ("Import-aware cross-package edges on R2", 6, None),
+            ("Entry + DB sink labels", 7, None),
+            ("MCP path tool with confident vs hypothesis", 8, None),
+        ]
+        for name, order, description in scopes_spec:
+            scope = self.add_scope_on_cycle(
+                pitch_external_id="P3",
+                cycle_name=cycle_name,
+                name=name,
+                description=description,
+                sort_order=order,
+            )
+            scope.sort_order = order
+            if description is not None:
+                scope.description = description
+        self.session.flush()
 
     def close_ephemeral_test_cycles(self) -> None:
         """Close cycle-test-* cycles so they do not steal focus."""
@@ -620,10 +658,12 @@ class ShapeUpService:
         p3_shaping_scopes = [
             ("MCP tool contract sketch", 1),
             ("Entry/sink discovery model", 2),
-            ("Same-file control green", 3),
-            ("Import-aware cross-package edges on R2", 4),
-            ("Entry + DB sink labels", 5),
-            ("MCP path tool with confident vs hypothesis", 6),
+            ("Stage IR / extract type sketch", 3),
+            ("Parse/extract/resolve stub interfaces", 4),
+            ("Same-file control green", 5),
+            ("Import-aware cross-package edges on R2", 6),
+            ("Entry + DB sink labels", 7),
+            ("MCP path tool with confident vs hypothesis", 8),
         ]
         for name, order in p3_shaping_scopes:
             self.add_scope_on_cycle(
@@ -632,6 +672,7 @@ class ShapeUpService:
                 name=name,
                 sort_order=order,
             )
+        self.ensure_p3_tracer_scopes()
 
         cycle1_row = self.session.scalar(select(Cycle).where(Cycle.name == cycle1))
         if cycle1_row:
@@ -844,15 +885,18 @@ class ShapeUpService:
         p3_shaping_scopes = [
             ("MCP tool contract sketch", 1),
             ("Entry/sink discovery model", 2),
-            ("Same-file control green", 3),
-            ("Import-aware cross-package edges on R2", 4),
-            ("Entry + DB sink labels", 5),
-            ("MCP path tool with confident vs hypothesis", 6),
+            ("Stage IR / extract type sketch", 3),
+            ("Parse/extract/resolve stub interfaces", 4),
+            ("Same-file control green", 5),
+            ("Import-aware cross-package edges on R2", 6),
+            ("Entry + DB sink labels", 7),
+            ("MCP path tool with confident vs hypothesis", 8),
         ]
         for name, order in p3_shaping_scopes:
             self.add_scope_on_cycle(
                 pitch_external_id="P3", cycle_name=cycle2, name=name, sort_order=order
             )
+        self.ensure_p3_tracer_scopes()
 
         p3 = created["P3"]
         p3.solution_md = (p3.solution_md or "") + (
