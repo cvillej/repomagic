@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **agent-facing MCP tool I/O contract** for v0 structure tools: `path`, `callers`, and `callees`. This is a shaping artifact (P3 scope 16). Implementations (MCP server, graph store, tracer) come later (scope 21 and build scopes).
+Define the **agent-facing MCP tool I/O contract** for v0 structure tools: `path`, `callers`, and `callees`. Contract shaped in P3 scope 16; MCP server shipped in scope 21 ([`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py), `uv run repomagic-mcp`).
 
 Related docs: [MVP.md](./MVP.md), [ARCHITECTURE.md](./ARCHITECTURE.md) § Evidence vs hypothesis, [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) § Agent-behavior evaluation protocol, [EVALUATION_CASES.md](./EVALUATION_CASES.md).
 

@@ -195,9 +195,9 @@ Downstream stages must not depend on concrete parser or search-engine types leak
 
 Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 
-- ~~MCP tool families and response shapes (confidence fields)~~ → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (v0 `path`, `callers`, `callees`)  
-- ~~Entry/sink discovery model (heuristics + suite labels)~~ → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)  
-- ~~Stage interface contracts (IR sketch)~~ → [STAGE_IR.md](./STAGE_IR.md) (v0 Parse/Extract/Resolve contracts + extract IR types)  
+- ~~MCP tool families and response shapes (confidence fields) (P3 scope 16)~~ → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (v0 `path`, `callers`, `callees`)  
+- ~~Entry/sink discovery model (heuristics + suite labels) (P3 scope 17)~~ → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)  
+- ~~Stage interface contracts (IR sketch) (P3 scope 22)~~ → [STAGE_IR.md](./STAGE_IR.md) (v0 Parse/Extract/Resolve contracts + extract IR types)  
 - ~~Parse/Extract/Resolve stub interfaces (P3 scope 23)~~ → [`src/repomagic/stages/`](../src/repomagic/stages/) (Python protocols + stubs)  
 - ~~Same-file parse/extract/resolve (P3 scope 18)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (tree-sitter Go; control fixture green in tests)  
 - ~~Import-aware cross-package resolve (P3 scope 19)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (strict import-aware; interface hops honest unresolved; tests in [`tests/test_cross_package_edges.py`](../tests/test_cross_package_edges.py), [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py))  

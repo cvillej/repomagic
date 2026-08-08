@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **language-agnostic extract IR** and **Parse → Extract → Resolve stage contracts** for v0 of the thin Go path tracer. This is a shaping artifact (P3 scope 22). Go/Python stub implementations, graph persistence, and MCP tools come in later scopes.
+Define the **language-agnostic extract IR** and **Parse → Extract → Resolve stage contracts** for v0 of the thin Go path tracer. IR shaped in P3 scope 22; Python stubs shipped in scope 23; executable Go pipeline in scopes 18–24 ([`src/repomagic/stages/`](../src/repomagic/stages/)).
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Stage boundaries, [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (query surface), [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md) (entry/sink candidate records), [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) (why multi-pass resolution and confidence are mandatory).
 

@@ -40,7 +40,7 @@ When the user asks what work is next, project status, what to work on, or simila
 - Narrative Status blocks in markdown (e.g. `docs/README.md`)
 - DecisionLog archaeology or ad-hoc SQL — unless `next` is broken and the user asks to debug
 
-**Exception:** when reconciling plan desync (scope done in repo but `next` repeats work), run `doctor` **and** compare `docs/ARCHITECTURE.md` strikethroughs / artifact paths with `scope list`. Doctor alone may be clean when closeout was skipped without a decision log; propose `scope close` from repo evidence — do not re-implement without user confirmation.
+**Exception:** when reconciling plan desync (scope done in repo but `next` repeats work), run `uv run repomagic-shapeup audit` (or `doctor` for errors only) **and** compare `docs/` strikethroughs / artifact paths with `scope list`. Doctor alone may be clean when closeout was skipped without a decision log; propose `scope close` from repo evidence — do not re-implement without user confirmation.
 
 ## If the CLI fails
 

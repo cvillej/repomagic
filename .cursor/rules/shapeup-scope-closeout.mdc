@@ -36,8 +36,8 @@ After completing work for a scoped deliverable (shaping doc, code, docs alignmen
 
 If `next` offers a scope whose artifact already exists in the repo:
 
-1. Run `uv run repomagic-shapeup doctor` (may still be clean for docs-shipped / DB-unstarted desync)
-2. Compare repo evidence (`docs/ARCHITECTURE.md` strikethrough, known artifact paths) with `scope list`
+1. Run `uv run repomagic-shapeup audit` (full report) or `doctor` (errors only)
+2. Compare repo evidence (`docs/` strikethroughs, known artifact paths) with `scope list`
 3. Re-close affected scopes in Postgres (`scope close` / `scope done`) when evidence shows the work shipped
 4. Do **not** stop at “doctor clean” alone; do **not** re-shape or re-implement from scratch without user confirmation
 

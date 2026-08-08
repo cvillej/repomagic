@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define how **entry points** and **sinks** are discovered, classified, and labeled in v0 of the thin Go path tracer. This is a shaping artifact (P3 scope 17). Extract implementations, IR types, and MCP tools come in later scopes.
+Define how **entry points** and **sinks** are discovered, classified, and labeled in v0 of the thin Go path tracer. Discovery model shaped in P3 scope 17; Go label wiring shipped in scope 20 ([`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py)).
 
 Related docs: [MVP.md](./MVP.md), [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (`SinkLabel`, `path` tool), [ARCHITECTURE.md](./ARCHITECTURE.md) § Stage boundaries, [EVALUATION_CASES.md](./EVALUATION_CASES.md) (suite labels).
 

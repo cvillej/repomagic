@@ -16,6 +16,12 @@ from repomagic.shapeup.models import (
     Scope,
     ScopeStatus,
 )
+from repomagic.shapeup.audit import (
+    audit_shapeup,
+    parse_docs_done_scope_ids,
+    parse_docs_done_scope_ids_from_root,
+    parse_stale_shaping_artifact_scope_ids,
+)
 from repomagic.shapeup.service import ShapeUpService, parse_architecture_done_scope_ids
 
 
@@ -160,9 +166,60 @@ def test_parse_architecture_done_scope_ids() -> None:
     text = """
 - ~~MCP path tool (P3 scope 21)~~ → query/
 - ~~Thin constructor wiring for interface fields (P3 scope 24)~~ → wiring.py
+- ~~MCP tool families and response shapes (confidence fields) (P3 scope 16)~~ → contract
 - Hypothesis name_heuristic edges (P3 scope 25, deferred)
 """
-    assert parse_architecture_done_scope_ids(text) == {21, 24}
+    assert parse_architecture_done_scope_ids(text) == {16, 21, 24}
+
+
+def test_parse_docs_done_scope_ids_stage_ir_format() -> None:
+    text = "| ~~P3 scope 23~~ | ~~Go/Python stub interfaces~~ |"
+    assert parse_docs_done_scope_ids(text) == {23}
+
+
+def test_parse_docs_done_scope_ids_architecture_name_map() -> None:
+    text = """
+- ~~Entry/sink discovery model (heuristics + suite labels) (P3 scope 17)~~ → doc
+- ~~Stage interface contracts (IR sketch) (P3 scope 22)~~ → doc
+"""
+    assert parse_docs_done_scope_ids(text, doc_path="ARCHITECTURE.md") == {17, 22}
+
+
+def test_parse_stale_shaping_artifact_scope_ids() -> None:
+    text = "This is a shaping artifact (P3 scope 16). Implementations come later."
+    assert parse_stale_shaping_artifact_scope_ids(text) == {16}
+
+
+def test_audit_detects_stale_shaping_header(tmp_path, shapeup_session) -> None:
+    docs_root = tmp_path / "docs"
+    docs_root.mkdir()
+    (docs_root / "MCP_TOOL_CONTRACT.md").write_text(
+        "This is a shaping artifact (P3 scope 16). Later work.\n",
+        encoding="utf-8",
+    )
+    scope = shapeup_session.get(Scope, 16)
+    if scope is None:
+        return
+    scope.status = ScopeStatus.DONE
+    shapeup_session.flush()
+
+    findings = audit_shapeup(shapeup_session, docs_root=docs_root, strict=False)
+    stale = [f for f in findings if f.kind == "docs_narrative_stale"]
+    assert any(f.scope_id == 16 for f in stale)
+
+
+def test_list_decisions_filters_by_scope(shapeup_session) -> None:
+    svc = ShapeUpService(shapeup_session)
+    svc.record_decision(
+        subject_type="scope",
+        subject_id=99,
+        kind="built",
+        body_md="audit backfill test",
+    )
+    shapeup_session.flush()
+    entries = svc.list_decisions(subject_type="scope", subject_id=99)
+    assert len(entries) == 1
+    assert entries[0].kind == "built"
 
 
 def test_doctor_detects_docs_done_status_unstarted(shapeup_session) -> None:
@@ -173,7 +230,7 @@ def test_doctor_detects_docs_done_status_unstarted(shapeup_session) -> None:
     scope.status = ScopeStatus.UNSTARTED
     shapeup_session.flush()
 
-    findings = [f for f in svc.doctor() if f.kind == "docs_done_status_unstarted"]
+    findings = [f for f in svc.doctor() if f.kind == "docs_done_status_unclosed"]
     assert any(finding.message.startswith("Scope 24") for finding in findings)
 
 

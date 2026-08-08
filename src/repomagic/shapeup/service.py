@@ -1,12 +1,19 @@
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from repomagic.shapeup.audit import (
+    AuditFinding,
+    audit_errors,
+    audit_shapeup,
+    default_docs_root,
+    parse_docs_done_scope_ids,
+)
 
 from repomagic.shapeup.models import (
     Appetite,
@@ -43,16 +50,13 @@ class DoctorFinding:
     message: str
 
 
-_ARCHITECTURE_DONE_SCOPE_RE = re.compile(r"~~.*?\(P3 scope (\d+)\)~~")
-
-
 def parse_architecture_done_scope_ids(text: str) -> set[int]:
     """Return scope ids marked done via strikethrough in ARCHITECTURE open-slices."""
-    return {int(scope_id) for scope_id in _ARCHITECTURE_DONE_SCOPE_RE.findall(text)}
+    return parse_docs_done_scope_ids(text, doc_path="ARCHITECTURE.md")
 
 
 def default_architecture_path() -> Path:
-    return Path(__file__).resolve().parents[3] / "docs" / "ARCHITECTURE.md"
+    return default_docs_root() / "ARCHITECTURE.md"
 
 
 @dataclass(frozen=True)
@@ -313,6 +317,22 @@ class ShapeUpService:
         self.session.flush()
         return entry
 
+    def list_decisions(
+        self,
+        *,
+        subject_type: str | None = None,
+        subject_id: int | None = None,
+    ) -> list[DecisionLog]:
+        stmt = select(DecisionLog).order_by(DecisionLog.id)
+        if subject_type is not None:
+            stmt = stmt.where(DecisionLog.subject_type == subject_type)
+        if subject_id is not None:
+            stmt = stmt.where(DecisionLog.subject_id == subject_id)
+        return list(self.session.scalars(stmt).all())
+
+    def audit(self, *, strict: bool = False) -> list[AuditFinding]:
+        return audit_shapeup(self.session, strict=strict)
+
     def close_scope(
         self,
         scope_id: int,
@@ -340,96 +360,11 @@ class ShapeUpService:
         )
 
     def doctor(self) -> list[DoctorFinding]:
-        """Report Shape Up desyncs between DB state and closeout evidence."""
-        findings: list[DoctorFinding] = []
-
-        shaped_or_built = self.session.scalars(
-            select(DecisionLog).where(
-                DecisionLog.subject_type == "scope",
-                DecisionLog.kind.in_(("shaped", "built")),
-            )
-        ).all()
-        for entry in shaped_or_built:
-            scope = self.session.get(Scope, entry.subject_id)
-            if scope is None:
-                continue
-            if scope.status == ScopeStatus.UNSTARTED:
-                findings.append(
-                    DoctorFinding(
-                        kind="decision_without_done",
-                        message=(
-                            f"Scope {scope.id} ({scope.name}) has decision "
-                            f"{entry.kind!r} but status is unstarted"
-                        ),
-                    )
-                )
-
-        scopes = self.session.scalars(select(Scope)).all()
-        for scope in scopes:
-            latest = self.session.scalar(
-                select(HillUpdate)
-                .where(HillUpdate.scope_id == scope.id)
-                .order_by(HillUpdate.recorded_at.desc(), HillUpdate.id.desc())
-                .limit(1)
-            )
-            if latest is None:
-                continue
-            if latest.position_pct == 100 and scope.status != ScopeStatus.DONE:
-                findings.append(
-                    DoctorFinding(
-                        kind="hill_done_status_mismatch",
-                        message=(
-                            f"Scope {scope.id} ({scope.name}) has hill at 100% "
-                            f"but status is {scope.status.value}"
-                        ),
-                    )
-                )
-
-        for cycle in self.session.scalars(
-            select(Cycle).where(Cycle.phase == CyclePhase.BUILDING)
-        ).all():
-            if cycle.name.startswith("cycle-test-"):
-                continue
-            in_progress = self.session.scalar(
-                select(Bet.id)
-                .where(
-                    Bet.cycle_id == cycle.id,
-                    Bet.decision == BetDecision.BET,
-                    Bet.circuit_breaker == CircuitBreaker.IN_PROGRESS,
-                )
-                .limit(1)
-            )
-            if in_progress is None:
-                findings.append(
-                    DoctorFinding(
-                        kind="empty_building_cycle",
-                        message=(
-                            f"Building cycle {cycle.name} has no in-progress bets "
-                            "— cooldown or activate work"
-                        ),
-                    )
-                )
-
-        architecture_path = default_architecture_path()
-        if architecture_path.is_file():
-            architecture_text = architecture_path.read_text(encoding="utf-8")
-            for scope_id in parse_architecture_done_scope_ids(architecture_text):
-                scope = self.session.get(Scope, scope_id)
-                if scope is None:
-                    continue
-                if scope.status != ScopeStatus.DONE:
-                    findings.append(
-                        DoctorFinding(
-                            kind="docs_done_status_unstarted",
-                            message=(
-                                f"Scope {scope.id} ({scope.name}) is marked done in "
-                                f"docs/ARCHITECTURE.md but status is {scope.status.value} "
-                                f"— run scope close {scope.id}"
-                            ),
-                        )
-                    )
-
-        return findings
+        """Report Shape Up desync errors (delegates to audit, errors only)."""
+        return [
+            DoctorFinding(kind=finding.kind, message=finding.message)
+            for finding in audit_errors(self.audit(strict=False))
+        ]
 
     def status(self):
         return get_status_summary(self.session)

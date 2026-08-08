@@ -410,6 +410,34 @@ def decision_record(
         console.print(f"Recorded decision {entry.id}")
 
 
+@decision_app.command("list")
+def decision_list(
+    scope_id: int | None = typer.Option(None, help="Filter to a scope id."),
+    subject_type: str = typer.Option("scope", help="Decision subject type."),
+) -> None:
+    """List decision log entries for debugging closeout history."""
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        entries = svc.list_decisions(
+            subject_type=subject_type,
+            subject_id=scope_id,
+        )
+        if not entries:
+            console.print("[dim]No decisions found.[/dim]")
+            return
+        table = Table("ID", "Subject", "Kind", "Recorded", "Body")
+        for entry in entries:
+            body_preview = (entry.body_md or "").replace("\n", " ")[:60]
+            table.add_row(
+                str(entry.id),
+                f"{entry.subject_type}:{entry.subject_id}",
+                entry.kind,
+                str(entry.decided_at),
+                body_preview,
+            )
+        console.print(table)
+
+
 @app.command("seed")
 def seed() -> None:
     """Seed the repomagic Shape Up plan (idempotent)."""
@@ -430,7 +458,7 @@ def apply_audit() -> None:
 
 @app.command("doctor")
 def doctor_cmd() -> None:
-    """Report Shape Up desyncs (decisions, hill, empty cycles, ARCHITECTURE vs scope status)."""
+    """Report Shape Up desync errors (delegates to audit, errors only)."""
     with session_scope() as session:
         svc = ShapeUpService(session)
         findings = svc.doctor()
@@ -441,6 +469,33 @@ def doctor_cmd() -> None:
         for finding in findings:
             console.print(f"  [{finding.kind}] {finding.message}")
         raise typer.Exit(code=1)
+
+
+@app.command("audit")
+def audit_cmd(
+    strict: bool = typer.Option(
+        False, help="Treat warnings (missing decisions, stale doc headers) as errors."
+    ),
+) -> None:
+    """Full Shape Up audit: errors and warnings across DB state and docs."""
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        findings = svc.audit(strict=strict)
+        if not findings:
+            console.print("[green]Shape Up audit clean.[/green]")
+            return
+        errors = [f for f in findings if f.severity == "error"]
+        warnings = [f for f in findings if f.severity == "warning"]
+        if errors:
+            console.print("[yellow]Errors:[/yellow]")
+            for finding in errors:
+                console.print(f"  [{finding.kind}] {finding.message}")
+        if warnings:
+            console.print("[dim]Warnings:[/dim]")
+            for finding in warnings:
+                console.print(f"  [{finding.kind}] {finding.message}")
+        if errors or (strict and warnings):
+            raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":
