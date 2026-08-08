@@ -461,9 +461,34 @@ class ShapeUpService:
                 "Go/Python stubs implementing stage contracts.",
             ),
             ("Same-file control green", 5, None),
-            ("Import-aware cross-package edges on R2", 6, None),
+            (
+                "Import-aware cross-package edges on R2",
+                6,
+                (
+                    "Strict import-aware resolve in Python stages/go: confident "
+                    "import_resolved only with import proof; interface-field hops "
+                    "unresolved (framework_opaque). No unique-implementor or DI wiring."
+                ),
+            ),
             ("Entry + DB sink labels", 7, None),
             ("MCP path tool with confident vs hypothesis", 8, None),
+            (
+                "Thin constructor wiring for interface fields",
+                9,
+                (
+                    "Follow New* / assignments (e.g. cmd/rest-server) to bind interface "
+                    "fields to concrete imported types; enable confident R2 create-path "
+                    "hops without name-only matching. Cut if suite accepts honest partial."
+                ),
+            ),
+            (
+                "Hypothesis name_heuristic edges for path",
+                10,
+                (
+                    "Emit labeled name_heuristic/hypothesis edges for "
+                    "include_hypotheses=true; never confident. Coordinate with MCP path tool."
+                ),
+            ),
         ]
         for name, order, description in scopes_spec:
             scope = self.add_scope_on_cycle(

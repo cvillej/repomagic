@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
 from tree_sitter import Node
 
 from repomagic.stages.go.ast_store import DEFAULT_AST_STORE, AstStore
+from repomagic.stages.go.packages import file_import_path, read_module_path, repo_root_from_key
 from repomagic.stages.ir import (
     CallSite,
     Confidence,
     EntryCandidate,
     EntryKind,
     ExtractBundle,
+    Import,
     Location,
     PackageRef,
     ParseUnit,
@@ -22,8 +21,6 @@ from repomagic.stages.ir import (
     Symbol,
     SymbolKind,
 )
-
-_MODULE_PATH_RE = re.compile(r"^module\s+(\S+)", re.MULTILINE)
 
 
 def _line_number(node: Node) -> int:
@@ -47,6 +44,10 @@ def _child_by_field(node: Node, field_name: str) -> Node | None:
     return node.child_by_field_name(field_name)
 
 
+def _node_text(node: Node) -> str:
+    return node.text.decode()
+
+
 def _find_package_name(root: Node) -> str | None:
     for child in root.named_children:
         if child.type != "package_clause":
@@ -62,10 +63,10 @@ def _find_package_name(root: Node) -> str | None:
     return None
 
 
-def _find_enclosing_function(node: Node) -> Node | None:
+def _find_enclosing_symbol(node: Node) -> Node | None:
     current = node.parent
     while current is not None:
-        if current.type == "function_declaration":
+        if current.type in {"function_declaration", "method_declaration"}:
             return current
         current = current.parent
     return None
@@ -76,6 +77,28 @@ def _function_name(func_node: Node) -> str | None:
     if name_node is None:
         return None
     return name_node.text.decode()
+
+
+def _method_receiver_name(method_node: Node) -> str | None:
+    receiver = _child_by_field(method_node, "receiver")
+    if receiver is None:
+        return None
+    for child in receiver.named_children:
+        if child.type == "parameter_declaration":
+            type_node = _child_by_field(child, "type")
+            if type_node is None:
+                continue
+            return _receiver_type_name(type_node)
+    return None
+
+
+def _receiver_type_name(type_node: Node) -> str:
+    if type_node.type == "pointer_type":
+        inner = _child_by_field(type_node, "type") or type_node.named_children[0]
+        return _receiver_type_name(inner)
+    if type_node.type == "type_identifier":
+        return type_node.text.decode()
+    return type_node.text.decode()
 
 
 def _count_arguments(call_node: Node) -> int | None:
@@ -89,23 +112,146 @@ def _count_arguments(call_node: Node) -> int | None:
     return count
 
 
-def _bare_callee_name(call_node: Node) -> str | None:
+def _selector_chain(func_node: Node) -> tuple[list[str], str | None]:
+    """Return selector parts and receiver expression for a call target."""
+    if func_node.type == "identifier":
+        return [], None
+
+    parts: list[str] = []
+    current = func_node
+    while current.type == "selector_expression":
+        field = _child_by_field(current, "field")
+        if field is None:
+            break
+        parts.insert(0, field.text.decode())
+        operand = _child_by_field(current, "operand")
+        if operand is None:
+            break
+        current = operand
+
+    if not parts:
+        return [], None
+
+    if current.type == "identifier":
+        parts.insert(0, current.text.decode())
+        receiver_expr = ".".join(parts[:-1]) if len(parts) > 1 else None
+        return parts, receiver_expr or None
+
+    receiver_expr = _node_text(current)
+    if len(parts) > 1:
+        receiver_expr = f"{receiver_expr}.{'.'.join(parts[:-1])}"
+    return parts, receiver_expr
+
+
+def _call_site_fields(call_node: Node) -> tuple[str, list[str] | None, str | None]:
     func_node = _child_by_field(call_node, "function")
     if func_node is None:
-        return None
-    if func_node.type != "identifier":
-        return None
-    return func_node.text.decode()
+        return "", None, None
+
+    if func_node.type == "identifier":
+        return func_node.text.decode(), None, None
+
+    parts, receiver_expr = _selector_chain(func_node)
+    if not parts:
+        return _node_text(func_node), None, None
+    return parts[-1], parts, receiver_expr
 
 
-def _read_module_path(repo_key: str, file_path: str) -> str | None:
-    repo_root = Path(repo_key)
-    file_dir = repo_root if repo_root.is_dir() else Path(file_path).parent
-    go_mod = file_dir / "go.mod"
-    if not go_mod.is_file():
-        return None
-    match = _MODULE_PATH_RE.search(go_mod.read_text(encoding="utf-8"))
-    return match.group(1) if match else None
+def _walk_imports(root: Node, file_path: str) -> list[Import]:
+    imports: list[Import] = []
+    for child in root.named_children:
+        if child.type != "import_declaration":
+            continue
+        import_spec_list = None
+        for named in child.named_children:
+            if named.type == "import_spec_list":
+                import_spec_list = named
+                break
+        if import_spec_list is None:
+            continue
+        for spec in import_spec_list.named_children:
+            if spec.type != "import_spec":
+                continue
+            path_node = _child_by_field(spec, "path")
+            if path_node is None:
+                continue
+            imported_path = path_node.text.decode().strip('"')
+            alias: str | None = None
+            is_dot = False
+            is_blank = False
+            name_node = _child_by_field(spec, "name")
+            if name_node is not None:
+                name_text = name_node.text.decode()
+                if name_text == ".":
+                    is_dot = True
+                elif name_text == "_":
+                    is_blank = True
+                else:
+                    alias = name_text
+            if alias is None and not is_dot and not is_blank:
+                alias = imported_path.rsplit("/", 1)[-1]
+            line = _line_number(spec)
+            imports.append(
+                Import(
+                    id=f"imp:{file_path}:{line}:{imported_path}",
+                    file=file_path,
+                    imported_path=imported_path,
+                    alias=alias,
+                    is_dot=is_dot,
+                    is_blank=is_blank,
+                    location=_location(file_path, spec),
+                )
+            )
+    return imports
+
+
+def _is_interface_type(type_node: Node) -> bool:
+    if type_node.type == "interface_type":
+        return True
+    if type_node.type == "type_identifier":
+        return False
+    for child in type_node.named_children:
+        if child.type == "interface_type":
+            return True
+    return False
+
+
+def _extract_struct_fields(
+    type_name: str,
+    type_symbol_id: str,
+    struct_node: Node,
+    *,
+    file_path: str,
+    package_id: str,
+    interface_types: set[str],
+) -> list[Symbol]:
+    symbols: list[Symbol] = []
+    for child in struct_node.named_children:
+        if child.type != "field_declaration_list":
+            continue
+        for field_decl in child.named_children:
+            if field_decl.type != "field_declaration":
+                continue
+            name_node = _child_by_field(field_decl, "name")
+            type_node = _child_by_field(field_decl, "type")
+            if name_node is None or type_node is None:
+                continue
+            field_name = name_node.text.decode()
+            type_text = _node_text(type_node)
+            if _is_interface_type(type_node):
+                interface_types.add(type_name)
+            symbols.append(
+                Symbol(
+                    id=f"sym:{type_name}.{field_name}",
+                    kind=SymbolKind.VAR,
+                    name=field_name,
+                    qualified_name=type_text,
+                    package_id=package_id,
+                    location=_location(file_path, field_decl, symbol=field_name),
+                    parent_symbol_id=type_symbol_id,
+                )
+            )
+    return symbols
 
 
 class GoExtractor:
@@ -118,10 +264,12 @@ class GoExtractor:
     ) -> None:
         self._repo_key = repo_key
         self._ast_store = ast_store if ast_store is not None else DEFAULT_AST_STORE
+        self._repo_root = repo_root_from_key(repo_key)
 
     def extract(self, parse_units: list[ParseUnit]) -> ExtractBundle:
         packages: list[PackageRef] = []
         symbols: list[Symbol] = []
+        imports: list[Import] = []
         call_sites: list[CallSite] = []
         entry_candidates: list[EntryCandidate] = []
         sink_candidates: list[SinkCandidate] = []
@@ -135,8 +283,14 @@ class GoExtractor:
             if package_name is None:
                 continue
 
-            package_id = f"pkg:{package_name}"
-            module_path = _read_module_path(self._repo_key, file_path)
+            module_path = read_module_path(self._repo_key, file_path)
+            import_path = (
+                file_import_path(module_path, self._repo_root, file_path)
+                if module_path
+                else package_name
+            )
+            package_id = f"pkg:{import_path}"
+
             packages.append(
                 PackageRef(
                     id=package_id,
@@ -146,24 +300,71 @@ class GoExtractor:
                 )
             )
 
+            file_imports = _walk_imports(root, file_path)
+            imports.extend(file_imports)
+
+            interface_types: set[str] = set()
             symbol_by_name: dict[str, Symbol] = {}
 
             for child in root.named_children:
-                if child.type != "function_declaration":
+                if child.type == "type_declaration":
+                    for spec in child.named_children:
+                        if spec.type != "type_spec":
+                            continue
+                        type_name_node = _child_by_field(spec, "name")
+                        type_node = _child_by_field(spec, "type")
+                        if type_name_node is None or type_node is None:
+                            continue
+                        type_name = type_name_node.text.decode()
+                        if _is_interface_type(type_node):
+                            interface_types.add(type_name)
+                        type_symbol_id = f"sym:{package_name}.{type_name}"
+                        type_symbol = Symbol(
+                            id=type_symbol_id,
+                            kind=SymbolKind.TYPE,
+                            name=type_name,
+                            qualified_name=f"{package_name}.{type_name}",
+                            package_id=package_id,
+                            location=_location(file_path, spec, symbol=type_name),
+                        )
+                        symbols.append(type_symbol)
+                        if type_node.type == "struct_type":
+                            symbols.extend(
+                                _extract_struct_fields(
+                                    type_name,
+                                    type_symbol_id,
+                                    type_node,
+                                    file_path=file_path,
+                                    package_id=package_id,
+                                    interface_types=interface_types,
+                                )
+                            )
+
+                if child.type not in {"function_declaration", "method_declaration"}:
                     continue
 
-                func_name = _function_name(child)
-                if func_name is None:
-                    continue
+                if child.type == "function_declaration":
+                    func_name = _function_name(child)
+                    if func_name is None:
+                        continue
+                    receiver_name = None
+                    symbol_label = func_name
+                else:
+                    func_name = _function_name(child)
+                    receiver_name = _method_receiver_name(child)
+                    if func_name is None or receiver_name is None:
+                        continue
+                    symbol_label = f"{receiver_name}.{func_name}"
 
-                symbol_id = f"sym:{package_name}.{func_name}"
+                symbol_id = f"sym:{package_name}.{symbol_label}"
                 symbol = Symbol(
                     id=symbol_id,
-                    kind=SymbolKind.FUNC,
+                    kind=SymbolKind.METHOD if child.type == "method_declaration" else SymbolKind.FUNC,
                     name=func_name,
-                    qualified_name=f"{package_name}.{func_name}",
+                    qualified_name=f"{package_name}.{symbol_label}",
                     package_id=package_id,
-                    location=_location(file_path, child, symbol=func_name),
+                    location=_location(file_path, child, symbol=symbol_label),
+                    receiver=receiver_name,
                 )
                 symbols.append(symbol)
                 symbol_by_name[func_name] = symbol
@@ -173,8 +374,8 @@ class GoExtractor:
                     continue
 
                 for call_node in _walk_call_expressions(body):
-                    callee_name = _bare_callee_name(call_node)
-                    if callee_name is None:
+                    callee_name, selector_parts, receiver_expr = _call_site_fields(call_node)
+                    if not callee_name:
                         continue
 
                     line = _line_number(call_node)
@@ -190,6 +391,8 @@ class GoExtractor:
                             ),
                             enclosing_symbol_id=symbol_id,
                             callee_name=callee_name,
+                            selector_parts=selector_parts,
+                            receiver_expr=receiver_expr,
                             argument_count=_count_arguments(call_node),
                             unresolved_placeholder=True,
                         )
@@ -221,7 +424,7 @@ class GoExtractor:
             repo_key=self._repo_key,
             packages=packages,
             symbols=symbols,
-            imports=[],
+            imports=imports,
             call_sites=call_sites,
             entry_candidates=entry_candidates,
             sink_candidates=sink_candidates,

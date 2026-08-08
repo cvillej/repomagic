@@ -22,7 +22,7 @@ from repomagic.stages.ir import (
 from repomagic.stages.mcpmap import Edge, to_mcp_edge
 from repomagic.stages.parse import Parser
 from repomagic.stages.resolve import Resolver
-from repomagic.stages.go import GoExtractor, GoParser, SameFileResolver, run_same_file_pipeline
+from repomagic.stages.go import GoExtractor, GoParser, GoResolver, SameFileResolver, run_go_pipeline, run_same_file_pipeline
 from repomagic.stages.stubs import StubExtractor, StubParser, StubResolver
 
 __all__ = [
@@ -44,6 +44,7 @@ __all__ = [
     "ResolveResult",
     "ResolvedEdge",
     "Resolver",
+    "GoResolver",
     "SameFileResolver",
     "SinkCandidate",
     "StubExtractor",
@@ -53,5 +54,6 @@ __all__ = [
     "UnresolvedCall",
     "UnresolvedReason",
     "to_mcp_edge",
+    "run_go_pipeline",
     "run_same_file_pipeline",
 ]

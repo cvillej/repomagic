@@ -200,7 +200,9 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 - ~~Stage interface contracts (IR sketch)~~ → [STAGE_IR.md](./STAGE_IR.md) (v0 Parse/Extract/Resolve contracts + extract IR types)  
 - ~~Parse/Extract/Resolve stub interfaces (P3 scope 23)~~ → [`src/repomagic/stages/`](../src/repomagic/stages/) (Python protocols + stubs)  
 - ~~Same-file parse/extract/resolve (P3 scope 18)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (tree-sitter Go; control fixture green in tests)  
-- Import-aware cross-package resolve, entry/sink labeling on real repos, MCP path tool (P3 scopes 19–21)  
+- ~~Import-aware cross-package resolve (P3 scope 19)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (strict import-aware; interface hops honest unresolved; tests in [`tests/test_cross_package_edges.py`](../tests/test_cross_package_edges.py), [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py))  
+- Entry/sink labeling on real repos, MCP path tool (P3 scopes 20–21)  
+- Thin constructor wiring + hypothesis edges (P3 scopes 24–25, deferred after MCP path)  
 - Evidence/provenance fields on graph claims (v0 edge provenance stub lives in [STAGE_IR.md](./STAGE_IR.md); full graph-store schema deferred to H2)  
 
 Deferred until **H2** after P3 path fidelity:
@@ -215,6 +217,10 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 ---
 
 ## Changelog
+
+### 0.1.6
+
+- P3 scope 19: strict import-aware cross-package resolve in Python [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (`GoResolver`, imports/methods/selectors extract); fixtures [`eval/fixtures/cross-package-chain/`](../eval/fixtures/cross-package-chain/), [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/); deferred P3 scopes 24–25 (constructor wiring, hypothesis edges).
 
 ### 0.1.5
 

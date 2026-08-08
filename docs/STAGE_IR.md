@@ -469,41 +469,33 @@ If this fixture produces empty `edges` or confident false edges, do not trust ot
 
 ## Worked example 2 — R2-shaped import-qualified call (abbreviated)
 
-Case: `r2-http-create-task-db` — `TaskHandler.CreateTask` → service → repository → `db.Queries.InsertTask`.
+Case: `r2-http-create-task-db` — repository layer `postgresql.Task.Create` → `db.Queries.InsertTask` (pinned repo `67d0742…`).
 
-Illustrates cross-package resolution only; full R2 graph is a later build scope.
+Illustrates **strict import-aware** resolution at scope 19: methods on fields typed with imported concrete types (`*db.Queries`). Interface-field hops such as `t.svc.Create` in `TaskHandler.CreateTask` stay **unresolved** (`framework_opaque`) until constructor wiring (P3 scope order 9) or hypothesis paths (order 10).
 
 ### Extract fragment
 
 ```json
 {
   "imports": [{
-    "id": "imp:internal/rest/task_handler.go:8:github.com/MarioCarrion/todo-api-microservice-example/internal/service",
-    "file": "internal/rest/task_handler.go",
-    "imported_path": "github.com/MarioCarrion/todo-api-microservice-example/internal/service",
-    "alias": "service",
+    "id": "imp:internal/postgresql/task.go:12:github.com/MarioCarrion/todo-api-microservice-example/internal/postgresql/db",
+    "file": "internal/postgresql/task.go",
+    "imported_path": "github.com/MarioCarrion/todo-api-microservice-example/internal/postgresql/db",
+    "alias": "db",
     "is_dot": false,
     "is_blank": false,
-    "location": { "file": "internal/rest/task_handler.go", "start_line": 8, "end_line": 8 }
+    "location": { "file": "internal/postgresql/task.go", "start_line": 12, "end_line": 12 }
   }],
   "call_sites": [{
-    "id": "cs:internal/rest/task_handler.go:48",
-    "file": "internal/rest/task_handler.go",
-    "location": { "file": "internal/rest/task_handler.go", "start_line": 48, "end_line": 48 },
-    "enclosing_symbol_id": "sym:rest.TaskHandler.CreateTask",
-    "callee_name": "Create",
-    "selector_parts": ["service", "Create"],
-    "receiver_expr": "h.service",
-    "argument_count": 1,
+    "id": "cs:internal/postgresql/task.go:47",
+    "file": "internal/postgresql/task.go",
+    "location": { "file": "internal/postgresql/task.go", "start_line": 47, "end_line": 47 },
+    "enclosing_symbol_id": "sym:postgresql.Task.Create",
+    "callee_name": "InsertTask",
+    "selector_parts": ["t", "q", "InsertTask"],
+    "receiver_expr": "t.q",
+    "argument_count": 2,
     "unresolved_placeholder": true
-  }],
-  "entry_candidates": [{
-    "symbol_id": "sym:rest.TaskHandler.CreateTask",
-    "kind": "http_handler",
-    "location": { "file": "internal/rest/task_handler.go", "start_line": 36, "end_line": 82, "symbol": "TaskHandler.CreateTask" },
-    "heuristic": "openapi_server_interface",
-    "discovery_confidence": "confident",
-    "route_hint": "POST /tasks"
   }]
 }
 ```
@@ -513,18 +505,22 @@ Illustrates cross-package resolution only; full R2 graph is a later build scope.
 ```json
 {
   "edges": [{
-    "from_symbol_id": "sym:rest.TaskHandler.CreateTask",
-    "to_symbol_id": "sym:service.Service.Create",
-    "call_site_id": "cs:internal/rest/task_handler.go:48",
+    "from_symbol_id": "sym:postgresql.Task.Create",
+    "to_symbol_id": "sym:db.Queries.InsertTask",
+    "call_site_id": "cs:internal/postgresql/task.go:47",
     "confidence": "confident",
     "method": "import_resolved",
     "evidence": {
-      "call_site_id": "cs:internal/rest/task_handler.go:48",
-      "import_id": "imp:internal/rest/task_handler.go:8:github.com/MarioCarrion/todo-api-microservice-example/internal/service",
-      "note": "Selector service.Create bound via import alias to internal/service package"
+      "call_site_id": "cs:internal/postgresql/task.go:47",
+      "import_id": "imp:internal/postgresql/task.go:12:github.com/MarioCarrion/todo-api-microservice-example/internal/postgresql/db",
+      "note": "Field q typed *db.Queries; method InsertTask on imported db package"
     }
   }],
-  "unresolved": []
+  "unresolved": [{
+    "call_site_id": "cs:internal/rest/task_handler.go:47",
+    "reason": "framework_opaque",
+    "note": "Interface-typed field svc (TaskService)"
+  }]
 }
 ```
 
@@ -538,7 +534,8 @@ Name-only matches across packages without import proof must use `method: name_he
 |-------------|-------|
 | ~~P3 scope 23~~ | ~~Go/Python stub interfaces~~ → implemented in Python at [`src/repomagic/stages/`](../src/repomagic/stages/) |
 | P3 scope 18 | ~~Same-file green~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) |
-| P3 scopes 19–21 | Import-aware R2 edges, label wiring, MCP server |
+| P3 scopes 19–21 | ~~Import-aware R2 edges~~ (scope 19: strict import-aware in [`src/repomagic/stages/go/`](../src/repomagic/stages/go/)), label wiring, MCP server |
+| P3 scopes 24–25 (deferred) | Thin constructor wiring for interface fields; hypothesis `name_heuristic` edges |
 | H2 | Graph persistence schema, Postgres product inventory |
 | P4 | FastAPI / Python extract types |
 | Later | Barium enrichment, numeric confidence scores, JSON Schema files |

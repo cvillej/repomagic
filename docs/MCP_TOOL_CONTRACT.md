@@ -347,43 +347,15 @@ Case: [EVALUATION_CASES.md](./EVALUATION_CASES.md) — `MarioCarrion/todo-api-mi
 }
 ```
 
-#### `path` response (illustrative — confident cross-package chain)
+#### `path` response (illustrative — strict import-aware at scope 19)
+
+With `include_hypotheses=false`, only import-proof hops are confident. On the pinned repo, `postgresql.Task.Create` → `db.Queries.InsertTask` is confident; handler/service interface hops are unresolved until wiring (P3 scope order 9) or hypothesis mode (order 10).
 
 ```json
 {
   "paths": [
     {
       "hops": [
-        {
-          "from": {
-            "file": "internal/rest/task_handler.go",
-            "start_line": 36,
-            "symbol": "TaskHandler.CreateTask"
-          },
-          "to": {
-            "file": "internal/service/task.go",
-            "start_line": 20,
-            "symbol": "Task.Create"
-          },
-          "confidence": "confident",
-          "method": "import_resolved",
-          "call_site": { "file": "internal/rest/task_handler.go", "start_line": 58 }
-        },
-        {
-          "from": {
-            "file": "internal/service/task.go",
-            "start_line": 20,
-            "symbol": "Task.Create"
-          },
-          "to": {
-            "file": "internal/postgresql/task.go",
-            "start_line": 18,
-            "symbol": "Task.Create"
-          },
-          "confidence": "confident",
-          "method": "import_resolved",
-          "call_site": { "file": "internal/service/task.go", "start_line": 28 }
-        },
         {
           "from": {
             "file": "internal/postgresql/task.go",
@@ -397,7 +369,7 @@ Case: [EVALUATION_CASES.md](./EVALUATION_CASES.md) — `MarioCarrion/todo-api-mi
           },
           "confidence": "confident",
           "method": "import_resolved",
-          "call_site": { "file": "internal/postgresql/task.go", "start_line": 25 }
+          "call_site": { "file": "internal/postgresql/task.go", "start_line": 47 }
         }
       ],
       "sink": {
@@ -412,10 +384,10 @@ Case: [EVALUATION_CASES.md](./EVALUATION_CASES.md) — `MarioCarrion/todo-api-mi
   ],
   "unresolved": [
     {
-      "call_site": { "file": "internal/rest/task_handler.go", "start_line": 72 },
-      "reason": "interface_field_call",
+      "call_site": { "file": "internal/rest/task_handler.go", "start_line": 47 },
+      "reason": "framework_opaque",
       "method": "unresolved",
-      "note": "TaskService interface; concrete type wired in cmd/rest-server"
+      "note": "Interface-typed field svc (TaskService); concrete type wired in cmd/rest-server"
     }
   ]
 }
