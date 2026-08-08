@@ -4,7 +4,7 @@
 
 Define the **agent-facing MCP tool I/O contract** for v0 Postgres inventory (facts) tools: `repo_info`, `list_files`, and `find_symbol`. Contract shaped in H2 scope 34; MCP server handlers and Postgres query layer land in later build scopes.
 
-Related docs: [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres 3NF schema), [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D6; sibling structure tools: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md); sibling Zoekt contract (H2 scope 35).
+Related docs: [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres 3NF schema), [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D6; sibling structure tools: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md); sibling Zoekt contract: [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md).
 
 ---
 
@@ -16,7 +16,7 @@ Related docs: [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres 3NF schema)
 | `list_files` | List files under a repo-relative path prefix |
 | `find_symbol` | Find symbol locations by name and optional kind filter |
 
-**Out of scope for this contract:** structure tools (`path`, `callers`, `callees`) → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md); Zoekt/search MCP (H2 scope 35); barium attachment tools; `list_imports` and other inventory tables not required by ARCHITECTURE example questions.
+**Out of scope for this contract:** structure tools (`path`, `callers`, `callees`) → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md); Zoekt/search MCP → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md); barium attachment tools; `list_imports` and other inventory tables not required by ARCHITECTURE example questions.
 
 ---
 
@@ -248,7 +248,7 @@ Maps to ARCHITECTURE example question: *List files under `internal/handlers/`.*
 
 - Prefix match: `path LIKE path_prefix || '%'` (normalize trailing slash).
 - `found=false` when repo unknown; `found=true` with empty `files` when prefix has no matches.
-- Does not return file contents or symbol lists — use Zoekt (scope 35) or `find_symbol`.
+- Does not return file contents or symbol lists — use [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) or `find_symbol`.
 
 ---
 
@@ -308,7 +308,7 @@ Maps to ARCHITECTURE example question: *Where is function `CreateTask`? File pat
 | Deferred to | Topic |
 |-------------|-------|
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | Structure/path tools with confidence |
-| H2 scope 35 | Zoekt search MCP tool family |
+| [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Zoekt search MCP tool family |
 | Later build | MCP server handlers, Postgres query layer, Alembic migration, ingest writers |
 | Later | `list_imports`, index-run history tools, eval suite metadata tools |
 | Out of scope | Call edges, confidence tiers, Zoekt hits, barium evidence in inventory responses |

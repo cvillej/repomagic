@@ -16,7 +16,7 @@ Related docs: [MVP.md](./MVP.md), [ARCHITECTURE.md](./ARCHITECTURE.md) § Eviden
 | `callers` | Structural callers of a symbol, filterable by min confidence |
 | `callees` | Structural callees of a symbol, filterable by min confidence |
 
-**Out of scope for this contract:** Zoekt/search MCP (H2 scope 35); Postgres inventory MCP → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (H2 scope 34); barium attachment tools (deferred per [MVP.md](./MVP.md)).
+**Out of scope for this contract:** Zoekt/search MCP → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md); Postgres inventory MCP → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (H2 scope 34); barium attachment tools (deferred per [MVP.md](./MVP.md)).
 
 ---
 
@@ -204,7 +204,7 @@ Same shape as `callers`; edges run `symbol → callee`.
 - Entry/sink **discovery** heuristics → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)
 - Stage IR / graph persistence schema → [STAGE_IR.md](./STAGE_IR.md) (extract IR); graph store schema deferred
 - ~~MCP server implementation~~ → [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (P3 scope 21; `uv run repomagic-mcp`)
-- Inventory, Zoekt, barium tool families → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (inventory, H2 scope 34); Zoekt (H2 scope 35); barium deferred
+- Inventory, Zoekt, barium tool families → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (inventory, H2 scope 34); [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (search, H2 scope 35); barium deferred
 
 ---
 

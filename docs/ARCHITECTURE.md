@@ -214,6 +214,7 @@ Deferred until **H2** after P3 path fidelity:
 - ~~Postgres 3NF product inventory schema sketch~~ → [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (H2 scope 32: `inventory` schema sketch + [`schema/inventory/`](../schema/inventory/))  
 - ~~Graph store + provenance schema sketch~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (H2 scope 33: Neo4j CE structure store + Postgres `provenance` schema + [`schema/graph/`](../schema/graph/), [`schema/provenance/`](../schema/provenance/))  
 - ~~Inventory MCP tool contract sketch~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (H2 scope 34: `repo_info`, `list_files`, `find_symbol`; Pydantic models in [`src/repomagic/mcp/inventory_contract.py`](../src/repomagic/mcp/inventory_contract.py))  
+- ~~Zoekt MCP tool contract sketch~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (H2 scope 35: `search`, `read_chunk`; Pydantic models in [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py))  
 - Eval harness specialist agents + suite reporting at scale  
 - Zoekt MCP product integration  
 - Optional barium attachment model  
@@ -223,6 +224,10 @@ Deferred until **H2** after P3 path fidelity:
 ---
 
 ## Changelog
+
+### 0.1.14
+
+- H2 scope 35: Zoekt MCP tool contract sketch — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (`search`, `read_chunk`; Pydantic models at [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py)).
 
 ### 0.1.13
 

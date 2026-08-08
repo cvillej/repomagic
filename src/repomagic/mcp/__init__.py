@@ -1,4 +1,4 @@
-"""MCP tool I/O contracts — docs/MCP_TOOL_CONTRACT.md, docs/INVENTORY_MCP_CONTRACT.md."""
+"""MCP tool I/O contracts — docs/MCP_TOOL_CONTRACT.md, docs/INVENTORY_MCP_CONTRACT.md, docs/ZOEKT_MCP_CONTRACT.md."""
 
 from repomagic.mcp.contract import (
     CalleesRequest,
@@ -26,6 +26,14 @@ from repomagic.mcp.inventory_contract import (
     SymbolMatch,
 )
 
+from repomagic.mcp.zoekt_contract import (
+    ReadChunkRequest,
+    ReadChunkResult,
+    SearchHit,
+    SearchRequest,
+    SearchResult,
+)
+
 __all__ = [
     "CalleesRequest",
     "CallersRequest",
@@ -42,8 +50,13 @@ __all__ = [
     "PathItem",
     "PathRequest",
     "PathResult",
+    "ReadChunkRequest",
+    "ReadChunkResult",
     "RepoInfoRequest",
     "RepoInfoResult",
+    "SearchHit",
+    "SearchRequest",
+    "SearchResult",
     "SinkLabel",
     "SymbolMatch",
     "SymbolRef",
