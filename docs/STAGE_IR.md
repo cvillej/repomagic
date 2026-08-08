@@ -537,7 +537,8 @@ Name-only matches across packages without import proof must use `method: name_he
 | Deferred to | Topic |
 |-------------|-------|
 | ~~P3 scope 23~~ | ~~Go/Python stub interfaces~~ → implemented in Python at [`src/repomagic/stages/`](../src/repomagic/stages/) |
-| P3 scopes 18–21 | Same-file green, import-aware R2 edges, label wiring, MCP server |
+| P3 scope 18 | ~~Same-file green~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) |
+| P3 scopes 19–21 | Import-aware R2 edges, label wiring, MCP server |
 | H2 | Graph persistence schema, Postgres product inventory |
 | P4 | FastAPI / Python extract types |
 | Later | Barium enrichment, numeric confidence scores, JSON Schema files |
@@ -553,11 +554,15 @@ Implementers of Parse, Extract, and Resolve stubs can:
 3. Produce `ResolveResult` edges with confidence, method, and evidence on every resolved call.
 4. Leave call sites in `unresolved` with a closed reason when resolution fails honestly.
 5. Map resolved output to MCP `Edge` and `Location` without inventing ad-hoc fields.
-6. Run the control fixture example mentally (or in tests later) and get Entry → Mid → SinkDB as two `same_file_ast` confident edges.
+6. Run the control fixture in [`tests/test_same_file_control.py`](../tests/test_same_file_control.py) and get Entry → Mid → SinkDB as two `same_file_ast` confident edges.
 
 ---
 
 ## Changelog
+
+### 0.2.1
+
+- P3 scope 18: executable same-file pipeline (`GoParser`, `GoExtractor`, `SameFileResolver`) at [`src/repomagic/stages/go/`](../src/repomagic/stages/go/); control fixture green in tests.
 
 ### 0.2.0
 

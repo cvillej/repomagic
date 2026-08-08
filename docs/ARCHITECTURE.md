@@ -198,7 +198,9 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 - ~~MCP tool families and response shapes (confidence fields)~~ → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (v0 `path`, `callers`, `callees`)  
 - ~~Entry/sink discovery model (heuristics + suite labels)~~ → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)  
 - ~~Stage interface contracts (IR sketch)~~ → [STAGE_IR.md](./STAGE_IR.md) (v0 Parse/Extract/Resolve contracts + extract IR types)  
-- ~~Parse/Extract/Resolve stub interfaces (P3 scope 23)~~ → [`src/repomagic/stages/`](../src/repomagic/stages/) (Python protocols + stubs; real parse/resolve in scopes 18–21)  
+- ~~Parse/Extract/Resolve stub interfaces (P3 scope 23)~~ → [`src/repomagic/stages/`](../src/repomagic/stages/) (Python protocols + stubs)  
+- ~~Same-file parse/extract/resolve (P3 scope 18)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (tree-sitter Go; control fixture green in tests)  
+- Import-aware cross-package resolve, entry/sink labeling on real repos, MCP path tool (P3 scopes 19–21)  
 - Evidence/provenance fields on graph claims (v0 edge provenance stub lives in [STAGE_IR.md](./STAGE_IR.md); full graph-store schema deferred to H2)  
 
 Deferred until **H2** after P3 path fidelity:
@@ -213,6 +215,10 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 ---
 
 ## Changelog
+
+### 0.1.5
+
+- P3 scope 18: same-file control green — real Go parse/extract/same-file resolve at [`src/repomagic/stages/go/`](../src/repomagic/stages/go/); `ctrl-same-file-chain` exercised in [`tests/test_same_file_control.py`](../tests/test_same_file_control.py).
 
 ### 0.1.4
 

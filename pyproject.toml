@@ -11,6 +11,8 @@ dependencies = [
     "pydantic-settings>=2.7",
     "rich>=13.9",
     "sqlalchemy>=2.0",
+    "tree-sitter>=0.26.0",
+    "tree-sitter-go>=0.25.0",
     "typer>=0.15",
 ]
 
