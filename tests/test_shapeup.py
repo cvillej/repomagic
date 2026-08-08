@@ -167,9 +167,9 @@ def test_parse_architecture_done_scope_ids() -> None:
 - ~~MCP path tool (P3 scope 21)~~ → query/
 - ~~Thin constructor wiring for interface fields (P3 scope 24)~~ → wiring.py
 - ~~MCP tool families and response shapes (confidence fields) (P3 scope 16)~~ → contract
-- Hypothesis name_heuristic edges (P3 scope 25, deferred)
+- ~~Hypothesis name_heuristic edges (P3 scope 25)~~ → resolve.py
 """
-    assert parse_architecture_done_scope_ids(text) == {16, 21, 24}
+    assert parse_architecture_done_scope_ids(text) == {16, 21, 24, 25}
 
 
 def test_parse_docs_done_scope_ids_stage_ir_format() -> None:

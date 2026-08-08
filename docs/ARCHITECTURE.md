@@ -204,7 +204,7 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 - ~~Entry/sink labeling on real repos (P3 scope 20)~~ → [`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py) (OpenAPI/Chi entry + sqlc/sql_exec DB sinks; fixtures [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/), [`eval/fixtures/chi-sqlx-slice/`](../eval/fixtures/chi-sqlx-slice/); tests [`tests/test_r2_entry_sink_labels.py`](../tests/test_r2_entry_sink_labels.py), [`tests/test_chi_sqlx_labels.py`](../tests/test_chi_sqlx_labels.py))  
 - ~~MCP path tool (P3 scope 21)~~ → [`src/repomagic/query/`](../src/repomagic/query/) + [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (in-memory graph query; stdio MCP `path`/`callers`/`callees`; confident vs hypothesis filtering; control hit+clean; R2 honest partial in [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py))  
 - ~~Thin constructor wiring for interface fields (P3 scope 24)~~ → [`src/repomagic/stages/go/wiring.py`](../src/repomagic/stages/go/wiring.py) (`FieldBinding` on `ExtractBundle`; `New*` + cmd wiring; R2 wired create path in [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py), [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py))  
-- Hypothesis `name_heuristic` edges (P3 scope 25, deferred)  
+- ~~Hypothesis `name_heuristic` edges (P3 scope 25)~~ → [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) (name-only fallback after structural resolve fails; never confident; unwired interface calls stay in `unresolved`; MCP filter via `include_hypotheses`; R2 elasticsearch stub in [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/); tests in [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py), [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py))  
 - Evidence/provenance fields on graph claims (v0 edge provenance stub lives in [STAGE_IR.md](./STAGE_IR.md); full graph-store schema deferred to H2)  
 
 Deferred until **H2** after P3 path fidelity:
@@ -220,6 +220,10 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 
 ## Changelog
 
+### 0.1.10
+
+- P3 scope 25: hypothesis `name_heuristic` edges in [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py); name-only fallback emits `confidence: hypothesis` without upgrading to confident; unwired interface calls remain in `unresolved`; elasticsearch name-collision stub in [`eval/fixtures/r2-slice/internal/elasticsearch/`](../eval/fixtures/r2-slice/internal/elasticsearch/); tests in [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py), [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py).
+
 ### 0.1.9
 
 - P3 scope 24: thin constructor wiring for interface fields — [`src/repomagic/stages/go/wiring.py`](../src/repomagic/stages/go/wiring.py) emits `field_bindings` on `ExtractBundle`; resolve uses bindings for confident interface-field hops; extended [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/) with `internal/service/task.go` + `cmd/rest-server/main.go`; tests in [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py), [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py).
@@ -234,7 +238,7 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 
 ### 0.1.6
 
-- P3 scope 19: strict import-aware cross-package resolve in Python [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (`GoResolver`, imports/methods/selectors extract); fixtures [`eval/fixtures/cross-package-chain/`](../eval/fixtures/cross-package-chain/), [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/); deferred P3 scopes 24–25 (constructor wiring, hypothesis edges).
+- P3 scope 19: strict import-aware cross-package resolve in Python [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (`GoResolver`, imports/methods/selectors extract); fixtures [`eval/fixtures/cross-package-chain/`](../eval/fixtures/cross-package-chain/), [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/).
 
 ### 0.1.5
 

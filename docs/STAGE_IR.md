@@ -558,9 +558,9 @@ Illustrates **strict import-aware** resolution at scope 19 plus **thin construct
 }
 ```
 
-When wiring files are omitted from the index batch, the handler hop remains in `unresolved` (`framework_opaque` for `TaskService`) — see [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py).
+When wiring files are omitted from the index batch, the handler hop remains in `unresolved` (`framework_opaque` for `TaskService`) while same-name `name_heuristic` hypothesis edges may also be emitted — see [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py).
 
-Name-only matches across packages without import proof must use `method: name_heuristic` and `confidence: hypothesis`, or remain in `unresolved` with reason `ambiguous` ([FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) § Pure tree-sitter name matching).
+Name-only matches across packages without import proof must use `method: name_heuristic` and `confidence: hypothesis`, or remain in `unresolved` with reason `ambiguous` ([FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) § Pure tree-sitter name matching). Implemented in [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) (P3 scope 25).
 
 ---
 
@@ -571,7 +571,7 @@ Name-only matches across packages without import proof must use `method: name_he
 | ~~P3 scope 23~~ | ~~Go/Python stub interfaces~~ → implemented in Python at [`src/repomagic/stages/`](../src/repomagic/stages/) |
 | P3 scope 18 | ~~Same-file green~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) |
 | P3 scopes 19–21 | ~~Import-aware R2 edges~~ (scope 19), ~~entry/sink labels~~ (scope 20), ~~MCP query + server~~ (scope 21: [`src/repomagic/query/`](../src/repomagic/query/), [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py)) |
-| P3 scopes 24–25 | ~~Thin constructor wiring for interface fields~~ (scope 24) → [`src/repomagic/stages/go/wiring.py`](../src/repomagic/stages/go/wiring.py); hypothesis `name_heuristic` edges (scope 25) |
+| P3 scopes 24–25 | ~~Thin constructor wiring for interface fields~~ (scope 24) → [`src/repomagic/stages/go/wiring.py`](../src/repomagic/stages/go/wiring.py); ~~hypothesis `name_heuristic` edges~~ (scope 25) → [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) |
 | H2 | Graph persistence schema, Postgres product inventory |
 | P4 | FastAPI / Python extract types |
 | Later | Barium enrichment, numeric confidence scores, JSON Schema files |
@@ -592,6 +592,10 @@ Implementers of Parse, Extract, and Resolve stubs can:
 ---
 
 ## Changelog
+
+### 0.2.3
+
+- P3 scope 25: hypothesis `name_heuristic` edges in [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py); unwired interface calls stay in `unresolved` while name-only matches emit `confidence: hypothesis`.
 
 ### 0.2.2
 

@@ -32,6 +32,7 @@ R2_FILES = [
     "internal/postgresql/task.go",
     "internal/postgresql/db/tasks.sql.go",
     "internal/rest/task_handler.go",
+    "internal/elasticsearch/task.go",
 ]
 R2_WIRED_FILES = [
     *R2_FILES,
@@ -207,6 +208,38 @@ def test_r2_honest_partial_from_create_task(r2_index: GraphIndex) -> None:
         if "TaskService" in (item.note or "") or item.reason == "framework_opaque"
     ]
     assert interface_unresolved
+
+
+def test_r2_hypothesis_mode_includes_elasticsearch_hop(r2_index: GraphIndex) -> None:
+    request = CalleesRequest(
+        repo=R2_REPO,
+        symbol=SymbolRef(
+            qualified_name="rest.TaskHandler.CreateTask",
+        ),
+        min_confidence=Confidence.HYPOTHESIS,
+        limit=20,
+    )
+    result = query_callees(r2_index, request)
+
+    hypothesis_edges = [
+        edge
+        for edge in result.edges
+        if edge.method == ResolutionMethod.NAME_HEURISTIC
+    ]
+    assert hypothesis_edges
+    assert any(
+        edge.confidence == Confidence.HYPOTHESIS
+        and edge.to.file is not None
+        and "elasticsearch" in edge.to.file
+        for edge in hypothesis_edges
+    )
+    assert all(
+        not (
+            edge.confidence == Confidence.CONFIDENT
+            and edge.method == ResolutionMethod.NAME_HEURISTIC
+        )
+        for edge in result.edges
+    )
 
 
 def test_r2_wired_create_path_hit_clean(r2_wired_index: GraphIndex) -> None:

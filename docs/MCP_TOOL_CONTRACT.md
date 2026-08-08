@@ -349,7 +349,7 @@ Case: [EVALUATION_CASES.md](./EVALUATION_CASES.md) — `MarioCarrion/todo-api-mi
 
 #### `path` response (illustrative — strict import-aware at scope 19)
 
-With `include_hypotheses=false`, only import-proof hops are confident. On the pinned repo, `postgresql.Task.Create` → `db.Queries.InsertTask` is confident; handler/service interface hops resolve when `cmd/rest-server` wiring is indexed (P3 scope 24) or remain `unresolved` without wiring; hypothesis mode (scope 25) is separate.
+With `include_hypotheses=false`, only import-proof hops are confident. On the pinned repo, `postgresql.Task.Create` → `db.Queries.InsertTask` is confident; handler/service interface hops resolve when `cmd/rest-server` wiring is indexed (P3 scope 24) or remain `unresolved` without wiring; with `include_hypotheses=true`, same-name weak hops (e.g. handler → elasticsearch `Task.Create`) appear as `name_heuristic` / `hypothesis` (P3 scope 25).
 
 ```json
 {
@@ -437,6 +437,10 @@ MCP `unresolved.reason` is free-form diagnostic text (examples like `interface_c
 ---
 
 ## Changelog
+
+### 0.1.3
+
+- P3 scope 25: Go resolve emits `name_heuristic` / `hypothesis` edges for name-only matches; MCP `include_hypotheses` surfaces them without upgrading to confident
 
 ### 0.1.2
 

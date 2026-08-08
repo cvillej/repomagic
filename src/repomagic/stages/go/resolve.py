@@ -28,10 +28,12 @@ class GoResolver:
         unresolved: list[UnresolvedCall] = []
 
         for call_site in bundle.call_sites:
-            result = self._resolve_call_site(call_site, indexes)
-            if result is not None:
-                edges.append(result)
+            confident_edge = self._resolve_call_site(call_site, indexes)
+            if confident_edge is not None:
+                edges.append(confident_edge)
             else:
+                if self._should_name_heuristic(call_site, indexes):
+                    edges.extend(self._name_heuristic_edges(call_site, indexes))
                 unresolved.append(indexes.unresolved_for(call_site))
 
         return ResolveResult(edges=edges, unresolved=unresolved)
@@ -52,6 +54,36 @@ class GoResolver:
             return self._resolve_field_method(call_site, indexes, parts)
 
         return None
+
+    def _should_name_heuristic(self, call_site, indexes: "_BundleIndexes") -> bool:
+        parts = call_site.selector_parts
+        if not parts:
+            return True
+        if len(parts) == 2 and indexes.import_for_alias(call_site.file, parts[0]) is not None:
+            return False
+        return True
+
+    def _name_heuristic_edges(self, call_site, indexes: "_BundleIndexes") -> list[ResolvedEdge]:
+        method_name = call_site.callee_name
+        if call_site.selector_parts:
+            method_name = call_site.selector_parts[-1]
+
+        candidates = indexes.symbols_named(
+            method_name,
+            exclude_symbol_id=call_site.enclosing_symbol_id,
+        )
+        return [
+            indexes.edge(
+                call_site,
+                target,
+                method=ResolutionMethod.NAME_HEURISTIC,
+                confidence=Confidence.HYPOTHESIS,
+                note=(
+                    f"Name-only match on {method_name} without import or wiring proof"
+                ),
+            )
+            for target in candidates
+        ]
 
     def _resolve_bare_call(self, call_site, indexes: "_BundleIndexes") -> ResolvedEdge | None:
         candidates = indexes.same_file_candidates(call_site)
@@ -286,6 +318,20 @@ class _BundleIndexes:
             and symbol.name == method_name
         ]
 
+    def symbols_named(
+        self,
+        name: str,
+        *,
+        exclude_symbol_id: str | None = None,
+    ) -> list[Symbol]:
+        return [
+            symbol
+            for symbol in self.bundle.symbols
+            if symbol.name == name
+            and symbol.kind in {SymbolKind.FUNC, SymbolKind.METHOD}
+            and symbol.id != exclude_symbol_id
+        ]
+
     def resolve_bound_field_method(
         self,
         call_site,
@@ -359,6 +405,7 @@ class _BundleIndexes:
         target: Symbol,
         *,
         method: ResolutionMethod,
+        confidence: Confidence = Confidence.CONFIDENT,
         import_id: str | None = None,
         note: str,
     ) -> ResolvedEdge:
@@ -366,7 +413,7 @@ class _BundleIndexes:
             from_symbol_id=call_site.enclosing_symbol_id,
             to_symbol_id=target.id,
             call_site_id=call_site.id,
-            confidence=Confidence.CONFIDENT,
+            confidence=confidence,
             method=method,
             evidence=EdgeEvidence(
                 call_site_id=call_site.id,

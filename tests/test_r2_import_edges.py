@@ -20,6 +20,7 @@ R2_FILES = [
     "internal/postgresql/task.go",
     "internal/postgresql/db/tasks.sql.go",
     "internal/rest/task_handler.go",
+    "internal/elasticsearch/task.go",
 ]
 
 R2_WIRED_FILES = [
@@ -80,6 +81,60 @@ def test_r2_interface_field_create_stays_unresolved(r2_sources: list[tuple[str, 
         and "service" in edge.to_symbol_id.lower()
     ]
     assert confident_to_service_create == []
+
+
+def test_r2_unwired_emits_name_heuristic_to_elasticsearch(
+    r2_sources: list[tuple[str, bytes]],
+) -> None:
+    _, _, result = run_go_pipeline(REPO_KEY, r2_sources)
+
+    create_task_hypothesis = [
+        edge
+        for edge in result.edges
+        if edge.from_symbol_id == "sym:rest.TaskHandler.CreateTask"
+        and edge.to_symbol_id == "sym:elasticsearch.Task.Create"
+    ]
+    assert len(create_task_hypothesis) == 1
+    edge = create_task_hypothesis[0]
+    assert edge.confidence == Confidence.HYPOTHESIS
+    assert edge.method == ResolutionMethod.NAME_HEURISTIC
+    assert edge.evidence.note is not None
+    assert "without import or wiring proof" in edge.evidence.note
+
+    create_task_unresolved = [
+        item
+        for item in result.unresolved
+        if item.call_site_id == "cs:internal/rest/task_handler.go:47"
+    ]
+    assert len(create_task_unresolved) == 1
+    assert create_task_unresolved[0].reason == UnresolvedReason.FRAMEWORK_OPAQUE
+
+    confident_from_create_task = [
+        edge
+        for edge in result.edges
+        if edge.from_symbol_id == "sym:rest.TaskHandler.CreateTask"
+        and edge.confidence == Confidence.CONFIDENT
+    ]
+    assert confident_from_create_task == []
+
+
+def test_r2_wired_create_path_has_no_name_heuristic(
+    r2_wired_sources: list[tuple[str, bytes]],
+) -> None:
+    _, _, result = run_go_pipeline(REPO_KEY, r2_wired_sources)
+
+    create_path_call_sites = {
+        "cs:internal/rest/task_handler.go:47",
+        "cs:internal/service/task.go:31",
+        "cs:internal/postgresql/task.go:47",
+    }
+    name_heuristic_on_create_path = [
+        edge
+        for edge in result.edges
+        if edge.method == ResolutionMethod.NAME_HEURISTIC
+        and edge.call_site_id in create_path_call_sites
+    ]
+    assert name_heuristic_on_create_path == []
 
 
 def test_r2_constructor_wiring_emits_field_bindings(
