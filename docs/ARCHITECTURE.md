@@ -10,18 +10,20 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 
 ---
 
-## Current wedge (v0)
+## Current wedge (H1)
 
-Target architecture below (dual store, Zoekt MCP, Postgres inventory) remains valid **for H2+**. **H1 v0** deliberately defers heavy infrastructure until path fidelity is proven on Go repos — see [MVP.md](./MVP.md).
+**Dual-store completion** is the current H1 wedge (pitch `H2-dual-store`, cycle `cycle-3-dual-store`). Go path fidelity (P3) is the shipped foundation; this wedge completes shaping for Postgres inventory, Neo4j graph + provenance, and inventory/Zoekt MCP contracts. **Build** (Alembic, writers, live MCP handlers, Zoekt deploy) lands in later scopes — see [MVP.md](./MVP.md).
 
-| Target (H2+) | v0 wedge (H1) |
-|--------------|---------------|
-| Postgres 3NF inventory + graph store | Single thin graph persistence (implementation TBD at P3) |
-| Zoekt MCP product surface | Deferred; eval may use search manually |
-| Postgres inventory MCP | Deferred |
-| Barium optional enrichment | Deferred |
+| Surface | Current status |
+|---------|----------------|
+| Postgres 3NF inventory | Sketched — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
+| Graph + provenance | Sketched — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (Neo4j CE + Postgres `provenance`) |
+| Inventory MCP | Contract sketched — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
+| Zoekt MCP | Contract sketched — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
+| Structure MCP (`path`, `callers`, `callees`) | Shipped in-memory — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
+| Barium optional enrichment | Cut / optional later |
 
-v0 must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
+Sketches and contracts ≠ runtime writers or MCP handlers. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
 
 ---
 
@@ -88,7 +90,7 @@ The calling LLM chooses what to trust and what to open next.
 
 Populated during pipeline ingestion (and updated on re-index / incremental update).
 
-Intended contents (sketch; schema doc later):
+Intended contents (sketch — see [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md)):
 
 - **Repos:** local path, remote URL if any, last indexed at, languages, file counts, optional generated summary (“what this repo solves”), index status/errors
 - **Files:** path, language, hash, size, mtime
@@ -209,14 +211,19 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 - ~~Hypothesis `name_heuristic` edges (P3 scope 25)~~ → [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) (name-only fallback after structural resolve fails; never confident; unwired interface calls stay in `unresolved`; MCP filter via `include_hypotheses`; R2 elasticsearch stub in [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/); tests in [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py), [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py))  
 - ~~Evidence/provenance fields on graph claims~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (H2 scope 33: Neo4j structure + Postgres `provenance`; v0 IR stub in [STAGE_IR.md](./STAGE_IR.md))  
 
-Deferred until **H2** after P3 path fidelity:
+Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 
 - ~~Postgres 3NF product inventory schema sketch~~ → [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (H2 scope 32: `inventory` schema sketch + [`schema/inventory/`](../schema/inventory/))  
 - ~~Graph store + provenance schema sketch~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (H2 scope 33: Neo4j CE structure store + Postgres `provenance` schema + [`schema/graph/`](../schema/graph/), [`schema/provenance/`](../schema/provenance/))  
 - ~~Inventory MCP tool contract sketch~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (H2 scope 34: `repo_info`, `list_files`, `find_symbol`; Pydantic models in [`src/repomagic/mcp/inventory_contract.py`](../src/repomagic/mcp/inventory_contract.py))  
 - ~~Zoekt MCP tool contract sketch~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (H2 scope 35: `search`, `read_chunk`; Pydantic models in [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py))  
+- ~~H2 wedge docs alignment~~ → [MVP.md](./MVP.md) § Current wedge; this doc § Current wedge (H2 scope 36)
+
+Deferred to **build** scopes / later bets:
+
+- Alembic migrations, SQLAlchemy models, Neo4j/Postgres ingest writers  
+- Live inventory and Zoekt MCP handlers; Zoekt product deploy  
 - Eval harness specialist agents + suite reporting at scale  
-- Zoekt MCP product integration  
 - Optional barium attachment model  
 
 ~~Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge contracts are clear.~~ Graph structure store locked to **Neo4j CE** in H2 scope 33; provenance remains Postgres 3NF.
@@ -224,6 +231,10 @@ Deferred until **H2** after P3 path fidelity:
 ---
 
 ## Changelog
+
+### 0.1.15
+
+- H2 scope 36: H2 wedge docs alignment — [MVP.md](./MVP.md) and this doc § Current wedge (H1) now reflect dual-store as current wedge; barium cut; build (writers/handlers/deploy) deferred.
 
 ### 0.1.14
 

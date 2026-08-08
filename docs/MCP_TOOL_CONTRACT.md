@@ -202,7 +202,7 @@ Same shape as `callers`; edges run `symbol → callee`.
 ## Non-goals (this document)
 
 - Entry/sink **discovery** heuristics → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)
-- Stage IR / graph persistence schema → [STAGE_IR.md](./STAGE_IR.md) (extract IR); graph store schema deferred
+- Stage IR / graph persistence schema → [STAGE_IR.md](./STAGE_IR.md) (extract IR); graph store → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md)
 - ~~MCP server implementation~~ → [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (P3 scope 21; `uv run repomagic-mcp`)
 - Inventory, Zoekt, barium tool families → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (inventory, H2 scope 34); [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (search, H2 scope 35); barium deferred
 

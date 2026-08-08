@@ -1,73 +1,85 @@
 # MVP wedge (H1)
 
-Current build focus before dual-store, Zoekt product MCP, or barium. This doc aligns charter and architecture with what we are building **now**. Living project plan: `uv run repomagic-shapeup status`.
+Current build focus is **dual-store completion** (Postgres inventory + Neo4j graph, with MCP contracts sketched). This doc aligns charter and architecture with what we are building **now**. Living project plan: `uv run repomagic-shapeup next`.
 
 ## Wedge summary
 
-Build a **thin local path tracer** that answers HTTP handler → DB/config reachability on **real Go repos first**, with honest confidence labels and a scored evaluation suite.
+Complete the **dual store** product shape: Postgres 3NF inventory, Neo4j structure store + Postgres provenance, and MCP tool contracts for inventory and Zoekt search. Go path fidelity (P3) is the proven foundation; this wedge shapes and documents the stores and agent surfaces before build scopes land migrations, writers, and live MCP handlers.
 
-| In scope (H1) | Out of scope (defer) |
-|---------------|----------------------|
-| Eval suite ready-for-scoring (R1–R3 pinned, hand-labeled) | Postgres product inventory schema |
-| Parse → extract → import-aware resolve → persist | Zoekt as product MCP |
-| MCP `path` / `callers` with confident vs hypothesis | Barium runtime tracing |
-| Go layered HTTP→DB (R2, R3) | FastAPI framework pack (P4, after Go) |
-| Same-file control + name-collision guard | Incremental index at scale |
-| Agent-behavior eval protocol (fixed prompts) | Multi-language parity |
+| In scope (H1) | Out of scope (defer / cut) |
+|---------------|----------------------------|
+| Postgres 3NF inventory schema sketch | Alembic migration, SQLAlchemy models, ingest writers |
+| Neo4j graph + Postgres provenance schema sketch | Neo4j/Postgres writers; replace in-memory graph |
+| Inventory MCP tool contract (`repo_info`, `list_files`, `find_symbol`) | Live inventory MCP handlers |
+| Zoekt MCP tool contract (`search`, `read_chunk`) | Production Zoekt deploy; live search MCP handlers |
+| MVP / architecture / charter wedge docs alignment | Barium runtime tracing (cut) |
+| Go path tracer + eval suite (shipped foundation) | FastAPI framework pack (P4) |
+| Structure MCP `path` / `callers` / `callees` (in-memory) | Incremental index at scale; multi-language parity |
+
+## Dual-store artifacts (shaped)
+
+| Artifact | Doc |
+|----------|-----|
+| Postgres inventory (`inventory` schema) | [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
+| Neo4j structure + Postgres `provenance` | [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
+| Inventory MCP contract | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
+| Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
+
+Sketches and contracts are **accepted for shaping**; runtime implementation (migrations, writers, handlers, Zoekt deploy) is explicitly **not** claimed done by this wedge.
+
+## Foundation (shipped — not reopened)
+
+The **thin Go path tracer** (P3) answers HTTP handler → DB reachability on real Go repos with honest confidence labels and a scored evaluation suite:
+
+- Eval suite ready-for-scoring (R1–R3 pinned, hand-labeled)
+- Parse → extract → import-aware resolve → in-memory persist
+- MCP `path` / `callers` / `callees` with confident vs hypothesis
+- Go layered HTTP→DB (R2, R3); same-file control + name-collision guard
+
+Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink discovery: [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md). Stage IR: [STAGE_IR.md](./STAGE_IR.md).
 
 ## Languages and frameworks
 
-**v0:** Go only — layered HTTP → service → repository/DB (R2, R3).
+**Foundation:** Go only — layered HTTP → service → repository/DB (R2, R3).
 
-**v1 follow-on:** Python FastAPI (R1) after Go cases hit+clean or honest unresolved.
+**Follow-on (later bet):** Python FastAPI (R1) after Go cases hit+clean or honest unresolved (P4).
 
-**Later:** Express/RealWorld (R4/R5), dual store, Zoekt MCP (H2).
+**Later:** Express/RealWorld (R4/R5); eval harness specialist agents at scale.
 
 ## Kill criteria (circuit breakers)
 
 Stop and reshape (do not extend the bet) if:
 
-1. **After 6 weeks on P3:** labeled Go HTTP→DB case is still `miss` or `misleading` (high-confidence false edges), not `partial`+`clean`.
-2. **Resolution approach:** >30% of important call sites on R2 create-task path remain unresolved with no credible import-aware fix in one iteration cycle.
-3. **False confidence:** any `must_not` case from the suite fires with high-confidence edges twice in a row after a fix attempt.
-4. **Scope creep:** building Postgres inventory, Zoekt, or barium before P3 suite pressure explicitly demands it.
+1. **Dual-store sketches:** inventory or graph schema cannot map ARCHITECTURE § Postgres / graph bullets without inventing ad-hoc entities.
+2. **MCP contracts:** inventory or Zoekt contracts cannot answer ARCHITECTURE example agent questions without inventing ad-hoc fields.
+3. **Scope creep:** building Alembic migrations, Neo4j writers, live inventory/Zoekt MCP handlers, or barium before dual-store build scopes are explicitly bet.
 
-On kill: record decision in Shape Up, narrow scope or pivot resolution strategy, re-pitch at betting table.
+On kill: record decision in Shape Up, narrow scope or pivot store design, re-pitch at betting table.
 
-## Entry and sink discovery (v0)
+## MCP tools
 
-Until a full framework pack exists:
+| Family | Tools | Status |
+|--------|-------|--------|
+| Structure | `path`, `callers`, `callees` | Shipped (in-memory); [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
+| Inventory | `repo_info`, `list_files`, `find_symbol` | Contract sketched; [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
+| Search | `search`, `read_chunk` | Contract sketched; [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 
-- **Entries:** HTTP handlers via route registration heuristics (Go `http.Handle`, Chi/mux patterns) + manual suite labels.
-- **Sinks:** string/heuristic patterns for DB (`Query`, `Exec`, `sqlx`, store methods) and config (`os.Getenv`, config structs); always label confidence.
-- **Suite labels** are ground truth for eval; product heuristics must converge toward them, not replace hand labels in v0.
-
-Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink discovery model: [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md).
-
-## MCP tools (v0 minimum)
-
-| Tool | Purpose |
-|------|---------|
-| `path` | Entry → sinks with hops + confidence |
-| `callers` / `callees` | Structural neighborhood, filter by min confidence |
-
-Response contract: separate `confident` vs `hypothesis`; include file, line, method — see [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md).
+Response contract: separate `confident` vs `hypothesis` on structure claims; inventory answers default to facts.
 
 ## Success for the wedge
 
-On the evaluation suite, for R2/R3 Go HTTP→DB cases:
+Pitch **H2-dual-store** done-when for this shaping phase:
 
-- Path recovery: `hit` or honest `partial` (gaps visible, not hidden)
-- Misleading risk: `clean`
-- Trust: senior engineer would use as primary exploration for that path class
+- Postgres 3NF inventory schema + graph persistence schema sketched and accepted
+- Inventory and Zoekt MCP tool contracts sketched
+- MVP and architecture docs reflect dual-store as current H1 wedge
+- Barium cut / optional later
 
-## Deferrals documented in architecture
-
-Full dual-store (ARCHITECTURE D1, D6) and Zoekt MCP (D5) remain **target architecture**, not v0 deliverables. See [ARCHITECTURE.md](./ARCHITECTURE.md) § Current wedge.
+On the evaluation suite (foundation), R2/R3 Go HTTP→DB cases remain `hit` or honest `partial` with `clean` misleading risk.
 
 ## Related docs
 
 - [CHARTER.md](./CHARTER.md) — success criteria and methodology
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — system shape and § Current wedge
 - [EVALUATION_CASES.md](./EVALUATION_CASES.md) — suite instrument (P1)
 - [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) — trap list
-- [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) — v0 `path` / `callers` / `callees` I/O

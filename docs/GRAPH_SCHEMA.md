@@ -355,8 +355,8 @@ Path query Entry→sink returns two hops; MCP enriches each hop from Postgres by
 
 | Deferred to | Topic |
 |-------------|-------|
-| H2 scope 34 | Inventory MCP tool contract |
-| H2 scope 35 | Zoekt MCP product surface |
+| ~~H2 scope 34~~ | ~~Inventory MCP tool contract~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
+| ~~H2 scope 35~~ | ~~Zoekt MCP product surface~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 | Later build | Alembic migration, SQLAlchemy models, Neo4j/Postgres writers |
 | Later build | Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) |
 | Later | `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` edges |
@@ -376,7 +376,7 @@ Implementers of the graph + provenance stores can:
 5. Persist IR `ResolvedEdge`, `EdgeEvidence`, and `UnresolvedCall` without ad-hoc columns.
 6. Answer ARCHITECTURE graph agent questions (callers/callees/path with confidence) via Cypher filtered by `repo_id`, enriched from Postgres by `evidence_id`.
 7. Support always-on multi-repo layout (single Neo4j DB, `repo_id` partition) with design notes for ~1000 repos.
-8. Keep MCP inventory tools, Zoekt, and product writers explicitly deferred to sibling scopes.
+8. Keep product writers and live MCP handlers explicitly deferred to build scopes; inventory and Zoekt contracts are sketched in sibling docs.
 
 ---
 

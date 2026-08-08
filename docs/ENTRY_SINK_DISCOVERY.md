@@ -300,7 +300,7 @@ From P3 pitch and [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md):
 | ~~P3 scope 23 (stub interfaces)~~ | Python stubs at [`src/repomagic/stages/`](../src/repomagic/stages/) |
 | ~~P3 scopes 18–21 (build)~~ | Same-file green, import-aware resolve, label wiring, MCP server → shipped |
 | ~~P4~~ | ~~FastAPI framework entry/sink heuristics (R1)~~ → [`src/repomagic/stages/python/`](../src/repomagic/stages/python/) |
-| H2 | Postgres inventory, Zoekt MCP, barium enrichment |
+| ~~H2~~ | ~~Postgres inventory, Zoekt MCP~~ → [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md), [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md); barium cut |
 
 ---
 

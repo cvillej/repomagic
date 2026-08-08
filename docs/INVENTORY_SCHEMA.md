@@ -284,7 +284,7 @@ Control fixture [`eval/fixtures/same-file-chain/chain.go`](../eval/fixtures/same
 |-------------|-------|
 | ~~H2 scope 33~~ | ~~Graph nodes/edges, confidence, provenance records~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
 | ~~H2 scope 34~~ | ~~Inventory MCP tool contract (`repo_info`, `find_symbol`, etc.)~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
-| H2 scope 35 | Zoekt MCP product surface |
+| ~~H2 scope 35~~ | ~~Zoekt MCP product surface~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 | Later build | Alembic migration, SQLAlchemy models, ingest writers |
 | Later | Eval suite metadata tables, barium enrichment |
 | Out of scope | Call sites, resolve edges, entry/sink candidates in Postgres |
@@ -299,7 +299,7 @@ Implementers of the inventory store can:
 2. Map every ARCHITECTURE § Postgres inventory bullet (repos, files, symbols, imports, index runs) to a table/column.
 3. Persist IR `Symbol` and `Import` fields without ad-hoc columns.
 4. Answer ARCHITECTURE example agent questions with SQL only (no graph joins required).
-5. Keep graph structure, MCP inventory tools, and Zoekt explicitly deferred to sibling scopes.
+5. Keep graph structure and product writers explicitly deferred to build scopes; MCP inventory and Zoekt contracts are sketched in sibling docs.
 
 ---
 

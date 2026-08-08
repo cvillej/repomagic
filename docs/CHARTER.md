@@ -18,13 +18,13 @@ Primary architecture shape:
 
 ## Current H1 focus (wedge)
 
-The **long-term charter** above applies to the full system. **What we build first** is narrower — see [MVP.md](./MVP.md):
+The **long-term charter** above applies to the full system. **What we build now** is narrower — see [MVP.md](./MVP.md):
 
-- Finish the **evaluation instrument** (pin R1–R3, hand-label cases).
-- Ship a **thin Go path tracer** (parse → extract → import-aware resolve → MCP path/callers with confidence).
-- Prove path fidelity on R2/R3 before FastAPI (R1), dual store, Zoekt product MCP, or barium.
+- **Dual-store completion** (pitch `H2-dual-store`, cycle `cycle-3-dual-store`): Postgres inventory schema, Neo4j graph + provenance schema, inventory and Zoekt MCP contracts — shaped and documented; migrations, writers, and live handlers land in later build scopes.
+- **Go path tracer foundation** (P3, shipped): parse → extract → import-aware resolve → structure MCP with confidence; eval suite R1–R3 ready-for-scoring.
+- **Deferred:** barium; FastAPI framework pack (P4, after Go path fidelity); production Zoekt deploy.
 
-Project plan and bets live in the Shape Up database (`uv run repomagic-shapeup status`), not in markdown roadmaps.
+Project plan and bets live in the Shape Up database (`uv run repomagic-shapeup next`), not in markdown roadmaps.
 
 ## 2. Non-Goals (initial versions)
 

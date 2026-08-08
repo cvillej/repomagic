@@ -9,16 +9,16 @@ High-fidelity program graph for path tracing — project docs.
 | File | Description |
 |------|-------------|
 | [CHARTER.md](./CHARTER.md) | Problem definition, success criteria, methodology, measurement, pivot ethos |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | System shape: dual store (target), agent consumer, confidence vs hypothesis, stages |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | System shape: dual store, agent consumer, confidence vs hypothesis, stages |
 | [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) | Where existing approaches fail; trap list and design implications |
-| [MVP.md](./MVP.md) | **Current H1 wedge:** Go-first tracer, kill criteria, deferrals |
+| [MVP.md](./MVP.md) | **Current H1 wedge:** dual-store completion (schemas + MCP contracts sketched); Go tracer foundation |
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | v0 MCP inventory tools: `repo_info`, `list_files`, `find_symbol` request/response contract |
 | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | v0 MCP search tools: `search`, `read_chunk` request/response contract |
 | [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md) | v0 entry/sink kinds, Go heuristics, suite vs product discovery rules |
 | [STAGE_IR.md](./STAGE_IR.md) | v0 Parse/Extract/Resolve stage contracts and extract IR types |
-| [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | H2 Postgres 3NF product inventory schema sketch (`inventory` schema) |
-| [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | H2 Neo4j structure store + Postgres `provenance` schema sketch (always-on multi-repo) |
+| [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | Postgres 3NF product inventory schema sketch (`inventory` schema; H2-dual-store pitch) |
+| [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | Neo4j structure store + Postgres `provenance` schema sketch (always-on multi-repo; H2-dual-store pitch) |
 
 ## Evaluation
 
@@ -49,6 +49,6 @@ uv run repomagic-shapeup next
 uv run repomagic-shapeup status   # optional in-flight detail
 ```
 
-- **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge.
+- **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (dual-store completion; Go tracer foundation shipped).
 - **Eval instrument:** [EVALUATION_CASES.md](./EVALUATION_CASES.md) (`suite_version` in that file).
 - **Config:** `.env` at repo root; see [CONFIGURATION.md](./CONFIGURATION.md).

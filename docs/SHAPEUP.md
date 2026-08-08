@@ -128,9 +128,10 @@ After `seed`, the DB contains:
 
 - **P0** — tracking substrate (shipped on `cycle-0-substrate`)
 - **P1, P2** — eval suite + MVP doc (shipped on `cycle-1-eval-mvp`)
-- **P3** — thin Go tracer (shaping + build scopes on `cycle-2-tracer-shaping`, bet active)
+- **P3** — thin Go tracer (shipped on `cycle-2-tracer-shaping`)
 - **P4** — FastAPI pack (shaped pitch; bet after P3 path fidelity)
-- **H2 / H3** — dual store and long-term vision pitches
+- **H2-dual-store** — dual store completion (shaping on `cycle-3-dual-store`; pitch external id `H2-dual-store`, horizon H1)
+- **H3** — long-term vision pitches
 
 Source of truth is the database, not markdown roadmaps.
 
