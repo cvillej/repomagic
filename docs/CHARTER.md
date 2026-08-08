@@ -16,6 +16,16 @@ Primary architecture shape:
 - Persistent graph store
 - MCP server exposing high-level, agent-friendly tools
 
+## Current H1 focus (wedge)
+
+The **long-term charter** above applies to the full system. **What we build first** is narrower — see [MVP.md](./MVP.md):
+
+- Finish the **evaluation instrument** (pin R1–R3, hand-label cases).
+- Ship a **thin Go path tracer** (parse → extract → import-aware resolve → MCP path/callers with confidence).
+- Prove path fidelity on R2/R3 before FastAPI (R1), dual store, Zoekt product MCP, or barium.
+
+Project plan and bets live in the Shape Up database (`uv run repomagic-shapeup status`), not in markdown roadmaps.
+
 ## 2. Non-Goals (initial versions)
 
 - Perfect soundness on highly dynamic code

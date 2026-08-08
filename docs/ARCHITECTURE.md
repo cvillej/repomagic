@@ -6,7 +6,22 @@ Define the system shape for a local MCP server that helps **LLM coding agents** 
 
 This document records architecture decisions. Tech choices inside each stage remain open until evaluation pressure demands them.
 
-Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALUATION_CASES.md`.
+Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALUATION_CASES.md`, `MVP.md`.
+
+---
+
+## Current wedge (v0)
+
+Target architecture below (dual store, Zoekt MCP, Postgres inventory) remains valid **for H2+**. **H1 v0** deliberately defers heavy infrastructure until path fidelity is proven on Go repos — see [MVP.md](./MVP.md).
+
+| Target (H2+) | v0 wedge (H1) |
+|--------------|---------------|
+| Postgres 3NF inventory + graph store | Single thin graph persistence (implementation TBD at P3) |
+| Zoekt MCP product surface | Deferred; eval may use search manually |
+| Postgres inventory MCP | Deferred |
+| Barium optional enrichment | Deferred |
+
+v0 must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
 
 ---
 
@@ -178,17 +193,29 @@ Downstream stages must not depend on concrete parser or search-engine types leak
 
 ## Open architecture slices (next docs)
 
-- Postgres 3NF schema sketch (tables, keys, what ingest must populate)  
-- MCP tool families and response shapes (confidence fields)  
-- Evidence/provenance fields on graph claims  
-- Stage interface contracts (IR sketch)  
-- Eval harness use of MCP + suite reporting  
+Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 
-Tech choices (graph DB product, embed vs server, implementation language, etc.) follow after these contracts are clear.
+- MCP tool families and response shapes (confidence fields)  
+- Entry/sink discovery model (heuristics + suite labels)  
+- Stage interface contracts (IR sketch)  
+- Evidence/provenance fields on graph claims  
+
+Deferred until **H2** after P3 path fidelity:
+
+- Postgres 3NF product inventory schema sketch  
+- Eval harness specialist agents + suite reporting at scale  
+- Zoekt MCP product integration  
+- Optional barium attachment model  
+
+Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge contracts are clear.
 
 ---
 
 ## Changelog
+
+### 0.1.1
+
+- Added **Current wedge (v0)** section; linked MVP.md; reordered open slices by phase
 
 ### 0.1.0
 

@@ -288,6 +288,320 @@ class ShapeUpService:
     def next_scopes(self, limit: int = 10):
         return get_next_scopes(self.session, limit=limit)
 
+    def update_pitch(
+        self,
+        external_id: str,
+        *,
+        title: str | None = None,
+        solution_md: str | None = None,
+        done_when_md: str | None = None,
+        rabbit_holes_md: str | None = None,
+        no_gos_md: str | None = None,
+        status: PitchStatus | None = None,
+    ) -> Pitch:
+        pitch = get_pitch_by_external_id(self.session, external_id)
+        if pitch is None:
+            raise ValueError(f"Unknown pitch: {external_id}")
+        if title is not None:
+            pitch.title = title
+        if solution_md is not None:
+            pitch.solution_md = solution_md
+        if done_when_md is not None:
+            pitch.done_when_md = done_when_md
+        if rabbit_holes_md is not None:
+            pitch.rabbit_holes_md = rabbit_holes_md
+        if no_gos_md is not None:
+            pitch.no_gos_md = no_gos_md
+        if status is not None:
+            pitch.status = status
+        self.session.flush()
+        return pitch
+
+    def set_cycle_phase(self, cycle_name: str, phase: CyclePhase) -> Cycle:
+        cycle = self.session.scalar(select(Cycle).where(Cycle.name == cycle_name))
+        if cycle is None:
+            raise ValueError(f"Unknown cycle: {cycle_name}")
+        cycle.phase = phase
+        self.session.flush()
+        return cycle
+
+    def get_active_bet(self, pitch_external_id: str) -> Bet | None:
+        pitch = get_pitch_by_external_id(self.session, pitch_external_id)
+        if pitch is None:
+            return None
+        return self.session.scalar(
+            select(Bet)
+            .where(
+                Bet.pitch_id == pitch.id,
+                Bet.decision == BetDecision.BET,
+                Bet.circuit_breaker == CircuitBreaker.IN_PROGRESS,
+            )
+            .order_by(Bet.decided_at.desc())
+            .limit(1)
+        )
+
+    def ship_bet(self, pitch_external_id: str, note: str | None = None) -> Bet:
+        bet = self.get_active_bet(pitch_external_id)
+        if bet is None:
+            raise ValueError(f"No in-progress bet for pitch: {pitch_external_id}")
+        bet.circuit_breaker = CircuitBreaker.SHIPPED
+        if note:
+            bet.notes = note
+        bet.pitch.status = PitchStatus.DONE
+        self.session.flush()
+        return bet
+
+    def unbet_pitch(self, pitch_external_id: str, notes: str | None = None) -> None:
+        pitch = get_pitch_by_external_id(self.session, pitch_external_id)
+        if pitch is None:
+            raise ValueError(f"Unknown pitch: {pitch_external_id}")
+        bets = self.session.scalars(
+            select(Bet).where(Bet.pitch_id == pitch.id, Bet.decision == BetDecision.BET)
+        ).all()
+        for bet in bets:
+            bet.decision = BetDecision.RESHAPE
+            bet.circuit_breaker = CircuitBreaker.STOPPED
+            if notes:
+                bet.notes = notes
+        pitch.status = PitchStatus.SHAPED
+        self.session.flush()
+
+    def ensure_bet_on_cycle(
+        self,
+        *,
+        pitch_external_id: str,
+        cycle_name: str,
+        circuit_breaker: CircuitBreaker = CircuitBreaker.STOPPED,
+        notes: str | None = None,
+    ) -> Bet:
+        pitch = get_pitch_by_external_id(self.session, pitch_external_id)
+        if pitch is None:
+            raise ValueError(f"Unknown pitch: {pitch_external_id}")
+        cycle = self.session.scalar(select(Cycle).where(Cycle.name == cycle_name))
+        if cycle is None:
+            raise ValueError(f"Unknown cycle: {cycle_name}")
+
+        bet = self.session.scalar(
+            select(Bet).where(
+                Bet.pitch_id == pitch.id,
+                Bet.cycle_id == cycle.id,
+                Bet.decision == BetDecision.BET,
+            )
+        )
+        if bet is None:
+            bet = Bet(
+                pitch_id=pitch.id,
+                cycle_id=cycle.id,
+                decision=BetDecision.BET,
+                circuit_breaker=circuit_breaker,
+                notes=notes,
+            )
+            self.session.add(bet)
+            if circuit_breaker == CircuitBreaker.IN_PROGRESS:
+                pitch.status = PitchStatus.BET
+        else:
+            bet.circuit_breaker = circuit_breaker
+            if notes:
+                bet.notes = notes
+        self.session.flush()
+        return bet
+
+    def add_scope_on_cycle(
+        self,
+        *,
+        pitch_external_id: str,
+        cycle_name: str,
+        name: str,
+        description: str | None = None,
+        sort_order: int = 0,
+        status: ScopeStatus = ScopeStatus.UNSTARTED,
+        circuit_breaker: CircuitBreaker = CircuitBreaker.STOPPED,
+    ) -> Scope:
+        bet = self.ensure_bet_on_cycle(
+            pitch_external_id=pitch_external_id,
+            cycle_name=cycle_name,
+            circuit_breaker=circuit_breaker,
+            notes=f"Scoped for {cycle_name}",
+        )
+        existing = self.session.scalar(
+            select(Scope).where(Scope.bet_id == bet.id, Scope.name == name)
+        )
+        if existing is not None:
+            return existing
+        scope = Scope(
+            bet_id=bet.id,
+            name=name,
+            description=description,
+            sort_order=sort_order,
+            status=status,
+        )
+        self.session.add(scope)
+        self.session.flush()
+        return scope
+
+    def activate_cycle_bets(self, cycle_name: str) -> None:
+        """Move cycle to building and activate STOPPED bets on that cycle."""
+        cycle = self.set_cycle_phase(cycle_name, CyclePhase.BUILDING)
+        bets = self.session.scalars(
+            select(Bet)
+            .join(Pitch)
+            .where(
+                Bet.cycle_id == cycle.id,
+                Bet.decision == BetDecision.BET,
+                Bet.circuit_breaker == CircuitBreaker.STOPPED,
+            )
+        ).all()
+        for bet in bets:
+            bet.circuit_breaker = CircuitBreaker.IN_PROGRESS
+            bet.pitch.status = PitchStatus.BET
+        self.session.flush()
+
+    def apply_plan_audit(self) -> None:
+        """Apply post-audit corrections to pitches, cycles, bets, and scopes."""
+        if self.session.scalar(
+            select(DecisionLog).where(DecisionLog.kind == "plan_audit_applied")
+        ):
+            return
+
+        p0 = get_pitch_by_external_id(self.session, "P0")
+        if p0 is None:
+            return
+
+        for scope in self.list_scopes_for_pitch("P0"):
+            if scope.status != ScopeStatus.DONE:
+                self.mark_scope_done(scope.id, note="Completed during plan audit.")
+
+        config_scope = self.add_scope_on_cycle(
+            pitch_external_id="P0",
+            cycle_name="cycle-0-substrate",
+            name=".env-first configuration",
+            description="pydantic-settings, CONFIGURATION.md, agent rule.",
+            sort_order=5,
+            status=ScopeStatus.DONE,
+            circuit_breaker=CircuitBreaker.IN_PROGRESS,
+        )
+        if config_scope.status != ScopeStatus.DONE:
+            self.mark_scope_done(config_scope.id, note="Configuration strategy shipped.")
+
+        self.ship_bet(
+            "P0",
+            note="Substrate shipped: Docker, shapeup schema, CLI, config, seeded plan.",
+        )
+        self.set_cycle_phase("cycle-0-substrate", CyclePhase.COOLDOWN)
+
+        self.unbet_pitch(
+            "P1",
+            notes="Unbet until cycle-1 enters building (Shape Up betting table).",
+        )
+        self.unbet_pitch(
+            "P2",
+            notes="Unbet until cycle-1 enters building (Shape Up betting table).",
+        )
+
+        self.update_pitch(
+            "P2",
+            title="MVP wedge + docs alignment",
+            solution_md=(
+                "Write MVP.md (wedge, kill criteria, deferrals). "
+                "Reorganize docs index; add charter/architecture wedge notes; "
+                "refresh docs/README status."
+            ),
+            done_when_md=(
+                "MVP.md merged; docs/README sectioned; charter + architecture "
+                "include current H1 wedge; planning SoT points to Shape Up CLI."
+            ),
+        )
+
+        self.update_pitch(
+            "H2-dual-store",
+            solution_md=(
+                "Postgres inventory schema + graph store per ARCHITECTURE.md. "
+                "Zoekt MCP product surface. Optional barium enrichment."
+            ),
+        )
+
+        cycle1 = "cycle-1-eval-mvp"
+        p1_scopes = [
+            ("Pin R1-R3 commit SHAs", 1),
+            ("Hand-label >=8 cases", 2),
+            ("Same-file control fixture", 3),
+            ("Name-collision or documented deferral", 4),
+            ("Agent-behavior eval protocol", 5),
+            ("Suite version bump + readiness checklist", 6),
+        ]
+        for name, order in p1_scopes:
+            self.add_scope_on_cycle(
+                pitch_external_id="P1",
+                cycle_name=cycle1,
+                name=name,
+                sort_order=order,
+            )
+
+        p2_scopes = [
+            ("Write MVP.md", 1),
+            ("Reorganize docs/README sections", 2),
+            ("Charter + architecture wedge notes", 3),
+            ("Refresh docs/README status", 4),
+        ]
+        for name, order in p2_scopes:
+            self.add_scope_on_cycle(
+                pitch_external_id="P2",
+                cycle_name=cycle1,
+                name=name,
+                sort_order=order,
+            )
+
+        cycle2 = "cycle-2-tracer-shaping"
+        if self.session.scalar(select(Cycle).where(Cycle.name == cycle2)) is None:
+            today = datetime.now(tz=UTC).date()
+            self.create_cycle(
+                name=cycle2,
+                starts_on=today + timedelta(days=14),
+                ends_on=today + timedelta(days=49),
+                phase=CyclePhase.SHAPING,
+                notes="Shaping thin Go tracer (P3) before build cycle.",
+            )
+
+        p3_shaping_scopes = [
+            ("MCP tool contract sketch", 1),
+            ("Entry/sink discovery model", 2),
+            ("Same-file control green", 3),
+            ("Import-aware cross-package edges on R2", 4),
+            ("Entry + DB sink labels", 5),
+            ("MCP path tool with confident vs hypothesis", 6),
+        ]
+        for name, order in p3_shaping_scopes:
+            self.add_scope_on_cycle(
+                pitch_external_id="P3",
+                cycle_name=cycle2,
+                name=name,
+                sort_order=order,
+            )
+
+        cycle1_row = self.session.scalar(select(Cycle).where(Cycle.name == cycle1))
+        if cycle1_row:
+            self.record_decision(
+                subject_type="cycle",
+                subject_id=cycle1_row.id,
+                kind="betting_table_plan",
+                body_md=(
+                    "Cycle-1 building table: bet P1 + P2 in parallel when cycle enters "
+                    "building. Then shape P3 in cycle-2-tracer-shaping. Bet P3 only after "
+                    "P1+P2 ship. P4 after P3 Go path fidelity."
+                ),
+            )
+
+        self.record_decision(
+            subject_type="project",
+            subject_id=0,
+            kind="plan_audit_applied",
+            body_md="Applied plan audit: P0 shipped, P1/P2 reshaped with scopes, P2 expanded, P3 shaping scopes added.",
+        )
+
+        for scope in self.list_scopes_for_pitch("P2"):
+            if scope.status != ScopeStatus.DONE:
+                self.mark_scope_done(scope.id, note="Docs alignment shipped with plan audit.")
+
     def seed_repomagic_plan(self) -> None:
         """Seed cycles, pitches, bets, and scopes for the repomagic project."""
         existing = self.session.scalar(select(Pitch).where(Pitch.external_id == "P0"))
@@ -334,12 +648,18 @@ class ShapeUpService:
             },
             {
                 "external_id": "P2",
-                "title": "MVP wedge + kill criteria",
-                "problem": "Scope creep risk without explicit wedge and circuit breakers.",
+                "title": "MVP wedge + docs alignment",
+                "problem": "Scope creep risk without explicit wedge, kill criteria, and aligned docs.",
                 "appetite": Appetite.SMALL_BATCH,
                 "horizon_code": "H1",
-                "solution_md": "Write MVP.md: languages, frameworks, deferrals, kill criteria.",
-                "done_when_md": "MVP.md approved with kill criteria for resolution approach.",
+                "solution_md": (
+                    "Write MVP.md; reorganize docs index; charter/architecture wedge notes; "
+                    "refresh docs/README status."
+                ),
+                "done_when_md": (
+                    "MVP.md merged; docs/README sectioned; charter + architecture include "
+                    "current H1 wedge; planning SoT points to Shape Up CLI."
+                ),
             },
             {
                 "external_id": "P3",
@@ -367,7 +687,10 @@ class ShapeUpService:
                 "problem": "Product inventory + graph stores after path fidelity proves out.",
                 "appetite": Appetite.BIG_BATCH,
                 "horizon_code": "H2",
-                "solution_md": "Postgres inventory schema + graph store per ARCHITECTURE.md.",
+                "solution_md": (
+                    "Postgres inventory schema + graph store per ARCHITECTURE.md. "
+                    "Zoekt MCP product surface. Optional barium enrichment."
+                ),
                 "done_when_md": "Only bet after P3 shows Go path fidelity.",
             },
             {
@@ -417,17 +740,63 @@ class ShapeUpService:
             sort_order=4,
             status=ScopeStatus.UNSTARTED,
         )
+        self.add_scope(
+            pitch_external_id="P0",
+            name=".env-first configuration",
+            description="pydantic-settings, CONFIGURATION.md, agent rule.",
+            sort_order=5,
+            status=ScopeStatus.UNSTARTED,
+        )
 
-        for pitch_id in ("P1", "P2"):
-            self.place_bet(pitch_external_id=pitch_id, cycle_name=cycle1.name)
+        cycle1_name = "cycle-1-eval-mvp"
+        p1_scopes = [
+            ("Pin R1-R3 commit SHAs", 1),
+            ("Hand-label >=8 cases", 2),
+            ("Same-file control fixture", 3),
+            ("Name-collision or documented deferral", 4),
+            ("Agent-behavior eval protocol", 5),
+            ("Suite version bump + readiness checklist", 6),
+        ]
+        for name, order in p1_scopes:
+            self.add_scope_on_cycle(
+                pitch_external_id="P1", cycle_name=cycle1_name, name=name, sort_order=order
+            )
+
+        p2_scopes = [
+            ("Write MVP.md", 1),
+            ("Reorganize docs/README sections", 2),
+            ("Charter + architecture wedge notes", 3),
+            ("Refresh docs/README status", 4),
+        ]
+        for name, order in p2_scopes:
+            self.add_scope_on_cycle(
+                pitch_external_id="P2", cycle_name=cycle1_name, name=name, sort_order=order
+            )
+
+        cycle2 = "cycle-2-tracer-shaping"
+        self.create_cycle(
+            name=cycle2,
+            starts_on=today + timedelta(days=14),
+            ends_on=today + timedelta(days=49),
+            phase=CyclePhase.SHAPING,
+            notes="Shaping thin Go tracer (P3) before build cycle.",
+        )
+        p3_shaping_scopes = [
+            ("MCP tool contract sketch", 1),
+            ("Entry/sink discovery model", 2),
+            ("Same-file control green", 3),
+            ("Import-aware cross-package edges on R2", 4),
+            ("Entry + DB sink labels", 5),
+            ("MCP path tool with confident vs hypothesis", 6),
+        ]
+        for name, order in p3_shaping_scopes:
+            self.add_scope_on_cycle(
+                pitch_external_id="P3", cycle_name=cycle2, name=name, sort_order=order
+            )
 
         p3 = created["P3"]
         p3.solution_md = (p3.solution_md or "") + (
-            "\n\nVariable scopes when bet:\n"
-            "- Same-file control green\n"
-            "- Import-aware cross-package edges on R2\n"
-            "- Entry + DB sink labels\n"
-            "- MCP path tool with confident vs hypothesis\n"
+            "\n\nBuild scopes (bet P3 after P1+P2):\n"
             "- Cut if needed: config sinks, incremental index, second language"
         )
 
@@ -436,8 +805,9 @@ class ShapeUpService:
             subject_id=cycle1.id,
             kind="betting_table_plan",
             body_md=(
-                "Next betting table: P1 + P2 in parallel small batches. "
-                "Then P3. P4 only after P3 Go path fidelity. "
+                "Cycle-1 building table: bet P1 + P2 in parallel when cycle enters "
+                "building. Then shape P3 in cycle-2-tracer-shaping. Bet P3 only after "
+                "P1+P2 ship. P4 after P3 Go path fidelity. "
                 "Do not bet Postgres inventory / Zoekt / barium until P3 suite pressure."
             ),
         )

@@ -309,5 +309,14 @@ def seed() -> None:
         console.print("Seed complete (skipped if already seeded).")
 
 
+@app.command("apply-audit")
+def apply_audit() -> None:
+    """Apply plan audit corrections to pitches, cycles, and scopes (idempotent)."""
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        svc.apply_plan_audit()
+        console.print("Plan audit applied (skipped if already applied).")
+
+
 if __name__ == "__main__":
     app()

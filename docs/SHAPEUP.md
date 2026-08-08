@@ -20,7 +20,10 @@ uv run alembic upgrade head
 # 5. Seed project plan (idempotent)
 uv run repomagic-shapeup seed
 
-# 6. Check planning state
+# 6. Apply plan audit corrections (existing DBs; idempotent)
+uv run repomagic-shapeup apply-audit
+
+# 7. Check planning state
 uv run repomagic-shapeup status
 uv run repomagic-shapeup next
 ```
@@ -50,6 +53,7 @@ Configuration is loaded from `.env` only. See [CONFIGURATION.md](./CONFIGURATION
 | `repomagic-shapeup hill update --scope-id 1 --phase uphill` | Record hill movement |
 | `repomagic-shapeup decision record ...` | Append decision log entry |
 | `repomagic-shapeup seed` | Load repomagic plan (P0–P4) |
+| `repomagic-shapeup apply-audit` | Apply plan audit corrections (idempotent) |
 
 ## Python API
 

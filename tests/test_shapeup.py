@@ -1,22 +1,9 @@
-import pytest
-from sqlalchemy import select, text
+from sqlalchemy import select
 
-from repomagic.config import get_settings, load_settings
-from repomagic.shapeup.db import create_db_engine, session_scope
+from repomagic.config import get_settings
+from repomagic.shapeup.db import session_scope
 from repomagic.shapeup.models import Horizon, Pitch
 from repomagic.shapeup.service import ShapeUpService
-
-
-@pytest.fixture(scope="session")
-def database_url() -> str:
-    settings = load_settings()
-    engine = create_db_engine(settings.database_url)
-    try:
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-    except Exception as exc:
-        pytest.skip(f"Postgres not available: {exc}")
-    return settings.database_url
 
 
 def test_settings_load_from_env() -> None:
@@ -39,15 +26,15 @@ def test_seed_and_status(database_url: str) -> None:
 
         summary = svc.status()
         assert summary.current_cycle is not None
-        assert any(b.pitch.external_id == "P0" for b in summary.h1_bets)
 
+        p0 = svc.get_pitch("P0")
+        assert p0 is not None
         pitches = session.scalars(select(Pitch).where(Pitch.external_id == "P0")).all()
         assert len(pitches) == 1
 
 
-def test_next_scopes(database_url: str) -> None:
+def test_p1_scopes_exist(database_url: str) -> None:
     with session_scope(database_url) as session:
         svc = ShapeUpService(session)
-        svc.seed_repomagic_plan()
-        items = svc.next_scopes(limit=5)
-        assert items
+        scopes = svc.list_scopes_for_pitch("P1")
+        assert len(scopes) >= 6

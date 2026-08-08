@@ -38,6 +38,8 @@ target-version = "py312"
 "src/repomagic/shapeup/cli.py" = ["B008"]
 "src/repomagic/shapeup/models.py" = ["RUF012"]
 "tests/test_shapeup.py" = ["BLE001"]
+"tests/conftest.py" = ["BLE001"]
+"tests/test_plan_audit.py" = ["BLE001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
