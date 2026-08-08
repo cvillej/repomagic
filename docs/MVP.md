@@ -42,7 +42,7 @@ Until a full framework pack exists:
 - **Sinks:** string/heuristic patterns for DB (`Query`, `Exec`, `sqlx`, store methods) and config (`os.Getenv`, config structs); always label confidence.
 - **Suite labels** are ground truth for eval; product heuristics must converge toward them, not replace hand labels in v0.
 
-Detailed contract: shape in P3 scopes (`MCP tool contract sketch`, `Entry/sink discovery model`).
+Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink discovery heuristics: P3 scope 17.
 
 ## MCP tools (v0 minimum)
 
@@ -51,7 +51,7 @@ Detailed contract: shape in P3 scopes (`MCP tool contract sketch`, `Entry/sink d
 | `path` | Entry → sinks with hops + confidence |
 | `callers` / `callees` | Structural neighborhood, filter by min confidence |
 
-Response contract: separate `confident` vs `hypothesis`; include file, line, method.
+Response contract: separate `confident` vs `hypothesis`; include file, line, method — see [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md).
 
 ## Success for the wedge
 
@@ -70,3 +70,4 @@ Full dual-store (ARCHITECTURE D1, D6) and Zoekt MCP (D5) remain **target archite
 - [CHARTER.md](./CHARTER.md) — success criteria and methodology
 - [EVALUATION_CASES.md](./EVALUATION_CASES.md) — suite instrument (P1)
 - [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) — trap list
+- [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) — v0 `path` / `callers` / `callees` I/O

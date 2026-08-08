@@ -195,7 +195,7 @@ Downstream stages must not depend on concrete parser or search-engine types leak
 
 Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 
-- MCP tool families and response shapes (confidence fields)  
+- ~~MCP tool families and response shapes (confidence fields)~~ → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (v0 `path`, `callers`, `callees`)  
 - Entry/sink discovery model (heuristics + suite labels)  
 - Stage interface contracts (IR sketch)  
 - Evidence/provenance fields on graph claims  
@@ -212,6 +212,10 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 ---
 
 ## Changelog
+
+### 0.1.2
+
+- Linked [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) for v0 structure tool I/O (P3 scope 16)
 
 ### 0.1.1
 

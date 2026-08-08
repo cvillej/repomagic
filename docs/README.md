@@ -12,6 +12,7 @@ High-fidelity program graph for path tracing — project docs.
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | System shape: dual store (target), agent consumer, confidence vs hypothesis, stages |
 | [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) | Where existing approaches fail; trap list and design implications |
 | [MVP.md](./MVP.md) | **Current H1 wedge:** Go-first tracer, kill criteria, deferrals |
+| [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
 
 ## Evaluation
 
