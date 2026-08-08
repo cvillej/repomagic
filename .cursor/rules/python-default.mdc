@@ -1,0 +1,21 @@
+---
+description: Default new product development to Python; stop and prompt the user before using any other language.
+alwaysApply: true
+---
+
+# Python default for new development
+
+Repomagic implements product code in **Python** under `src/repomagic/` unless the user explicitly approves another language.
+
+## Rules
+
+1. **Default:** new libraries, CLIs, tests, tracer stages, MCP servers, and eval harness code go in **Python**.
+2. **Analysis target ≠ implementation language:** analyzing Go (or other) source repos does **not** justify implementing the tracer/analyzer in that language.
+3. **HARD STOP before non-Python:** if you want to add Go, Rust, TypeScript, or any other language for new product work, **stop**, state the reason briefly, **prompt the user for approval**, and **wait**. Do not pick a “sensible default” or create a new language module without explicit yes.
+4. **Exceptions only with user approval:** touching vendor/third-party code, evaluating existing non-Python fixtures, or a user-approved constraint (performance, packaging, etc.).
+5. Align with plan-mode hard-stop: no silent language choice.
+
+## Related
+
+- Plan-mode questions: [`.cursor/rules/00-plan-mode-questions.mdc`](./00-plan-mode-questions.mdc)
+- Agent notes: [docs/AGENT_NOTES.md](../docs/AGENT_NOTES.md)

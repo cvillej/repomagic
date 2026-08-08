@@ -22,6 +22,14 @@ Cursor rule (always applied, read first): [`.cursor/rules/00-plan-mode-questions
 
 Cursor rule: [`.cursor/rules/configuration.mdc`](../.cursor/rules/configuration.mdc)
 
+## Implementation language (Python default)
+
+New product code defaults to **Python** under `src/repomagic/`. Analyzing Go or other source languages does not require implementing the analyzer in that language.
+
+Before introducing Go, Rust, TypeScript, or any other language for new work: **stop**, explain briefly, **prompt the user**, and wait for approval.
+
+Cursor rule: [`.cursor/rules/python-default.mdc`](../.cursor/rules/python-default.mdc)
+
 ## Schema layout
 
 All database schemas live under [`schema/<schema_name>/`](../schema/).

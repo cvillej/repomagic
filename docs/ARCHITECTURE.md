@@ -198,6 +198,7 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 - ~~MCP tool families and response shapes (confidence fields)~~ → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (v0 `path`, `callers`, `callees`)  
 - ~~Entry/sink discovery model (heuristics + suite labels)~~ → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)  
 - ~~Stage interface contracts (IR sketch)~~ → [STAGE_IR.md](./STAGE_IR.md) (v0 Parse/Extract/Resolve contracts + extract IR types)  
+- ~~Parse/Extract/Resolve stub interfaces (P3 scope 23)~~ → [`src/repomagic/stages/`](../src/repomagic/stages/) (Python protocols + stubs; real parse/resolve in scopes 18–21)  
 - Evidence/provenance fields on graph claims (v0 edge provenance stub lives in [STAGE_IR.md](./STAGE_IR.md); full graph-store schema deferred to H2)  
 
 Deferred until **H2** after P3 path fidelity:

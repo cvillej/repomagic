@@ -536,7 +536,7 @@ Name-only matches across packages without import proof must use `method: name_he
 
 | Deferred to | Topic |
 |-------------|-------|
-| P3 scope 23 | Go/Python stub interfaces implementing these contracts |
+| ~~P3 scope 23~~ | ~~Go/Python stub interfaces~~ → implemented in Python at [`src/repomagic/stages/`](../src/repomagic/stages/) |
 | P3 scopes 18–21 | Same-file green, import-aware R2 edges, label wiring, MCP server |
 | H2 | Graph persistence schema, Postgres product inventory |
 | P4 | FastAPI / Python extract types |
@@ -558,6 +558,10 @@ Implementers of Parse, Extract, and Resolve stubs can:
 ---
 
 ## Changelog
+
+### 0.2.0
+
+- P3 scope 23: Python stub interfaces and IR models at [`src/repomagic/stages/`](../src/repomagic/stages/) (`Parser`, `Extractor`, `Resolver` protocols; `Stub*` raise `NotImplementedError`; `to_mcp_edge` helper). Go remains the v0 **analysis** target, not the implementation language.
 
 ### 0.1.0
 
