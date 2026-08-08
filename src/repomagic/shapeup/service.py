@@ -555,6 +555,7 @@ class ShapeUpService:
         rabbit_holes_md: str | None = None,
         no_gos_md: str | None = None,
         status: PitchStatus | None = None,
+        horizon_code: str | None = None,
     ) -> Pitch:
         pitch = get_pitch_by_external_id(self.session, external_id)
         if pitch is None:
@@ -571,8 +572,18 @@ class ShapeUpService:
             pitch.no_gos_md = no_gos_md
         if status is not None:
             pitch.status = status
+        if horizon_code is not None:
+            horizon = get_horizon_by_code(self.session, horizon_code)
+            if horizon is None:
+                raise ValueError(f"Unknown horizon code: {horizon_code}")
+            pitch.horizon_id = horizon.id
         self.session.flush()
+        if horizon_code is not None:
+            self.session.refresh(pitch)
         return pitch
+
+    def set_pitch_horizon(self, external_id: str, horizon_code: str) -> Pitch:
+        return self.update_pitch(external_id, horizon_code=horizon_code)
 
     def set_cycle_phase(self, cycle_name: str, phase: CyclePhase) -> Cycle:
         cycle = self.session.scalar(select(Cycle).where(Cycle.name == cycle_name))

@@ -250,3 +250,38 @@ def test_close_scope(shapeup_session) -> None:
     assert result.scope.status == ScopeStatus.DONE
     assert result.decision_id is not None
     assert result.next_work
+
+
+def test_create_cycle(shapeup_session) -> None:
+    svc = ShapeUpService(shapeup_session)
+    today = datetime.now(tz=UTC).date()
+    cycle = svc.create_cycle(
+        name="cycle-test-create",
+        starts_on=today,
+        ends_on=today + timedelta(days=42),
+        phase=CyclePhase.SHAPING,
+        notes="test create cycle",
+    )
+    assert cycle.name == "cycle-test-create"
+    assert cycle.phase == CyclePhase.SHAPING
+
+
+def test_set_pitch_horizon(shapeup_session) -> None:
+    svc = ShapeUpService(shapeup_session)
+    pitch = svc.create_pitch(
+        external_id="PT-horizon",
+        title="Horizon smoke",
+        problem="test",
+        appetite=Appetite.SMALL_BATCH,
+        horizon_code="H2",
+        status=PitchStatus.SHAPED,
+    )
+    assert pitch.horizon.code == "H2"
+
+    updated = svc.set_pitch_horizon("PT-horizon", "H1")
+    assert updated.horizon.code == "H1"
+
+    svc.set_pitch_horizon("PT-horizon", "H3")
+    restored = svc.get_pitch("PT-horizon")
+    assert restored is not None
+    assert restored.horizon.code == "H3"

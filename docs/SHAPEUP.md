@@ -78,12 +78,14 @@ Pitch sequencing is stored in `shapeup.pitch_dependency` (seeded: P3 depends on 
 | `repomagic-shapeup next` | **Deterministic “what’s next”** (primary SoT) |
 | `repomagic-shapeup cycle current` | Focus / active cycle |
 | `repomagic-shapeup cycle list` | All cycles |
+| `repomagic-shapeup cycle create --name … --starts-on … --ends-on … --phase shaping` | Create a cycle |
 | `repomagic-shapeup cycle set-phase --name … --phase building` | Set cycle phase |
 | `repomagic-shapeup cycle activate --name …` | Building + activate STOPPED bets |
 | `repomagic-shapeup status` | In-progress H1 bets on focus cycle |
 | `repomagic-shapeup pitch list` | Pitches (optional `--horizon H1`) |
 | `repomagic-shapeup pitch show P0` | Pitch detail |
 | `repomagic-shapeup pitch depend --pitch P3 --on P1` | Record pitch dependency |
+| `repomagic-shapeup pitch set-horizon --external-id H2-dual-store --horizon H1` | Move pitch between horizons |
 | `repomagic-shapeup bet place --pitch P3 --cycle cycle-2` | Place a bet |
 | `repomagic-shapeup bet ship --pitch P1` | Mark in-progress bet shipped |
 | `repomagic-shapeup scope add --pitch P0 --name "..."` | Add scope to active bet |

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 import typer
 from rich.console import Console
 from rich.table import Table
@@ -60,6 +62,31 @@ def cycle_list() -> None:
                 (cycle.notes or "")[:60],
             )
         console.print(table)
+
+
+@cycle_app.command("create")
+def cycle_create(
+    name: str = typer.Option(..., help="Cycle name."),
+    starts_on: str = typer.Option(..., help="Start date (YYYY-MM-DD)."),
+    ends_on: str = typer.Option(..., help="End date (YYYY-MM-DD)."),
+    phase: CyclePhase = typer.Option(..., help="shaping, building, cooldown, or closed."),
+    notes: str | None = typer.Option(None),
+) -> None:
+    start = date.fromisoformat(starts_on)
+    end = date.fromisoformat(ends_on)
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        cycle = svc.create_cycle(
+            name=name,
+            starts_on=start,
+            ends_on=end,
+            phase=phase,
+            notes=notes,
+        )
+        console.print(
+            f"Created cycle {cycle.name}  {cycle.starts_on} → {cycle.ends_on}  "
+            f"phase={cycle.phase.value}"
+        )
 
 
 @cycle_app.command("set-phase")
@@ -236,6 +263,17 @@ def pitch_depend(
             f"Dependency: {pitch} depends on {on} "
             f"(pitch_id={dep.pitch_id}, depends_on={dep.depends_on_pitch_id})"
         )
+
+
+@pitch_app.command("set-horizon")
+def pitch_set_horizon(
+    external_id: str = typer.Option(..., help="Pitch external id."),
+    horizon: str = typer.Option(..., help="H1, H2, or H3."),
+) -> None:
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        pitch = svc.set_pitch_horizon(external_id, horizon)
+        console.print(f"Pitch {pitch.external_id} horizon → {pitch.horizon.code}")
 
 
 @bet_app.command("place")
