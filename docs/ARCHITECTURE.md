@@ -1,0 +1,195 @@
+# Architecture
+
+## Purpose
+
+Define the system shape for a local MCP server that helps **LLM coding agents** explore and understand codebases: trustworthy inventory facts, structural path claims with explicit confidence, and live search—without pretending a single static graph is complete truth.
+
+This document records architecture decisions. Tech choices inside each stage remain open until evaluation pressure demands them.
+
+Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALUATION_CASES.md`.
+
+---
+
+## Consumer model
+
+The primary caller is an **LLM coding agent** (via MCP), not a human clicking a UI.
+
+Consequences:
+
+- Answers must separate **what we know** from **what we hypothesize**.
+- The agent decides, given its task, what further evidence to gather (open a file, search, refine a path query).
+- Responses should include locations (file + line), confidence/provenance on structural claims, and handles for next steps—not only narrative.
+
+---
+
+## Core decisions
+
+| ID | Decision |
+|----|----------|
+| D1 | **Dual store:** persistent **graph** (structure / paths) **and** **Postgres 3NF** (inventory and factual metadata). |
+| D2 | Structural and path answers label **confident evidence** vs **hypothesis**, with provenance where possible. |
+| D3 | **Barium** (runtime tracing) is **optional**—a tool to improve accuracy when static/search evidence is weak; not required to index incomplete repos. |
+| D4 | **Specialist multi-agent workers** are for the **evaluation / discovery harness only**, not product runtime MCP. |
+| D5 | **Zoekt** is integral and **exposed via MCP** for real-time search by calling agents; also used in pipeline and eval. |
+| D6 | **Postgres** is likewise a **first-class MCP surface** for 3NF-style questions (repo location, index time, languages, file/symbol locations, counts, etc.). |
+| D7 | The product is **path and inventory answers that survive challenge**, not “the call graph as sole truth.” |
+| D8 | Stages remain **replaceable** (charter pivot ethos): narrow contracts between ingest, parse, extract, resolve, stores, and MCP. |
+
+---
+
+## Center of gravity
+
+```text
+                    ┌── Zoekt (lexical / structural search) ──┐
+                    │                                          │
+ Source trees  ─────┼── Parse / Extract / Resolve ─────────────┼──► Graph store
+                    │         (edges = claims + provenance)    │     (confident + hypothesis)
+                    │                                          │
+                    └── Ingest metadata / symbols ─────────────┴──► Postgres 3NF
+                                                                       │
+                    Optional: barium, external validators ─────────────┘
+                                       │
+                                       ▼
+                          MCP server (agent-facing)
+                          • inventory / relational tools (Postgres)
+                          • search tools (Zoekt)
+                          • structure / path tools (graph, with confidence)
+                          • optional barium
+```
+
+**Facts** (high confidence, mostly deterministic ingest/extraction) live primarily in Postgres and in raw Zoekt hits.
+
+**Structure claims** live in the graph, each with confidence tier and resolution method.
+
+**Hypotheses** are weaker ranked possibilities (e.g. name-heuristic callees, semantic suggestions), never presented as equal to confident edges.
+
+The calling LLM chooses what to trust and what to open next.
+
+---
+
+## Two stores, different jobs
+
+### Postgres (3NF) — facts and inventory
+
+Populated during pipeline ingestion (and updated on re-index / incremental update).
+
+Intended contents (sketch; schema doc later):
+
+- **Repos:** local path, remote URL if any, last indexed at, languages, file counts, optional generated summary (“what this repo solves”), index status/errors
+- **Files:** path, language, hash, size, mtime
+- **Symbols:** name, kind, file_id, start/end line, parent/container symbol if any
+- **Imports / rough occurrences** (pre- or post-resolution as appropriate)
+- **Index runs:** timestamps, versions of pipeline components, stats
+- Optional: evaluation suite metadata for harness use
+
+**Example agent questions (MCP over SQL facts)**
+
+- Where is this repo on disk? When was it last indexed?
+- How many files? What languages?
+- Where is function `CreateTask`? File path and line number
+- List files under `internal/handlers/`
+
+These answers should be reliable and boring.
+
+### Graph store — structure and paths
+
+- **Nodes:** functions/methods, types, modules/packages, entry points, sinks (DB, config, external), etc.
+- **Edges:** calls, imports, contains, entry-reaches, etc.
+- **Every structural edge carries at least:**
+  - confidence tier (e.g. `confident` | `hypothesis`) or numeric confidence
+  - `method` (same-file AST, import-resolved, name-heuristic, barium-confirmed, validator-X, …)
+  - optional links to evidence/provenance records
+
+**Example agent questions**
+
+- Callers / callees of X (optionally filtered by min confidence)
+- Trace from HTTP handler E toward DB or config sinks; show path hops + confidence
+- Unresolved or low-confidence call sites on a path
+
+---
+
+## Zoekt via MCP
+
+Zoekt is not an internal implementation detail only.
+
+- **Product:** MCP tools for live search over indexed trees so agents can locate definitions, strings, patterns, and then read chunks.
+- **Pipeline / eval:** claim verification, sink mining, locating code for LLM inspection, harness agents finding symbols quickly.
+
+Same principle for Postgres: agents query inventory through MCP rather than a hidden side channel.
+
+---
+
+## Optional barium (runtime)
+
+- Invoked when accuracy is insufficient and a runnable target exists (tests, compose, known command).
+- Traces attach as high-weight evidence (`method=barium` or equivalent).
+- Never a prerequisite for indexing arbitrary incomplete checkouts.
+
+---
+
+## Specialist agents (harness only)
+
+Used while iterating on the system and scoring the evaluation suite:
+
+- Entry finder, sink finder, resolver experiments, path critic, etc.
+- They consume the same MCP surfaces (Zoekt, Postgres, graph) where practical.
+- They are **not** required at product runtime; product MCP stays tool-oriented with explicit confidence.
+
+---
+
+## Evidence vs hypothesis (response contract)
+
+MCP structure/path tools should make the distinction unmistakable, for example:
+
+- **Confident:** same-file resolved call; import-qualified resolution; barium-confirmed edge; deterministic symbol location in Postgres
+- **Hypothesis:** name-only match across files; embedding neighbor; LLM-suggested hop without structural support
+
+Agents should be able to request “confident only” or “include hypotheses.”
+
+Inventory tools (Postgres) default to facts; any generated field (e.g. repo summary) must be labeled as generated.
+
+---
+
+## Stage boundaries (replaceable)
+
+Logical stages (implementations swappable behind contracts):
+
+1. **Ingest** — source trees + write Postgres inventory  
+2. **Parse** — ASTs (e.g. tree-sitter)  
+3. **Extract** — language-agnostic IR (symbols, call sites, imports, candidate entries/sinks)  
+4. **Resolve** — multi-pass edges with confidence + method  
+5. **Store** — graph persistence; Postgres already fed at ingest/extract as appropriate  
+6. **Query** — path/reachability and graph read APIs  
+7. **MCP** — inventory + search + structure tool families  
+8. **Search (peer)** — Zoekt index build/update and query  
+
+Downstream stages must not depend on concrete parser or search-engine types leaking across boundaries.
+
+---
+
+## Non-goals (architecture level)
+
+- Perfect soundness on dynamic languages  
+- Requiring full project build or language servers for every repo  
+- Product-time multi-agent orchestration as the default answer path  
+- Presenting heuristic edges as equal to verified facts  
+
+---
+
+## Open architecture slices (next docs)
+
+- Postgres 3NF schema sketch (tables, keys, what ingest must populate)  
+- MCP tool families and response shapes (confidence fields)  
+- Evidence/provenance fields on graph claims  
+- Stage interface contracts (IR sketch)  
+- Eval harness use of MCP + suite reporting  
+
+Tech choices (graph DB product, embed vs server, implementation language, etc.) follow after these contracts are clear.
+
+---
+
+## Changelog
+
+### 0.1.0
+
+- Initial architecture from design discussion: dual store, agent consumer, confidence vs hypothesis, Zoekt + Postgres MCP, optional barium, harness-only specialist agents, replaceable stages

@@ -1,0 +1,26 @@
+---
+description: Configuration must load from repo .env only; never use shell env or hardcoded defaults in code.
+alwaysApply: true
+---
+
+# Configuration
+
+Repomagic uses a **`.env`-first** configuration strategy. Read [docs/CONFIGURATION.md](../docs/CONFIGURATION.md) for rationale.
+
+## Rules
+
+1. **Always use `.env`** at the repository root. Copy from `.env.example` if missing.
+2. **Never rely on shell environment variables** for application configuration. Do not use `os.environ.get(...)` in product code.
+3. **Never hardcode** connection strings, ports, or secrets in Python, Docker, or docs—use `.env` keys.
+4. **Python**: import settings via `repomagic.config.get_settings()` or `load_settings()`. Add new fields to `Settings` in `src/repomagic/config.py`.
+5. **Docker Compose**: run from repo root with explicit env file:
+   ```bash
+   docker compose --env-file .env -f docker/compose.yml up -d
+   ```
+6. **Document every new variable** in `.env.example` (with comments) and the README setup table.
+7. **Future languages** must read the same `.env` keys; do not introduce parallel config files without user approval.
+
+## Adding configuration
+
+- Update `.env.example` → `Settings` in `config.py` → README setup table → Docker if needed.
+- Do not add code-level defaults for secrets or service URLs; defaults belong in `.env.example` only.
