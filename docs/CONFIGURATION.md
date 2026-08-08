@@ -41,6 +41,14 @@ For future production deploys, secrets should come from the platform (Docker/Kub
 | `POSTGRES_DB` | Docker | Database name |
 | `POSTGRES_PORT` | Docker | Host port mapped to container 5432 |
 | `DATABASE_URL` | Python, Alembic, CLI | SQLAlchemy connection URL |
+| `NEO4J_USER` | Docker | Neo4j Bolt user (`NEO4J_AUTH`) |
+| `NEO4J_PASSWORD` | Docker | Neo4j password (local dev) |
+| `NEO4J_HTTP_PORT` | Docker | Host port mapped to Neo4j Browser (`7474`) |
+| `NEO4J_BOLT_PORT` | Docker | Host port mapped to Neo4j Bolt (`7687`) |
+| `NEO4J_HEAP_INITIAL_SIZE` | Docker | Neo4j JVM heap initial size |
+| `NEO4J_HEAP_MAX_SIZE` | Docker | Neo4j JVM heap max size |
+| `NEO4J_PAGECACHE_SIZE` | Docker | Neo4j page cache (multi-repo graph store) |
+| `NEO4J_BOLT_URI` | Future graph layer | Bolt URI for structure store clients |
 
 See [`.env.example`](../.env.example) for defaults and comments.
 

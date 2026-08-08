@@ -16,6 +16,7 @@ High-fidelity program graph for path tracing — project docs.
 | [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md) | v0 entry/sink kinds, Go heuristics, suite vs product discovery rules |
 | [STAGE_IR.md](./STAGE_IR.md) | v0 Parse/Extract/Resolve stage contracts and extract IR types |
 | [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | H2 Postgres 3NF product inventory schema sketch (`inventory` schema) |
+| [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | H2 Neo4j structure store + Postgres `provenance` schema sketch (always-on multi-repo) |
 
 ## Evaluation
 

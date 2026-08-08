@@ -30,8 +30,16 @@ Edit `.env` if you need non-default values (for example a different host port).
 | `POSTGRES_DB` | Database name |
 | `POSTGRES_PORT` | Host port mapped to container Postgres (`5432` inside the container) |
 | `DATABASE_URL` | SQLAlchemy URL for Python, Alembic, and CLI (`postgresql+psycopg://...`) |
+| `NEO4J_USER` | Neo4j Bolt user (set via `NEO4J_AUTH` on first container start) |
+| `NEO4J_PASSWORD` | Neo4j password (local development) |
+| `NEO4J_HTTP_PORT` | Host port mapped to Neo4j Browser (`7474` inside the container) |
+| `NEO4J_BOLT_PORT` | Host port mapped to Neo4j Bolt (`7687` inside the container) |
+| `NEO4J_HEAP_INITIAL_SIZE` | Neo4j JVM heap initial size |
+| `NEO4J_HEAP_MAX_SIZE` | Neo4j JVM heap max size |
+| `NEO4J_PAGECACHE_SIZE` | Neo4j page cache for on-disk graph store |
+| `NEO4J_BOLT_URI` | Bolt URI for graph store clients (`bolt://localhost:…`) |
 
-`DATABASE_URL` must match the other `POSTGRES_*` values. Defaults are in [`.env.example`](.env.example).
+`DATABASE_URL` must match the other `POSTGRES_*` values. `NEO4J_BOLT_URI` must match `NEO4J_BOLT_PORT`. Defaults are in [`.env.example`](.env.example).
 
 ### 3. Start infrastructure
 

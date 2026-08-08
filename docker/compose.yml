@@ -19,5 +19,28 @@ services:
       timeout: 5s
       retries: 5
 
+  neo4j:
+    image: neo4j:5-community
+    container_name: repomagic-neo4j
+    restart: unless-stopped
+    ports:
+      - "${NEO4J_HTTP_PORT}:7474"
+      - "${NEO4J_BOLT_PORT}:7687"
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE_SIZE}
+      NEO4J_server_memory_heap_initial__size: ${NEO4J_HEAP_INITIAL_SIZE}
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX_SIZE}
+      NEO4J_dbms_security_auth__minimum__password__length: "4"
+    volumes:
+      - repomagic_neo4jdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
 volumes:
   repomagic_pgdata:
+  repomagic_neo4jdata:

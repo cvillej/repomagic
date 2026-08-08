@@ -108,6 +108,8 @@ These answers should be reliable and boring.
 
 ### Graph store — structure and paths
 
+**Engine (H2):** Neo4j Community Edition — disk-backed, single database, `repo_id` partition for always-on multi-repo (design target ~1000 local repos). See [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md).
+
 - **Nodes:** functions/methods, types, modules/packages, entry points, sinks (DB, config, external), etc.
 - **Edges:** calls, imports, contains, entry-reaches, etc.
 - **Every structural edge carries at least:**
@@ -205,20 +207,25 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 - ~~MCP path tool (P3 scope 21)~~ → [`src/repomagic/query/`](../src/repomagic/query/) + [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (in-memory graph query; stdio MCP `path`/`callers`/`callees`; confident vs hypothesis filtering; control hit+clean; R2 honest partial in [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py))  
 - ~~Thin constructor wiring for interface fields (P3 scope 24)~~ → [`src/repomagic/stages/go/wiring.py`](../src/repomagic/stages/go/wiring.py) (`FieldBinding` on `ExtractBundle`; `New*` + cmd wiring; R2 wired create path in [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py), [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py))  
 - ~~Hypothesis `name_heuristic` edges (P3 scope 25)~~ → [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) (name-only fallback after structural resolve fails; never confident; unwired interface calls stay in `unresolved`; MCP filter via `include_hypotheses`; R2 elasticsearch stub in [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/); tests in [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py), [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py))  
-- Evidence/provenance fields on graph claims (v0 edge provenance stub lives in [STAGE_IR.md](./STAGE_IR.md); full graph-store schema deferred to H2)  
+- ~~Evidence/provenance fields on graph claims~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (H2 scope 33: Neo4j structure + Postgres `provenance`; v0 IR stub in [STAGE_IR.md](./STAGE_IR.md))  
 
 Deferred until **H2** after P3 path fidelity:
 
 - ~~Postgres 3NF product inventory schema sketch~~ → [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (H2 scope 32: `inventory` schema sketch + [`schema/inventory/`](../schema/inventory/))  
+- ~~Graph store + provenance schema sketch~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (H2 scope 33: Neo4j CE structure store + Postgres `provenance` schema + [`schema/graph/`](../schema/graph/), [`schema/provenance/`](../schema/provenance/))  
 - Eval harness specialist agents + suite reporting at scale  
 - Zoekt MCP product integration  
 - Optional barium attachment model  
 
-Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge contracts are clear.
+~~Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge contracts are clear.~~ Graph structure store locked to **Neo4j CE** in H2 scope 33; provenance remains Postgres 3NF.
 
 ---
 
 ## Changelog
+
+### 0.1.12
+
+- H2 scope 33: Graph store + provenance schema sketch — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (Neo4j CE always-on multi-repo structure store; Postgres `provenance.evidence` / `unresolved`; reference artifacts at [`schema/graph/`](../schema/graph/), [`schema/provenance/`](../schema/provenance/); Neo4j in [`docker/compose.yml`](../docker/compose.yml)).
 
 ### 0.1.11
 

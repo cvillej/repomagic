@@ -320,7 +320,7 @@ Confidence and resolution method reuse MCP enums ([MCP_TOOL_CONTRACT.md](./MCP_T
 
 ### `EdgeEvidence`
 
-Provenance stub for v0. Required on every `ResolvedEdge`; richer evidence records defer to graph store schema (H2).
+Provenance stub for v0. Required on every `ResolvedEdge`; richer evidence records are sketched in [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (H2 scope 33: Postgres `provenance` + Neo4j `evidence_id` join).
 
 ```json
 {

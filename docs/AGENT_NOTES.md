@@ -32,9 +32,10 @@ Cursor rule: [`.cursor/rules/python-default.mdc`](../.cursor/rules/python-defaul
 
 ## Schema layout
 
-All database schemas live under [`schema/<schema_name>/`](../schema/).
+Relational Postgres schemas live under [`schema/<schema_name>/`](../schema/).
 
-- Each subdirectory is named after the Postgres schema it represents.
+- Each Postgres subdirectory is named after the schema it represents (e.g. `schema/inventory/`, `schema/provenance/`).
+- Neo4j reference Cypher (constraints, indexes) lives under [`schema/graph/`](../schema/graph/) — not a Postgres schema.
 - Schema-specific SQL, reference DDL, and notes go **inside** that directory (e.g. `schema/shapeup/README.md`).
 - Alembic migrations live in [`alembic/versions/`](../alembic/versions/) but are tied to a schema via migration code.
 - Do **not** place unrelated schemas in a flat `schema/` root.
@@ -43,7 +44,9 @@ All database schemas live under [`schema/<schema_name>/`](../schema/).
 
 We use **Third Normal Form (3NF)** for relational schemas unless there is a documented, approved reason not to.
 
-If you believe denormalization, document storage, graph-native modeling, or another approach is warranted:
+**Approved exception (H2 scope 33):** the **structure store** is graph-native (**Neo4j Community Edition**). Provenance and inventory remain 3NF Postgres (`provenance`, `inventory`). See [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) and Shape Up decision log on scope 33.
+
+If you believe denormalization, document storage, or other non-3NF relational modeling is warranted:
 
 1. **Stop** before implementing.
 2. **Prompt the user** for explicit approval with a short rationale.
@@ -65,5 +68,5 @@ Product and project planning state lives in Postgres schema **`shapeup`**.
 
 ## Infrastructure
 
-- Local Postgres: [`docker/compose.yml`](../docker/compose.yml)
+- Local Postgres + Neo4j: [`docker/compose.yml`](../docker/compose.yml)
 - All connection settings: `.env` (see [CONFIGURATION.md](./CONFIGURATION.md))
