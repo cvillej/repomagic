@@ -571,9 +571,9 @@ Name-only matches across packages without import proof must use `method: name_he
 | ~~P3 scope 23~~ | ~~Go/Python stub interfaces~~ → implemented in Python at [`src/repomagic/stages/`](../src/repomagic/stages/) |
 | P3 scope 18 | ~~Same-file green~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) |
 | P3 scopes 19–21 | ~~Import-aware R2 edges~~ (scope 19), ~~entry/sink labels~~ (scope 20), ~~MCP query + server~~ (scope 21: [`src/repomagic/query/`](../src/repomagic/query/), [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py)) |
-| P3 scopes 24–25 | ~~Thin constructor wiring for interface fields~~ (scope 24) → [`src/repomagic/stages/go/wiring.py`](../src/repomagic/stages/go/wiring.py); ~~hypothesis `name_heuristic` edges~~ (scope 25) → [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) |
+| ~~P3 scope 25~~ | ~~Hypothesis `name_heuristic` edges~~ → [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) |
+| ~~P4~~ | ~~FastAPI / Python extract types~~ → [`src/repomagic/stages/python/`](../src/repomagic/stages/python/) |
 | H2 | Graph persistence schema, Postgres product inventory |
-| P4 | FastAPI / Python extract types |
 | Later | Barium enrichment, numeric confidence scores, JSON Schema files |
 
 ---

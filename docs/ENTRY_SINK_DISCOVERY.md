@@ -88,7 +88,7 @@ Rules:
 | `http_handler` | Symbol invoked for an HTTP route | R2 `TaskHandler.CreateTask`, R3 `Handler.Create`, R1 `login_access_token` |
 | `function` | Non-HTTP entry (startup, config load, CLI) | Control `Entry()`, R2 `run → NewPostgreSQL` |
 
-Kinds are closed for v0. FastAPI framework-specific entry kinds defer to P4.
+Kinds are closed for v0. ~~FastAPI framework-specific entry kinds defer to P4.~~ FastAPI route decorators use `http_handler` with heuristic `fastapi_api_route_decorator` (P4).
 
 ### Candidate entry record (extract output)
 
@@ -122,6 +122,28 @@ Kinds are closed for v0. FastAPI framework-specific entry kinds defer to P4.
 | `manual_suite_label` | Injected from eval case `entry_point` during harness runs | confident | Not product runtime; scoring only |
 
 **Non-goals (v0):** full DI/middleware graph, ent/gin/echo packs, automatic OpenAPI spec parsing.
+
+### Python / FastAPI v0 entry heuristics (P4)
+
+| Heuristic id | Pattern | Discovery confidence | Notes |
+|--------------|---------|----------------------|-------|
+| `fastapi_api_route_decorator` | Function decorated with `APIRouter` / `FastAPI` HTTP method helpers (`.post`, `.get`, …) | confident | R1 `login_access_token`, `create_item` |
+| `function_entry_by_name` | Exported func named `main`, suite-labeled symbol | hypothesis | Weak outside control |
+| `manual_suite_label` | Injected from eval case `entry_point` during harness runs | confident | Scoring only |
+
+### Python / FastAPI v0 sink heuristics — `db`
+
+| Heuristic id | Pattern | Discovery confidence | Notes |
+|--------------|---------|----------------------|-------|
+| `sqlmodel_session_write` | `session.add`, `session.commit`, `session.refresh`, … | confident | R1 create-item inline persistence |
+| `sqlmodel_session_exec` | `session.exec`, `session.execute`, … | confident | R1 login authenticate lookup |
+| `repository_method_name` | Same-named CRUD helper (e.g. unused `crud.create_item`) | hypothesis | Must not become confident call edge from handler |
+
+### Python / FastAPI v0 DI wiring (thin, P4 scope 5)
+
+| Heuristic id | Pattern | Resolution | Notes |
+|--------------|---------|------------|-------|
+| `fastapi_depends_annotated` | `Annotated[..., Depends(fn)]` type alias on parameter (`SessionDep`, `CurrentUser`) | confident edge handler → `fn` when alias + import proof in index | No general DI container |
 
 ---
 
@@ -239,6 +261,24 @@ Expected path: Entry → Mid → SinkDB (same file). If discovery misses `Entry`
 
 `must_not`: high-confidence path that only hits ent-generated `BookCreate` when handler uses sqlx repository.
 
+### R1 — FastAPI login → DB (`r1-http-login-db`)
+
+| Symbol | Classification | Heuristic |
+|--------|----------------|-----------|
+| `login_access_token` | entry, kind `http_handler` | `fastapi_api_route_decorator` |
+| `crud.authenticate` / `session.exec` | sink, kind `db` | `sqlmodel_session_exec` |
+
+`must_not`: high-confidence path through unused item CRUD; name-only edge to wrong `create_item`.
+
+### R1 — FastAPI create item → DB (`r1-http-create-item-db`)
+
+| Symbol | Classification | Heuristic |
+|--------|----------------|-----------|
+| `create_item` | entry, kind `http_handler` | `fastapi_api_route_decorator` |
+| inline `session.add` / `commit` | sink, kind `db` | `sqlmodel_session_write` |
+
+`must_not`: high-confidence edge from handler to unused `crud.create_item` (same-name trap).
+
 ---
 
 ## Rabbit holes and guardrails
@@ -258,8 +298,8 @@ From P3 pitch and [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md):
 |-------------|-------|
 | P3 scope 22 (Stage IR sketch) | Formal IR types for extract candidates → [STAGE_IR.md](./STAGE_IR.md) |
 | ~~P3 scope 23 (stub interfaces)~~ | Python stubs at [`src/repomagic/stages/`](../src/repomagic/stages/) |
-| P3 scopes 18–21 (build) | Same-file green, import-aware resolve, label wiring, MCP server |
-| P4 | FastAPI framework entry/sink heuristics (R1) |
+| ~~P3 scopes 18–21 (build)~~ | Same-file green, import-aware resolve, label wiring, MCP server → shipped |
+| ~~P4~~ | ~~FastAPI framework entry/sink heuristics (R1)~~ → [`src/repomagic/stages/python/`](../src/repomagic/stages/python/) |
 | H2 | Postgres inventory, Zoekt MCP, barium enrichment |
 
 ---

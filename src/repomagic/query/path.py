@@ -76,7 +76,9 @@ def query_path(index: GraphIndex, request: PathRequest) -> PathResult:
             return
 
         sink = _sink_for_symbol(index, current_id, toward_kinds)
-        if sink is not None and depth > 0:
+        if sink is not None and (
+            depth > 0 or (current_id == entry_id and sink.call_site_id is not None)
+        ):
             paths.append(
                 PathItem(
                     hops=list(hop_edges),

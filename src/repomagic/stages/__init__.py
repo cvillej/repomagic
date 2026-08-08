@@ -23,6 +23,7 @@ from repomagic.stages.mcpmap import Edge, to_mcp_edge
 from repomagic.stages.parse import Parser
 from repomagic.stages.resolve import Resolver
 from repomagic.stages.go import GoExtractor, GoParser, GoResolver, SameFileResolver, run_go_pipeline, run_same_file_pipeline
+from repomagic.stages.python import PythonExtractor, PythonParser, PythonResolver, run_python_pipeline
 from repomagic.stages.stubs import StubExtractor, StubParser, StubResolver
 
 __all__ = [
@@ -40,6 +41,9 @@ __all__ = [
     "PackageRef",
     "ParseUnit",
     "Parser",
+    "PythonExtractor",
+    "PythonParser",
+    "PythonResolver",
     "ResolutionMethod",
     "ResolveResult",
     "ResolvedEdge",
@@ -55,5 +59,6 @@ __all__ = [
     "UnresolvedReason",
     "to_mcp_edge",
     "run_go_pipeline",
+    "run_python_pipeline",
     "run_same_file_pipeline",
 ]

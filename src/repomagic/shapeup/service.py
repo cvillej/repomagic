@@ -408,6 +408,58 @@ class ShapeUpService:
                 continue
             self.add_pitch_dependency(pitch_id, depends_on)
         self.ensure_p3_tracer_scopes()
+        self.ensure_p4_fastapi_scopes()
+
+    def ensure_p4_fastapi_scopes(self) -> None:
+        """Idempotent P4 scope list for cycle-2-tracer-shaping."""
+        if get_pitch_by_external_id(self.session, "P4") is None:
+            return
+
+        cycle_name = "cycle-2-tracer-shaping"
+        scopes_spec: list[tuple[str, int, str | None]] = [
+            (
+                "FastAPI entry/sink heuristic table",
+                1,
+                "Doc section in ENTRY_SINK_DISCOVERY.md listing heuristic ids + confidence.",
+            ),
+            (
+                "Python parse + extract skeleton",
+                2,
+                "PythonParser / PythonExtractor emit ParseUnit + ExtractBundle; run_python_pipeline.",
+            ),
+            (
+                "FastAPI route entry labels",
+                3,
+                "@router.post / @app.get -> http_handler entries with discovery_confidence confident.",
+            ),
+            (
+                "SQLModel/session DB sink labels",
+                4,
+                "session.add/commit/refresh/exec -> db sinks; unused crud.create_item hypothesis only.",
+            ),
+            (
+                "Thin Depends / Annotated wiring",
+                5,
+                "Resolve SessionDep / CurrentUser / Depends(fn) as thin framework hops.",
+            ),
+            (
+                "Import-aware Python resolve + path green",
+                6,
+                "Module-import edges; GraphIndex path on r1-fastapi-slice; loader dispatch for .py trees.",
+            ),
+        ]
+        for name, order, description in scopes_spec:
+            scope = self.add_scope_on_cycle(
+                pitch_external_id="P4",
+                cycle_name=cycle_name,
+                name=name,
+                description=description,
+                sort_order=order,
+            )
+            scope.sort_order = order
+            if description is not None:
+                scope.description = description
+        self.session.flush()
 
     def ensure_p3_tracer_scopes(self) -> None:
         """Idempotent P3 scope list for cycle-2-tracer-shaping (shaping + build order)."""

@@ -183,6 +183,18 @@ class ConstructorFieldMap(BaseModel):
     declared_field_type: str
 
 
+class DependencyBinding(BaseModel):
+    """FastAPI Depends / Annotated parameter bound to a dependency function."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    handler_symbol_id: str
+    param_name: str
+    dependency_symbol_id: str
+    heuristic: str = "fastapi_depends_annotated"
+    note: str
+
+
 class ExtractBundle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -194,6 +206,7 @@ class ExtractBundle(BaseModel):
     entry_candidates: list[EntryCandidate] = Field(default_factory=list)
     sink_candidates: list[SinkCandidate] = Field(default_factory=list)
     field_bindings: list[FieldBinding] = Field(default_factory=list)
+    dependency_bindings: list[DependencyBinding] = Field(default_factory=list)
 
 
 class EdgeEvidence(BaseModel):
@@ -232,4 +245,4 @@ class ResolveResult(BaseModel):
 
 
 # Literal aliases for type hints in protocols
-LanguageId = Literal["go"]
+LanguageId = Literal["go", "python"]
