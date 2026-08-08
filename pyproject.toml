@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.14",
     "mcp>=1.6",
+    "neo4j>=5.26",
     "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
@@ -44,6 +45,7 @@ target-version = "py312"
 "src/repomagic/shapeup/models.py" = ["RUF012"]
 "tests/test_shapeup.py" = ["BLE001"]
 "tests/conftest.py" = ["BLE001"]
+"tests/test_graph_writers.py" = ["BLE001"]
 "tests/test_plan_audit.py" = ["BLE001"]
 
 [tool.pytest.ini_options]

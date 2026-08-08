@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **Neo4j property-graph structure store** and **Postgres 3NF provenance schema** for H2 dual-store: persistent structural claims (callers/callees/paths) with confidence, linked to evidence records. Shaped in H2 scope 33; Postgres Alembic migration and SQLAlchemy models landed in P5 scope 38; Neo4j writers and ingest persistence land in later build scopes.
+Define the **Neo4j property-graph structure store** and **Postgres 3NF provenance schema** for H2 dual-store: persistent structural claims (callers/callees/paths) with confidence, linked to evidence records. Shaped in H2 scope 33; Postgres Alembic migration and SQLAlchemy models landed in P5 scope 38; Neo4j schema bootstrap and structure writers landed in P5 scope 39; full ingest persistence and MCP cutover land in later build scopes.
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Graph store, D1/D2; [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres facts); [STAGE_IR.md](./STAGE_IR.md) (`ResolvedEdge`, `EdgeEvidence`, `UnresolvedCall`); sibling H2 scopes: inventory MCP contract (scope 34), Zoekt MCP contract (scope 35).
 
@@ -358,7 +358,7 @@ Path query Entry→sink returns two hops; MCP enriches each hop from Postgres by
 | ~~H2 scope 34~~ | ~~Inventory MCP tool contract~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
 | ~~H2 scope 35~~ | ~~Zoekt MCP product surface~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 | ~~P5 scope 38~~ | ~~Alembic migration, SQLAlchemy models~~ → `alembic/versions/004_provenance_schema.py`, `src/repomagic/provenance/` |
-| Later build | Neo4j/Postgres writers |
+| ~~P5 scope 39~~ | ~~Neo4j constraints/indexes + structure writers~~ → `src/repomagic/graph/` |
 | Later build | Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) |
 | Later | `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` edges |
 | Later | Barium `payload` schema, GDS analytics |
@@ -382,6 +382,10 @@ Implementers of the graph + provenance stores can:
 ---
 
 ## Changelog
+
+### 0.2.0
+
+- P5 scope 39: Neo4j driver + Settings Bolt fields; `apply_graph_schema` runs reference constraints/indexes; `write_structure_run` persists `:Symbol` / `:CALLS` with provenance evidence first (`src/repomagic/graph/`).
 
 ### 0.1.0
 

@@ -48,7 +48,7 @@ For future production deploys, secrets should come from the platform (Docker/Kub
 | `NEO4J_HEAP_INITIAL_SIZE` | Docker | Neo4j JVM heap initial size |
 | `NEO4J_HEAP_MAX_SIZE` | Docker | Neo4j JVM heap max size |
 | `NEO4J_PAGECACHE_SIZE` | Docker | Neo4j page cache (multi-repo graph store) |
-| `NEO4J_BOLT_URI` | Future graph layer | Bolt URI for structure store clients |
+| `NEO4J_BOLT_URI` | Graph layer | Bolt URI for structure store clients |
 
 See [`.env.example`](../.env.example) for defaults and comments.
 

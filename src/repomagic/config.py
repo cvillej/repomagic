@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     postgres_port: int = Field(validation_alias="POSTGRES_PORT")
     database_url: str = Field(validation_alias="DATABASE_URL")
 
+    neo4j_user: str = Field(validation_alias="NEO4J_USER")
+    neo4j_password: str = Field(validation_alias="NEO4J_PASSWORD")
+    neo4j_bolt_uri: str = Field(validation_alias="NEO4J_BOLT_URI")
+
     @classmethod
     def settings_customise_sources(
         cls,
