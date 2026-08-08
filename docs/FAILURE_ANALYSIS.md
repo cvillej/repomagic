@@ -216,7 +216,7 @@ Aligned with CHARTER pivot ethos:
 - Graph schema that can represent calls, entries, sinks, and confidence before we add full data-flow
 - Hybrid queries: search constrained by or combined with graph reachability
 
-Detailed IR and stage design belong in a later design doc; they must be shaped by this failure list.
+Detailed IR and stage design: [STAGE_IR.md](./STAGE_IR.md). They must be shaped by this failure list.
 
 ---
 

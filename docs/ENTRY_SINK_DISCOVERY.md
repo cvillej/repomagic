@@ -256,8 +256,8 @@ From P3 pitch and [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md):
 
 | Deferred to | Topic |
 |-------------|-------|
-| P3 scope 18+ (Stage IR sketch) | Formal IR types for extract candidates |
-| P3 scope 19+ (stub interfaces) | Go/Python interface stubs |
+| P3 scope 22 (Stage IR sketch) | Formal IR types for extract candidates → [STAGE_IR.md](./STAGE_IR.md) |
+| P3 scope 23+ (stub interfaces) | Go/Python interface stubs |
 | P3 scopes 21–24 (build) | Same-file green, import-aware resolve, label wiring, MCP server |
 | P4 | FastAPI framework entry/sink heuristics (R1) |
 | H2 | Postgres inventory, Zoekt MCP, barium enrichment |

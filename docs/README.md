@@ -14,6 +14,7 @@ High-fidelity program graph for path tracing — project docs.
 | [MVP.md](./MVP.md) | **Current H1 wedge:** Go-first tracer, kill criteria, deferrals |
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
 | [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md) | v0 entry/sink kinds, Go heuristics, suite vs product discovery rules |
+| [STAGE_IR.md](./STAGE_IR.md) | v0 Parse/Extract/Resolve stage contracts and extract IR types |
 
 ## Evaluation
 

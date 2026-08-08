@@ -197,8 +197,8 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 
 - ~~MCP tool families and response shapes (confidence fields)~~ → [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (v0 `path`, `callers`, `callees`)  
 - ~~Entry/sink discovery model (heuristics + suite labels)~~ → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)  
-- Stage interface contracts (IR sketch)  
-- Evidence/provenance fields on graph claims  
+- ~~Stage interface contracts (IR sketch)~~ → [STAGE_IR.md](./STAGE_IR.md) (v0 Parse/Extract/Resolve contracts + extract IR types)  
+- Evidence/provenance fields on graph claims (v0 edge provenance stub lives in [STAGE_IR.md](./STAGE_IR.md); full graph-store schema deferred to H2)  
 
 Deferred until **H2** after P3 path fidelity:
 
@@ -212,6 +212,10 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 ---
 
 ## Changelog
+
+### 0.1.4
+
+- Linked [STAGE_IR.md](./STAGE_IR.md) for v0 stage contracts and extract IR types (P3 scope 22)
 
 ### 0.1.3
 

@@ -202,7 +202,7 @@ Same shape as `callers`; edges run `symbol → callee`.
 ## Non-goals (this document)
 
 - Entry/sink **discovery** heuristics → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)
-- Stage IR / graph persistence schema → other architecture slices
+- Stage IR / graph persistence schema → [STAGE_IR.md](./STAGE_IR.md) (extract IR); graph store schema deferred
 - MCP server implementation → P3 scope 21
 - Inventory, Zoekt, barium tool families → H2 / MVP deferrals
 
