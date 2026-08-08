@@ -10,10 +10,8 @@ from repomagic.mcp.contract import (
     CalleesRequest,
     CallersRequest,
     PathRequest,
-    PathResult,
     SymbolRef,
 )
-from repomagic.mcp.server import handle_callees, handle_callers, handle_path
 from repomagic.query import GraphIndex, load_graph_index, query_callees, query_callers, query_path
 from repomagic.stages import (
     Confidence,
@@ -280,37 +278,3 @@ def test_r2_wired_create_path_hit_clean(r2_wired_index: GraphIndex) -> None:
     ]
     assert interface_unresolved == []
 
-
-def test_mcp_handlers_wire_control_path() -> None:
-    payload = handle_path(
-        repo=CONTROL_REPO,
-        entry={"location": {"file": "chain.go", "start_line": 6, "symbol": "Entry"}},
-        toward=["db"],
-        include_hypotheses=False,
-        max_hops=8,
-        max_paths=5,
-    )
-    result = PathResult.model_validate(payload)
-    assert len(result.paths) == 1
-    assert result.paths[0].hops[0].from_.symbol == "Entry"
-    assert result.unresolved == []
-
-
-def test_mcp_handlers_wire_callers_callees() -> None:
-    symbol = {"location": {"file": "chain.go", "start_line": 11, "symbol": "Mid"}}
-
-    callers_payload = handle_callers(
-        repo=CONTROL_REPO,
-        symbol=symbol,
-        min_confidence="confident",
-        limit=10,
-    )
-    assert len(callers_payload["edges"]) == 1
-
-    callees_payload = handle_callees(
-        repo=CONTROL_REPO,
-        symbol=symbol,
-        min_confidence="confident",
-        limit=10,
-    )
-    assert len(callees_payload["edges"]) == 1

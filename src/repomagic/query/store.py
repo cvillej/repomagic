@@ -1,0 +1,185 @@
+"""Structure queries against Neo4j + Postgres dual store."""
+
+from __future__ import annotations
+
+from neo4j import Session
+from sqlalchemy.orm import Session as OrmSession
+
+from repomagic.graph.queries import StructureSnapshot, resolve_symbol_ref
+from repomagic.mcp.contract import (
+    CalleesRequest,
+    CallersRequest,
+    EdgesResult,
+    PathItem,
+    PathRequest,
+    PathResult,
+    SinkLabel,
+)
+from repomagic.query.context import QueryContext, resolve_query_context
+from repomagic.query.enrich import (
+    build_edges,
+    evidence_ids_from_rels,
+    fetch_evidence_by_ids,
+    symbol_location,
+    unresolved_items_for_symbols,
+)
+from repomagic.stages.ir import Confidence, SinkKind
+
+
+def _load_context(
+    neo4j_session: Session,
+    pg_session: OrmSession,
+    repo_key: str,
+) -> tuple[QueryContext, StructureSnapshot]:
+    context = resolve_query_context(pg_session, repo_key)
+    snapshot = StructureSnapshot.load(
+        neo4j_session,
+        repo_id=context.repo_id,
+        index_run_id=context.index_run_id,
+    )
+    return context, snapshot
+
+
+def _edge_meets_min_confidence(rel_confidence: str, min_confidence: Confidence) -> bool:
+    if min_confidence == Confidence.HYPOTHESIS:
+        return True
+    return rel_confidence == Confidence.CONFIDENT.value
+
+
+def _edge_allowed(rel_confidence: str, *, include_hypotheses: bool) -> bool:
+    if include_hypotheses:
+        return True
+    return rel_confidence == Confidence.CONFIDENT.value
+
+
+def _sink_label(
+    snapshot: StructureSnapshot,
+    symbol_id: str,
+    toward_kinds: set[SinkKind] | None,
+) -> SinkLabel | None:
+    symbol = snapshot.symbols_by_id.get(symbol_id)
+    if symbol is None or not symbol.is_sink or symbol.sink_kind is None:
+        return None
+    kind = SinkKind(symbol.sink_kind)
+    if toward_kinds is not None and kind not in toward_kinds:
+        return None
+    return SinkLabel(kind=kind, location=symbol_location(symbol))
+
+
+def query_callers_store(
+    neo4j_session: Session,
+    pg_session: OrmSession,
+    request: CallersRequest,
+) -> EdgesResult:
+    _, snapshot = _load_context(neo4j_session, pg_session, request.repo)
+    symbol_id = resolve_symbol_ref(snapshot, request.symbol)
+
+    rels = []
+    for rel in snapshot.incoming.get(symbol_id, []):
+        if not _edge_meets_min_confidence(rel.confidence, request.min_confidence):
+            continue
+        rels.append(rel)
+        if len(rels) >= request.limit:
+            break
+
+    evidence_by_id = fetch_evidence_by_ids(pg_session, evidence_ids_from_rels(rels))
+    edges = build_edges(snapshot, rels, evidence_by_id)
+    return EdgesResult(edges=edges)
+
+
+def query_callees_store(
+    neo4j_session: Session,
+    pg_session: OrmSession,
+    request: CalleesRequest,
+) -> EdgesResult:
+    _, snapshot = _load_context(neo4j_session, pg_session, request.repo)
+    symbol_id = resolve_symbol_ref(snapshot, request.symbol)
+
+    rels = []
+    for rel in snapshot.outgoing.get(symbol_id, []):
+        if not _edge_meets_min_confidence(rel.confidence, request.min_confidence):
+            continue
+        rels.append(rel)
+        if len(rels) >= request.limit:
+            break
+
+    evidence_by_id = fetch_evidence_by_ids(pg_session, evidence_ids_from_rels(rels))
+    edges = build_edges(snapshot, rels, evidence_by_id)
+    return EdgesResult(edges=edges)
+
+
+def query_path_store(
+    neo4j_session: Session,
+    pg_session: OrmSession,
+    request: PathRequest,
+) -> PathResult:
+    context, snapshot = _load_context(neo4j_session, pg_session, request.repo)
+    entry_id = resolve_symbol_ref(snapshot, request.entry)
+
+    toward_kinds: set[SinkKind] | None = None
+    if request.toward is not None:
+        toward_kinds = {SinkKind(kind) for kind in request.toward}
+
+    paths: list[PathItem] = []
+    visited_symbol_ids: set[str] = {entry_id}
+
+    def search(
+        current_id: str,
+        hop_rels: list,
+        depth: int,
+        path_visited: set[str],
+    ) -> None:
+        if len(paths) >= request.max_paths:
+            return
+        if depth > request.max_hops:
+            return
+
+        sink = _sink_label(snapshot, current_id, toward_kinds)
+        if sink is not None and depth > 0:
+            evidence_by_id = fetch_evidence_by_ids(pg_session, evidence_ids_from_rels(hop_rels))
+            hop_edges = build_edges(snapshot, hop_rels, evidence_by_id)
+            paths.append(PathItem(hops=hop_edges, sink=sink))
+            return
+
+        for rel in snapshot.outgoing.get(current_id, []):
+            if not _edge_allowed(rel.confidence, include_hypotheses=request.include_hypotheses):
+                continue
+            next_id = rel.to_symbol_id
+            if next_id in path_visited:
+                continue
+
+            new_rels = hop_rels + [rel]
+            new_depth = depth + 1
+            visited_symbol_ids.add(next_id)
+
+            sink_at_next = _sink_label(snapshot, next_id, toward_kinds)
+            if sink_at_next is not None:
+                evidence_by_id = fetch_evidence_by_ids(pg_session, evidence_ids_from_rels(new_rels))
+                hop_edges = build_edges(snapshot, new_rels, evidence_by_id)
+                paths.append(PathItem(hops=hop_edges, sink=sink_at_next))
+                if len(paths) >= request.max_paths:
+                    return
+                continue
+
+            if new_depth >= request.max_hops:
+                continue
+
+            search(next_id, new_rels, new_depth, path_visited | {next_id})
+
+    search(entry_id, [], 0, {entry_id})
+
+    unresolved = unresolved_items_for_symbols(
+        pg_session,
+        snapshot,
+        repo_id=context.repo_id,
+        index_run_id=context.index_run_id,
+        visited_symbol_ids=visited_symbol_ids,
+    )
+    return PathResult(paths=paths, unresolved=unresolved)
+
+
+__all__ = [
+    "query_callees_store",
+    "query_callers_store",
+    "query_path_store",
+]

@@ -12,18 +12,18 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 
 ## Current wedge (H1)
 
-**Dual-store build** is the current H1 wedge (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (`H2-dual-store`, cycle `cycle-3-dual-store`) is done. Go path fidelity (P3) is the shipped foundation. P5 scopes 37–41 landed Alembic migrations, SQLAlchemy models, writer libraries, and dual-store ingest orchestration. Remaining P5: Neo4j-backed structure MCP, live inventory/Zoekt handlers — see [MVP.md](./MVP.md).
+**Dual-store build** is the current H1 wedge (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (`H2-dual-store`, cycle `cycle-3-dual-store`) is done. Go path fidelity (P3) is the shipped foundation. P5 scopes 37–41 landed Alembic migrations, SQLAlchemy models, writer libraries, and dual-store ingest orchestration; scope 45 landed Neo4j-backed structure MCP. Remaining P5: live inventory/Zoekt handlers — see [MVP.md](./MVP.md).
 
 | Surface | Current status |
 |---------|----------------|
 | Postgres 3NF inventory | Models + writers + ingest orchestration shipped (P5 37, 40, 41) — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
-| Graph + provenance | Models + writers + ingest orchestration shipped (P5 38, 39, 41); MCP cutover pending (45) — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
+| Graph + provenance | Models + writers + ingest orchestration shipped (P5 38, 39, 41); Neo4j-backed structure MCP shipped (45) — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
 | Inventory MCP | Contract sketched; handlers pending (42) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
 | Zoekt MCP | Contract sketched; local deploy + handlers pending (43) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
-| Structure MCP (`path`, `callers`, `callees`) | Shipped in-memory (P3); Neo4j cutover pending (45) — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
+| Structure MCP (`path`, `callers`, `callees`) | Neo4j + provenance query path shipped (45); in-memory `GraphIndex` retained for eval/unit tests — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
 | Barium optional enrichment | Cut / optional later |
 
-Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP still uses in-memory `GraphIndex` until scope 45. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
+Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP reads Neo4j + Postgres provenance via [`src/repomagic/query/store.py`](../src/repomagic/query/store.py). The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
 
 ---
 
@@ -222,7 +222,7 @@ Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 Deferred to **remaining P5 build** scopes / later bets:
 
 - ~~Dual-store ingest orchestration (P5 scope 41)~~ → [`src/repomagic/ingest/orchestrate.py`](../src/repomagic/ingest/orchestrate.py) (`ingest_repo`; same-file-chain tests in [`tests/test_dual_store_ingest.py`](../tests/test_dual_store_ingest.py))
-- Structure query cutover — Neo4j-backed MCP (P5 scope 45)  
+- ~~Structure query cutover — Neo4j-backed MCP (P5 scope 45)~~ → [`src/repomagic/query/store.py`](../src/repomagic/query/store.py) + [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py) (Neo4j traversal + Postgres provenance enrichment; tests in [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py))
 - Live inventory and Zoekt MCP handlers (P5 scopes 42–43); Zoekt product deploy  
 - Eval harness specialist agents + suite reporting at scale  
 - Optional barium attachment model  
@@ -234,6 +234,10 @@ Deferred to **remaining P5 build** scopes / later bets:
 ---
 
 ## Changelog
+
+### 0.1.17
+
+- P5 scope 45: Neo4j-backed structure MCP cutover — [`src/repomagic/query/store.py`](../src/repomagic/query/store.py), [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py); MCP handlers query ingested dual store; tests in [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py).
 
 ### 0.1.16
 

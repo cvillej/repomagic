@@ -1,20 +1,20 @@
 # MVP wedge (H1)
 
-Current build focus is **dual-store build** (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (schemas + MCP contracts) is done; P5 scopes 37–41 shipped Alembic migrations, SQLAlchemy models, writer libraries, and dual-store ingest orchestration (`ingest_repo`). Remaining P5 work: Neo4j-backed structure MCP, live inventory/Zoekt handlers, final docs claim. Living project plan: `uv run repomagic-shapeup next`.
+Current build focus is **dual-store build** (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (schemas + MCP contracts) is done; P5 scopes 37–41 shipped Alembic migrations, SQLAlchemy models, writer libraries, and dual-store ingest orchestration (`ingest_repo`); scope 45 shipped Neo4j-backed structure MCP. Remaining P5 work: live inventory/Zoekt handlers, final docs claim. Living project plan: `uv run repomagic-shapeup next`.
 
 ## Wedge summary
 
 Complete the **dual store** runtime: Postgres 3NF inventory, Neo4j structure store + Postgres provenance, and live MCP surfaces for structure, inventory, and Zoekt search. Go path fidelity (P3) is the proven foundation.
 
-| Shipped (P5 37–41) | Remaining (P5 build) |
+| Shipped (P5 37–41, 45) | Remaining (P5 build) |
 |---------------------|----------------------|
-| Inventory Alembic + SQLAlchemy models | Structure query cutover — Neo4j-backed MCP (scope 45) |
-| Provenance Alembic + SQLAlchemy models | Live inventory MCP handlers (scope 42) |
-| Neo4j schema + structure writers | Live Zoekt MCP handlers + local deploy (scope 43) |
-| Inventory ingest writers | Docs wedge build status (scope 44) |
-| Dual-store ingest orchestration (`ingest_repo`) | Barium runtime tracing (cut) |
-| H2 schema sketches + MCP contracts | FastAPI framework pack (P4); incremental index at scale |
-| Structure MCP `path` / `callers` / `callees` (in-memory, P3) | |
+| Inventory Alembic + SQLAlchemy models | Live inventory MCP handlers (scope 42) |
+| Provenance Alembic + SQLAlchemy models | Live Zoekt MCP handlers + local deploy (scope 43) |
+| Neo4j schema + structure writers | Docs wedge build status (scope 44) |
+| Inventory ingest writers | Barium runtime tracing (cut) |
+| Dual-store ingest orchestration (`ingest_repo`) | FastAPI framework pack (P4); incremental index at scale |
+| Structure query cutover — Neo4j-backed MCP (scope 45) | |
+| H2 schema sketches + MCP contracts | |
 | Go path tracer + eval suite (P3 foundation) | |
 
 ## Dual-store artifacts
@@ -22,11 +22,11 @@ Complete the **dual store** runtime: Postgres 3NF inventory, Neo4j structure sto
 | Artifact | Doc | Build status |
 |----------|-----|--------------|
 | Postgres inventory (`inventory` schema) | [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | Models + writers + ingest orchestration shipped (scopes 37, 40, 41) |
-| Neo4j structure + Postgres `provenance` | [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | Models + writers + ingest orchestration shipped (scopes 38, 39, 41); MCP cutover pending (45) |
+| Neo4j structure + Postgres `provenance` | [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | Models + writers + ingest orchestration shipped (scopes 38, 39, 41); Neo4j-backed structure MCP shipped (45) |
 | Inventory MCP contract | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Contract sketched; handlers pending (42) |
 | Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Contract sketched; local deploy + handlers pending (43) |
 
-Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance; structure MCP still reads in-memory `GraphIndex` until scope 45.
+Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance; structure MCP reads Neo4j + Postgres provenance after ingest.
 
 ## Foundation (shipped — not reopened)
 
@@ -61,7 +61,7 @@ On kill: record decision in Shape Up, narrow scope or pivot store design, re-pit
 
 | Family | Tools | Status |
 |--------|-------|--------|
-| Structure | `path`, `callers`, `callees` | Shipped in-memory (P3); Neo4j cutover pending (P5 scope 45) — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
+| Structure | `path`, `callers`, `callees` | Neo4j + provenance query path shipped (P5 scope 45) — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
 | Inventory | `repo_info`, `list_files`, `find_symbol` | Contract sketched; handlers pending (P5 scope 42) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
 | Search | `search`, `read_chunk` | Contract sketched; local deploy + handlers pending (P5 scope 43) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 

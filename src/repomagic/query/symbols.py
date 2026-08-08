@@ -5,12 +5,9 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 
 from repomagic.mcp.contract import SymbolRef
+from repomagic.query.errors import SymbolRefError
 from repomagic.query.graph import GraphIndex
 from repomagic.stages.ir import Symbol
-
-
-class SymbolRefError(ValueError):
-    """Raised when a SymbolRef cannot be resolved in the graph index."""
 
 
 def _basename(path: str) -> str:

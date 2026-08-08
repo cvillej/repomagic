@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **Neo4j property-graph structure store** and **Postgres 3NF provenance schema** for H2 dual-store: persistent structural claims (callers/callees/paths) with confidence, linked to evidence records. Shaped in H2 scope 33; Postgres Alembic migration and SQLAlchemy models landed in P5 scope 38; Neo4j schema bootstrap and structure writers landed in P5 scope 39; ingest orchestration landed in P5 scope 41 (`ingest_repo`); Neo4j-backed structure MCP cutover in scope 45.
+Define the **Neo4j property-graph structure store** and **Postgres 3NF provenance schema** for H2 dual-store: persistent structural claims (callers/callees/paths) with confidence, linked to evidence records. Shaped in H2 scope 33; Postgres Alembic migration and SQLAlchemy models landed in P5 scope 38; Neo4j schema bootstrap and structure writers landed in P5 scope 39; ingest orchestration landed in P5 scope 41 (`ingest_repo`); Neo4j-backed structure MCP cutover landed in P5 scope 45.
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Graph store, D1/D2; [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres facts); [STAGE_IR.md](./STAGE_IR.md) (`ResolvedEdge`, `EdgeEvidence`, `UnresolvedCall`); sibling H2 scopes: inventory MCP contract (scope 34), Zoekt MCP contract (scope 35).
 
@@ -360,7 +360,7 @@ Path query Entry→sink returns two hops; MCP enriches each hop from Postgres by
 | ~~P5 scope 38~~ | ~~Alembic migration, SQLAlchemy models~~ → `alembic/versions/004_provenance_schema.py`, `src/repomagic/provenance/` |
 | ~~P5 scope 39~~ | ~~Neo4j constraints/indexes + structure writers~~ → `src/repomagic/graph/` |
 | ~~P5 scope 41~~ | ~~Dual-store ingest orchestration~~ → `src/repomagic/ingest/orchestrate.py` |
-| P5 scope 45 | Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) with Neo4j-backed MCP |
+| ~~P5 scope 45~~ | ~~Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) with Neo4j-backed MCP~~ → [`src/repomagic/query/store.py`](../src/repomagic/query/store.py), [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py) |
 | Later | `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` edges |
 | Later | Barium `payload` schema, GDS analytics |
 | Out of scope | Benchmarking 1000-repo ingest (capacity target documented only) |
@@ -378,11 +378,15 @@ Implementers of the graph + provenance stores can:
 5. Persist IR `ResolvedEdge`, `EdgeEvidence`, and `UnresolvedCall` without ad-hoc columns.
 6. Answer ARCHITECTURE graph agent questions (callers/callees/path with confidence) via Cypher filtered by `repo_id`, enriched from Postgres by `evidence_id`.
 7. Support always-on multi-repo layout (single Neo4j DB, `repo_id` partition) with design notes for ~1000 repos.
-8. ~~Keep product writers and live MCP handlers explicitly deferred to build scopes~~ → writers shipped (39); orchestration (41) and MCP cutover (45) remain; inventory and Zoekt contracts are sketched in sibling docs.
+8. ~~Keep product writers and live MCP handlers explicitly deferred to build scopes~~ → writers shipped (39); orchestration (41) and Neo4j MCP cutover (45) shipped; inventory and Zoekt contracts are sketched in sibling docs.
 
 ---
 
 ## Changelog
+
+### 0.4.0
+
+- P5 scope 45: Neo4j-backed structure MCP cutover — read queries in [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py); store query layer in [`src/repomagic/query/store.py`](../src/repomagic/query/store.py); tests in [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py).
 
 ### 0.3.0
 
