@@ -12,18 +12,18 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 
 ## Current wedge (H1)
 
-**Dual-store completion** is the current H1 wedge (pitch `H2-dual-store`, cycle `cycle-3-dual-store`). Go path fidelity (P3) is the shipped foundation; this wedge completes shaping for Postgres inventory, Neo4j graph + provenance, and inventory/Zoekt MCP contracts. **Build** (Alembic, writers, live MCP handlers, Zoekt deploy) lands in later scopes — see [MVP.md](./MVP.md).
+**Dual-store build** is the current H1 wedge (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (`H2-dual-store`, cycle `cycle-3-dual-store`) is done. Go path fidelity (P3) is the shipped foundation. P5 scopes 37–40 landed Alembic migrations, SQLAlchemy models, and writer libraries (test-only wiring). Remaining P5: ingest orchestration, Neo4j-backed structure MCP, live inventory/Zoekt handlers — see [MVP.md](./MVP.md).
 
 | Surface | Current status |
 |---------|----------------|
-| Postgres 3NF inventory | Sketched — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
-| Graph + provenance | Sketched — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) (Neo4j CE + Postgres `provenance`) |
-| Inventory MCP | Contract sketched — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
-| Zoekt MCP | Contract sketched — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
-| Structure MCP (`path`, `callers`, `callees`) | Shipped in-memory — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
+| Postgres 3NF inventory | Models + writers shipped (P5 37, 40); orchestration pending (41) — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
+| Graph + provenance | Models + writers shipped (P5 38, 39); orchestration + MCP cutover pending (41, 45) — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
+| Inventory MCP | Contract sketched; handlers pending (42) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
+| Zoekt MCP | Contract sketched; local deploy + handlers pending (43) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
+| Structure MCP (`path`, `callers`, `callees`) | Shipped in-memory (P3); Neo4j cutover pending (45) — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
 | Barium optional enrichment | Cut / optional later |
 
-Sketches and contracts ≠ runtime writers or MCP handlers. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
+Writer libraries ≠ product runtime. Structure MCP still uses in-memory `GraphIndex` until scope 45. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
 
 ---
 
@@ -219,18 +219,25 @@ Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 - ~~Zoekt MCP tool contract sketch~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (H2 scope 35: `search`, `read_chunk`; Pydantic models in [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py))  
 - ~~H2 wedge docs alignment~~ → [MVP.md](./MVP.md) § Current wedge; this doc § Current wedge (H2 scope 36)
 
-Deferred to **build** scopes / later bets:
+Deferred to **remaining P5 build** scopes / later bets:
 
-- Alembic migrations, SQLAlchemy models, Neo4j/Postgres ingest writers  
-- Live inventory and Zoekt MCP handlers; Zoekt product deploy  
+- Dual-store ingest orchestration (P5 scope 41)  
+- Structure query cutover — Neo4j-backed MCP (P5 scope 45)  
+- Live inventory and Zoekt MCP handlers (P5 scopes 42–43); Zoekt product deploy  
 - Eval harness specialist agents + suite reporting at scale  
 - Optional barium attachment model  
+
+~~Alembic migrations, SQLAlchemy models, Neo4j/Postgres writer libraries~~ → P5 scopes 37–40 (shipped; test-only wiring)
 
 ~~Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge contracts are clear.~~ Graph structure store locked to **Neo4j CE** in H2 scope 33; provenance remains Postgres 3NF.
 
 ---
 
 ## Changelog
+
+### 0.1.16
+
+- P5 build alignment: scopes 37–40 shipped (models + writers, test-only); remaining order locked — ingest orchestration (41) → Neo4j structure MCP cutover (45) → live inventory/Zoekt handlers (42–43) → docs wedge (44). [MVP.md](./MVP.md) and this doc § Current wedge updated.
 
 ### 0.1.15
 

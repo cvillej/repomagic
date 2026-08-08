@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **Neo4j property-graph structure store** and **Postgres 3NF provenance schema** for H2 dual-store: persistent structural claims (callers/callees/paths) with confidence, linked to evidence records. Shaped in H2 scope 33; Postgres Alembic migration and SQLAlchemy models landed in P5 scope 38; Neo4j schema bootstrap and structure writers landed in P5 scope 39; full ingest persistence and MCP cutover land in later build scopes.
+Define the **Neo4j property-graph structure store** and **Postgres 3NF provenance schema** for H2 dual-store: persistent structural claims (callers/callees/paths) with confidence, linked to evidence records. Shaped in H2 scope 33; Postgres Alembic migration and SQLAlchemy models landed in P5 scope 38; Neo4j schema bootstrap and structure writers landed in P5 scope 39 (test-only callers). Ingest orchestration lands in P5 scope 41; Neo4j-backed structure MCP cutover in scope 45.
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Graph store, D1/D2; [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres facts); [STAGE_IR.md](./STAGE_IR.md) (`ResolvedEdge`, `EdgeEvidence`, `UnresolvedCall`); sibling H2 scopes: inventory MCP contract (scope 34), Zoekt MCP contract (scope 35).
 
@@ -232,8 +232,8 @@ Call sites with no accepted resolved edge (IR `UnresolvedCall`).
 | Stage | Neo4j | Postgres `provenance` |
 |-------|-------|------------------------|
 | **Resolve** | — | — |
-| **Store (future build)** | Upsert `:Symbol` nodes; create `:CALLS` rels with `evidence_id` | Insert `evidence` rows first (generate `id`); insert `unresolved` |
-| **Re-index success** | Replace or supersede prior run’s graph partition for `repo_id` | Same run boundary; GC old run optional |
+| **Store (writers shipped; orchestration P5 scope 41)** | Upsert `:Symbol` nodes; create `:CALLS` rels with `evidence_id` | Insert `evidence` rows first (generate `id`); insert `unresolved` |
+| **Re-index success** | `delete_repo_structure(repo_id)` then write new run partition | Same run boundary; GC old run optional |
 | **Inventory** | No writes | No writes (inventory scope 32) |
 
 Write order: **`provenance.evidence` → Neo4j `:CALLS`** so every relationship has a valid `evidence_id`.
@@ -359,7 +359,8 @@ Path query Entry→sink returns two hops; MCP enriches each hop from Postgres by
 | ~~H2 scope 35~~ | ~~Zoekt MCP product surface~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 | ~~P5 scope 38~~ | ~~Alembic migration, SQLAlchemy models~~ → `alembic/versions/004_provenance_schema.py`, `src/repomagic/provenance/` |
 | ~~P5 scope 39~~ | ~~Neo4j constraints/indexes + structure writers~~ → `src/repomagic/graph/` |
-| Later build | Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) |
+| P5 scope 41 | Dual-store ingest orchestration (writers → product runtime) |
+| P5 scope 45 | Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) with Neo4j-backed MCP |
 | Later | `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` edges |
 | Later | Barium `payload` schema, GDS analytics |
 | Out of scope | Benchmarking 1000-repo ingest (capacity target documented only) |
@@ -377,11 +378,15 @@ Implementers of the graph + provenance stores can:
 5. Persist IR `ResolvedEdge`, `EdgeEvidence`, and `UnresolvedCall` without ad-hoc columns.
 6. Answer ARCHITECTURE graph agent questions (callers/callees/path with confidence) via Cypher filtered by `repo_id`, enriched from Postgres by `evidence_id`.
 7. Support always-on multi-repo layout (single Neo4j DB, `repo_id` partition) with design notes for ~1000 repos.
-8. Keep product writers and live MCP handlers explicitly deferred to build scopes; inventory and Zoekt contracts are sketched in sibling docs.
+8. ~~Keep product writers and live MCP handlers explicitly deferred to build scopes~~ → writers shipped (39); orchestration (41) and MCP cutover (45) remain; inventory and Zoekt contracts are sketched in sibling docs.
 
 ---
 
 ## Changelog
+
+### 0.3.0
+
+- P5 plan alignment: writers shipped (39); populate timing updated; ingest orchestration (41) and Neo4j MCP cutover (45) scoped separately.
 
 ### 0.2.0
 

@@ -49,6 +49,6 @@ uv run repomagic-shapeup next
 uv run repomagic-shapeup status   # optional in-flight detail
 ```
 
-- **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (dual-store completion; Go tracer foundation shipped).
+- **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (P5 dual-store build in progress; Go tracer foundation shipped).
 - **Eval instrument:** [EVALUATION_CASES.md](./EVALUATION_CASES.md) (`suite_version` in that file).
 - **Config:** `.env` at repo root; see [CONFIGURATION.md](./CONFIGURATION.md).

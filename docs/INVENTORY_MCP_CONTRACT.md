@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **agent-facing MCP tool I/O contract** for v0 Postgres inventory (facts) tools: `repo_info`, `list_files`, and `find_symbol`. Contract shaped in H2 scope 34; MCP server handlers and Postgres query layer land in later build scopes.
+Define the **agent-facing MCP tool I/O contract** for v0 Postgres inventory (facts) tools: `repo_info`, `list_files`, and `find_symbol`. Contract shaped in H2 scope 34; inventory models and writers shipped in P5 scopes 37, 40; MCP server handlers land in P5 scope 42.
 
 Related docs: [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres 3NF schema), [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D6; sibling structure tools: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md); sibling Zoekt contract: [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md).
 
@@ -309,7 +309,8 @@ Maps to ARCHITECTURE example question: *Where is function `CreateTask`? File pat
 |-------------|-------|
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | Structure/path tools with confidence |
 | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Zoekt search MCP tool family |
-| Later build | MCP server handlers, Postgres query layer, Alembic migration, ingest writers |
+| ~~Later build~~ | ~~Alembic migration, ingest writers~~ → P5 scopes 37, 40 (shipped) |
+| P5 scope 42 | MCP server handlers + Postgres query layer |
 | Later | `list_imports`, index-run history tools, eval suite metadata tools |
 | Out of scope | Call edges, confidence tiers, Zoekt hits, barium evidence in inventory responses |
 

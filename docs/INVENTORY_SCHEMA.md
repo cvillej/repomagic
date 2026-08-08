@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **Postgres 3NF product inventory schema** for H2 dual-store: factual metadata about indexed repos, files, symbols, and imports. Inventory shaped in H2 scope 32; Alembic migration and SQLAlchemy models landed in P5 scope 37; ingest writers landed in P5 scope 40 (`src/repomagic/inventory/writers.py`).
+Define the **Postgres 3NF product inventory schema** for H2 dual-store: factual metadata about indexed repos, files, symbols, and imports. Inventory shaped in H2 scope 32; Alembic migration and SQLAlchemy models landed in P5 scope 37; ingest writers landed in P5 scope 40 (`src/repomagic/inventory/writers.py`, test-only callers). Dual-store ingest orchestration lands in P5 scope 41.
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D1/D6; [STAGE_IR.md](./STAGE_IR.md) (extract IR field shapes); sibling H2 scopes: graph store + provenance ([GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md), scope 33), inventory MCP contract ([INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), scope 34).
 
@@ -163,7 +163,7 @@ Import declarations (pre-resolution). Aligned with IR `Import`. Table name avoid
 | **Ingest** | `repo` (upsert by `local_path`), `index_run` (`running`), `file` rows from tree walk |
 | **Extract** | `symbol`, `import_decl` from `ExtractBundle`; refresh `file.content_hash` / `language` if changed |
 | **Run complete** | `index_run.status` → `succeeded` or `failed`; on success, set `repo.last_successful_index_run_id` |
-| **Resolve / Store** | No inventory writes (graph scope 33) |
+| **Resolve / Store** | No inventory writes (graph scope 33); orchestrated via P5 scope 41 alongside structure writers |
 
 Incremental re-index: new `index_run`; upsert `file`/`symbol`/`import_decl` by natural keys; stale symbols/imports from prior runs may be deleted or marked in a future build scope.
 
@@ -288,6 +288,7 @@ Control fixture [`eval/fixtures/same-file-chain/chain.go`](../eval/fixtures/same
 | ~~H2 scope 35~~ | ~~Zoekt MCP product surface~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 | ~~P5 scope 37~~ | ~~Alembic migration, SQLAlchemy models~~ → `alembic/versions/003_inventory_schema.py`, `src/repomagic/inventory/` |
 | ~~P5 scope 40~~ | ~~Ingest writers~~ → `src/repomagic/inventory/writers.py` |
+| P5 scope 41 | Dual-store ingest orchestration (writers → product runtime) |
 | Later | Eval suite metadata tables, barium enrichment |
 | Out of scope | Call sites, resolve edges, entry/sink candidates in Postgres |
 
@@ -301,11 +302,15 @@ Implementers of the inventory store can:
 2. Map every ARCHITECTURE § Postgres inventory bullet (repos, files, symbols, imports, index runs) to a table/column.
 3. Persist IR `Symbol` and `Import` fields without ad-hoc columns.
 4. Answer ARCHITECTURE example agent questions with SQL only (no graph joins required).
-5. Keep graph structure and product writers explicitly deferred to build scopes; MCP inventory and Zoekt contracts are sketched in sibling docs.
+5. ~~Keep graph structure and product writers explicitly deferred to build scopes~~ → writer libraries shipped (40); orchestration (41) and live MCP (42) remain; Zoekt contract sketched in sibling doc.
 
 ---
 
 ## Changelog
+
+### 0.4.0
+
+- P5 plan alignment: writers shipped (40); orchestration scoped separately (41).
 
 ### 0.3.0
 

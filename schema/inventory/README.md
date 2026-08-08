@@ -17,4 +17,4 @@ Apply migrations from repo root:
 uv run alembic upgrade head
 ```
 
-Ingest writers landed in P5 scope 40; MCP handlers land in later P5 build scopes.
+Ingest writers landed in P5 scope 40 (test-only callers); dual-store orchestration lands in P5 scope 41; MCP handlers in scope 42.

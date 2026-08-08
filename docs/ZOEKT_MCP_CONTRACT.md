@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **agent-facing MCP tool I/O contract** for v0 Zoekt search tools: `search` and `read_chunk`. Contract shaped in H2 scope 35; Zoekt index deploy, MCP server handlers, and query layer land in later build scopes.
+Define the **agent-facing MCP tool I/O contract** for v0 Zoekt search tools: `search` and `read_chunk`. Contract shaped in H2 scope 35; Zoekt index deploy, MCP server handlers, and query layer land in P5 scope 43.
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Zoekt via MCP, D5; [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) §1 (search ≠ graph); sibling inventory tools: [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md); sibling structure tools: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md).
 
@@ -205,7 +205,7 @@ Read a slice of source file content around a location so agents can inspect a se
 |-------------|-------|
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | Structure/path tools with confidence |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Postgres symbol/file facts |
-| Later build | Zoekt index deploy, MCP server handlers, query client, Docker service |
+| P5 scope 43 | Zoekt index deploy, MCP server handlers, query client, Docker service |
 | Later | Cross-repo search, commit-aware search, symbol-definition-only mode |
 | Out of scope | Call edges, confidence tiers, graph traversal, barium evidence in search responses |
 

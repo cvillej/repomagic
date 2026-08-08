@@ -16,4 +16,4 @@ Apply migrations from repo root:
 uv run alembic upgrade head
 ```
 
-Neo4j writers, ingest persistence, and live MCP handlers land in later P5 build scopes.
+Neo4j structure writers landed in P5 scope 39 (test-only callers); dual-store orchestration lands in P5 scope 41; Neo4j-backed structure MCP cutover in scope 45.
