@@ -33,6 +33,11 @@ R2_FILES = [
     "internal/postgresql/db/tasks.sql.go",
     "internal/rest/task_handler.go",
 ]
+R2_WIRED_FILES = [
+    *R2_FILES,
+    "internal/service/task.go",
+    "cmd/rest-server/main.go",
+]
 R2_FIXTURE_ROOT = Path("eval/fixtures/r2-slice")
 
 
@@ -168,6 +173,12 @@ def test_hypothesis_filter_includes_with_flag(control_index: GraphIndex) -> None
     assert direct_paths[0].hops[0].method == ResolutionMethod.NAME_HEURISTIC
 
 
+@pytest.fixture
+def r2_wired_index() -> GraphIndex:
+    sources = [(path, (R2_FIXTURE_ROOT / path).read_bytes()) for path in R2_WIRED_FILES]
+    return load_graph_index(R2_REPO, go_files=sources)
+
+
 def test_r2_honest_partial_from_create_task(r2_index: GraphIndex) -> None:
     request = PathRequest(
         repo=R2_REPO,
@@ -196,6 +207,45 @@ def test_r2_honest_partial_from_create_task(r2_index: GraphIndex) -> None:
         if "TaskService" in (item.note or "") or item.reason == "framework_opaque"
     ]
     assert interface_unresolved
+
+
+def test_r2_wired_create_path_hit_clean(r2_wired_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R2_REPO,
+        entry=SymbolRef(
+            qualified_name="rest.TaskHandler.CreateTask",
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r2_wired_index, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 3
+    hop_targets = [hop.to.symbol for hop in best_path.hops]
+    assert "Create" in (hop_targets[0] or "")
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "InsertTask" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "elasticsearch" not in hop.to.symbol.lower()
+                assert "kafka" not in hop.to.symbol.lower()
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "TaskService" in (item.note or "") or "TaskRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []
 
 
 def test_mcp_handlers_wire_control_path() -> None:

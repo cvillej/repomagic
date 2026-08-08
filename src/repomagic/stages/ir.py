@@ -145,6 +145,44 @@ class SinkCandidate(BaseModel):
     call_site_id: str | None = None
 
 
+class FieldBindingEvidence(BaseModel):
+    """Provenance for a constructor-wiring field binding."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    constructor_symbol_id: str
+    wiring_call_site_id: str | None = None
+    import_id: str | None = None
+    note: str
+
+
+class FieldBinding(BaseModel):
+    """Interface field bound to a concrete type via New* / wiring proof."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    owner_package_id: str
+    owner_type: str
+    field_name: str
+    concrete_package_id: str
+    concrete_type: str
+    is_pointer: bool
+    evidence: FieldBindingEvidence
+
+
+class ConstructorFieldMap(BaseModel):
+    """Maps a New* constructor parameter to an owner struct field."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    constructor_symbol_id: str
+    owner_package_id: str
+    owner_type: str
+    field_name: str
+    param_index: int
+    declared_field_type: str
+
+
 class ExtractBundle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -155,6 +193,7 @@ class ExtractBundle(BaseModel):
     call_sites: list[CallSite]
     entry_candidates: list[EntryCandidate] = Field(default_factory=list)
     sink_candidates: list[SinkCandidate] = Field(default_factory=list)
+    field_bindings: list[FieldBinding] = Field(default_factory=list)
 
 
 class EdgeEvidence(BaseModel):

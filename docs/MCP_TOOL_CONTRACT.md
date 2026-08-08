@@ -349,7 +349,7 @@ Case: [EVALUATION_CASES.md](./EVALUATION_CASES.md) — `MarioCarrion/todo-api-mi
 
 #### `path` response (illustrative — strict import-aware at scope 19)
 
-With `include_hypotheses=false`, only import-proof hops are confident. On the pinned repo, `postgresql.Task.Create` → `db.Queries.InsertTask` is confident; handler/service interface hops are unresolved until wiring (P3 scope order 9) or hypothesis mode (order 10).
+With `include_hypotheses=false`, only import-proof hops are confident. On the pinned repo, `postgresql.Task.Create` → `db.Queries.InsertTask` is confident; handler/service interface hops resolve when `cmd/rest-server` wiring is indexed (P3 scope 24) or remain `unresolved` without wiring; hypothesis mode (scope 25) is separate.
 
 ```json
 {

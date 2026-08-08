@@ -1,4 +1,4 @@
-"""R2 pin slice — import-aware InsertTask hop and honest interface unresolved."""
+"""R2 pin slice — import-aware edges, interface wiring, and honest unresolved."""
 
 from __future__ import annotations
 
@@ -22,10 +22,21 @@ R2_FILES = [
     "internal/rest/task_handler.go",
 ]
 
+R2_WIRED_FILES = [
+    *R2_FILES,
+    "internal/service/task.go",
+    "cmd/rest-server/main.go",
+]
+
 
 @pytest.fixture
 def r2_sources() -> list[tuple[str, bytes]]:
     return [(path, (FIXTURE_ROOT / path).read_bytes()) for path in R2_FILES]
+
+
+@pytest.fixture
+def r2_wired_sources() -> list[tuple[str, bytes]]:
+    return [(path, (FIXTURE_ROOT / path).read_bytes()) for path in R2_WIRED_FILES]
 
 
 def test_r2_insert_task_import_resolved(r2_sources: list[tuple[str, bytes]]) -> None:
@@ -69,3 +80,60 @@ def test_r2_interface_field_create_stays_unresolved(r2_sources: list[tuple[str, 
         and "service" in edge.to_symbol_id.lower()
     ]
     assert confident_to_service_create == []
+
+
+def test_r2_constructor_wiring_emits_field_bindings(
+    r2_wired_sources: list[tuple[str, bytes]],
+) -> None:
+    _, bundle, _ = run_go_pipeline(REPO_KEY, r2_wired_sources)
+
+    assert len(bundle.field_bindings) >= 2
+    handler_binding = next(
+        binding
+        for binding in bundle.field_bindings
+        if binding.owner_type == "TaskHandler" and binding.field_name == "svc"
+    )
+    assert handler_binding.concrete_type == "Task"
+    assert handler_binding.concrete_package_id.endswith("/internal/service")
+
+    service_binding = next(
+        binding
+        for binding in bundle.field_bindings
+        if binding.owner_type == "Task" and binding.field_name == "repo"
+    )
+    assert service_binding.concrete_type == "Task"
+    assert service_binding.concrete_package_id.endswith("/internal/postgresql")
+
+
+def test_r2_wired_create_path_confident(r2_wired_sources: list[tuple[str, bytes]]) -> None:
+    _, _, result = run_go_pipeline(REPO_KEY, r2_wired_sources)
+
+    expected_edges = [
+        ("sym:rest.TaskHandler.CreateTask", "sym:service.Task.Create"),
+        ("sym:service.Task.Create", "sym:postgresql.Task.Create"),
+        ("sym:postgresql.Task.Create", "sym:db.Queries.InsertTask"),
+    ]
+    for from_id, to_id in expected_edges:
+        matches = [
+            edge
+            for edge in result.edges
+            if edge.from_symbol_id == from_id and edge.to_symbol_id == to_id
+        ]
+        assert len(matches) == 1, f"missing edge {from_id} -> {to_id}"
+        edge = matches[0]
+        assert edge.confidence == Confidence.CONFIDENT
+        assert edge.method == ResolutionMethod.IMPORT_RESOLVED
+
+    create_task_unresolved = [
+        item
+        for item in result.unresolved
+        if item.call_site_id == "cs:internal/rest/task_handler.go:47"
+    ]
+    assert create_task_unresolved == []
+
+    service_create_unresolved = [
+        item
+        for item in result.unresolved
+        if item.call_site_id == "cs:internal/service/task.go:31"
+    ]
+    assert service_create_unresolved == []

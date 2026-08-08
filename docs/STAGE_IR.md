@@ -268,7 +268,8 @@ Aggregate output of Extract for one index batch.
   "imports": [ /* Import[] */ ],
   "call_sites": [ /* CallSite[] */ ],
   "entry_candidates": [ /* per ENTRY_SINK_DISCOVERY */ ],
-  "sink_candidates": [ /* per ENTRY_SINK_DISCOVERY */ ]
+  "sink_candidates": [ /* per ENTRY_SINK_DISCOVERY */ ],
+  "field_bindings": [ /* FieldBinding[] */ ]
 }
 ```
 
@@ -281,6 +282,32 @@ Aggregate output of Extract for one index batch.
 | `call_sites` | yes | All call expressions |
 | `entry_candidates` | yes | May be empty |
 | `sink_candidates` | yes | May be empty |
+| `field_bindings` | yes | May be empty; constructor wiring for interface fields |
+
+### `FieldBinding`
+
+Resolved binding from thin constructor wiring (`New*` + same-function DI). Resolve consumes these to emit confident `import_resolved` hops on interface-typed fields without name-only matching.
+
+```json
+{
+  "owner_package_id": "pkg:github.com/MarioCarrion/todo-api-microservice-example/internal/rest",
+  "owner_type": "TaskHandler",
+  "field_name": "svc",
+  "concrete_package_id": "pkg:github.com/MarioCarrion/todo-api-microservice-example/internal/service",
+  "concrete_type": "Task",
+  "is_pointer": true,
+  "evidence": {
+    "constructor_symbol_id": "sym:rest.NewTaskHandler",
+    "wiring_call_site_id": "cs:cmd/rest-server/main.go:12",
+    "import_id": "imp:cmd/rest-server/main.go:6:github.com/MarioCarrion/todo-api-microservice-example/internal/service",
+    "note": "Constructor wiring: svc bound to Task via NewTaskHandler"
+  }
+}
+```
+
+### `ConstructorFieldMap`
+
+Internal extract artifact: maps a `New*` parameter index to an owner struct field (from composite literal return). Merged into `field_bindings` when wiring calls supply a unique concrete type.
 
 ---
 
@@ -471,7 +498,7 @@ If this fixture produces empty `edges` or confident false edges, do not trust ot
 
 Case: `r2-http-create-task-db` — repository layer `postgresql.Task.Create` → `db.Queries.InsertTask` (pinned repo `67d0742…`).
 
-Illustrates **strict import-aware** resolution at scope 19: methods on fields typed with imported concrete types (`*db.Queries`). Interface-field hops such as `t.svc.Create` in `TaskHandler.CreateTask` stay **unresolved** (`framework_opaque`) until constructor wiring (P3 scope order 9) or hypothesis paths (order 10).
+Illustrates **strict import-aware** resolution at scope 19 plus **thin constructor wiring** at scope 24: methods on fields typed with imported concrete types (`*db.Queries`) resolve via import proof; interface-field hops such as `t.svc.Create` resolve when `cmd/rest-server` wiring binds `TaskHandler.svc` → `service.Task` (fixture extension under [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/)).
 
 ### Extract fragment
 
@@ -515,14 +542,23 @@ Illustrates **strict import-aware** resolution at scope 19: methods on fields ty
       "import_id": "imp:internal/postgresql/task.go:12:github.com/MarioCarrion/todo-api-microservice-example/internal/postgresql/db",
       "note": "Field q typed *db.Queries; method InsertTask on imported db package"
     }
-  }],
-  "unresolved": [{
+  }, {
+    "from_symbol_id": "sym:rest.TaskHandler.CreateTask",
+    "to_symbol_id": "sym:service.Task.Create",
     "call_site_id": "cs:internal/rest/task_handler.go:47",
-    "reason": "framework_opaque",
-    "note": "Interface-typed field svc (TaskService)"
-  }]
+    "confidence": "confident",
+    "method": "import_resolved",
+    "evidence": {
+      "call_site_id": "cs:internal/rest/task_handler.go:47",
+      "import_id": null,
+      "note": "Constructor wiring: field svc bound to Task; method Create on .../internal/service.Task"
+    }
+  }],
+  "unresolved": []
 }
 ```
+
+When wiring files are omitted from the index batch, the handler hop remains in `unresolved` (`framework_opaque` for `TaskService`) — see [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py).
 
 Name-only matches across packages without import proof must use `method: name_heuristic` and `confidence: hypothesis`, or remain in `unresolved` with reason `ambiguous` ([FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) § Pure tree-sitter name matching).
 
@@ -535,7 +571,7 @@ Name-only matches across packages without import proof must use `method: name_he
 | ~~P3 scope 23~~ | ~~Go/Python stub interfaces~~ → implemented in Python at [`src/repomagic/stages/`](../src/repomagic/stages/) |
 | P3 scope 18 | ~~Same-file green~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) |
 | P3 scopes 19–21 | ~~Import-aware R2 edges~~ (scope 19), ~~entry/sink labels~~ (scope 20), ~~MCP query + server~~ (scope 21: [`src/repomagic/query/`](../src/repomagic/query/), [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py)) |
-| P3 scopes 24–25 (deferred) | Thin constructor wiring for interface fields; hypothesis `name_heuristic` edges |
+| P3 scopes 24–25 | ~~Thin constructor wiring for interface fields~~ (scope 24) → [`src/repomagic/stages/go/wiring.py`](../src/repomagic/stages/go/wiring.py); hypothesis `name_heuristic` edges (scope 25) |
 | H2 | Graph persistence schema, Postgres product inventory |
 | P4 | FastAPI / Python extract types |
 | Later | Barium enrichment, numeric confidence scores, JSON Schema files |
@@ -556,6 +592,10 @@ Implementers of Parse, Extract, and Resolve stubs can:
 ---
 
 ## Changelog
+
+### 0.2.2
+
+- P3 scope 24: `FieldBinding` / `ConstructorFieldMap` on extract IR; thin `New*` + cmd wiring in [`src/repomagic/stages/go/wiring.py`](../src/repomagic/stages/go/wiring.py); R2 worked example updated for wired handler hop.
 
 ### 0.2.1
 

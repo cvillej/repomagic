@@ -7,6 +7,7 @@ from repomagic.stages.ir import (
     Confidence,
     EdgeEvidence,
     ExtractBundle,
+    FieldBinding,
     Import,
     ResolutionMethod,
     ResolvedEdge,
@@ -122,6 +123,14 @@ class GoResolver:
         alias, type_name, _ = parse_field_type(field_type)
         if alias is None:
             if indexes.is_interface_type(enclosing.package_id, type_name):
+                binding = indexes.field_binding(enclosing, field_name)
+                if binding is not None:
+                    return indexes.resolve_bound_field_method(
+                        call_site,
+                        binding,
+                        method_name,
+                        field_name,
+                    )
                 indexes.mark_framework_opaque(
                     call_site.id,
                     f"Interface-typed field {field_name} ({type_name})",
@@ -202,6 +211,11 @@ class _BundleIndexes:
                 symbol.qualified_name or symbol.name
             )
 
+        self._field_bindings: dict[tuple[str, str, str], FieldBinding] = {}
+        for binding in bundle.field_bindings:
+            key = (binding.owner_package_id, binding.owner_type, binding.field_name)
+            self._field_bindings[key] = binding
+
     def import_for_alias(self, file_path: str, alias: str) -> Import | None:
         return self._alias_by_file.get(file_path, {}).get(alias)
 
@@ -251,6 +265,56 @@ class _BundleIndexes:
 
     def is_interface_type(self, package_id: str, type_name: str) -> bool:
         return type_name in self._interface_types.get(package_id, set())
+
+    def field_binding(self, enclosing: Symbol, field_name: str) -> FieldBinding | None:
+        parent_type = enclosing.receiver
+        if parent_type is None:
+            return None
+        return self._field_bindings.get((enclosing.package_id, parent_type, field_name))
+
+    def methods_on_package_type(
+        self,
+        package_id: str,
+        type_name: str,
+        method_name: str,
+    ) -> list[Symbol]:
+        return [
+            symbol
+            for symbol in self._symbols_by_package.get(package_id, [])
+            if symbol.kind == SymbolKind.METHOD
+            and symbol.receiver == type_name
+            and symbol.name == method_name
+        ]
+
+    def resolve_bound_field_method(
+        self,
+        call_site,
+        binding: FieldBinding,
+        method_name: str,
+        field_name: str,
+    ) -> ResolvedEdge | None:
+        candidates = self.methods_on_package_type(
+            binding.concrete_package_id,
+            binding.concrete_type,
+            method_name,
+        )
+        if len(candidates) == 0:
+            return None
+        if len(candidates) > 1:
+            self.mark_ambiguous(call_site.id, len(candidates))
+            return None
+        return self.edge(
+            call_site,
+            candidates[0],
+            method=ResolutionMethod.IMPORT_RESOLVED,
+            import_id=binding.evidence.import_id,
+            note=(
+                f"Constructor wiring: field {field_name} bound to "
+                f"{binding.concrete_type}; method {method_name} on "
+                f"{binding.concrete_package_id.removeprefix('pkg:')}.{binding.concrete_type}. "
+                f"{binding.evidence.note}"
+            ),
+        )
 
     def _package_for_file(self, file_path: str) -> str | None:
         for package in self.bundle.packages:

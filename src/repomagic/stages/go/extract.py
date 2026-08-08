@@ -6,6 +6,7 @@ from tree_sitter import Node
 
 from repomagic.stages.go.ast_store import DEFAULT_AST_STORE, AstStore
 from repomagic.stages.go.labels import FileExtractContext, apply_entry_sink_labels
+from repomagic.stages.go.wiring import build_field_bindings
 from repomagic.stages.go.packages import file_import_path, read_module_path, repo_root_from_key
 from repomagic.stages.ir import (
     CallSite,
@@ -414,7 +415,7 @@ class GoExtractor:
 
         entry_candidates, sink_candidates = apply_entry_sink_labels(file_contexts, symbols)
 
-        return ExtractBundle(
+        preliminary = ExtractBundle(
             repo_key=self._repo_key,
             packages=packages,
             symbols=symbols,
@@ -423,6 +424,13 @@ class GoExtractor:
             entry_candidates=entry_candidates,
             sink_candidates=sink_candidates,
         )
+        field_bindings = build_field_bindings(
+            self._repo_key,
+            parse_units,
+            preliminary,
+            ast_store=self._ast_store,
+        )
+        return preliminary.model_copy(update={"field_bindings": field_bindings})
 
 
 def _walk_call_expressions(node: Node) -> list[Node]:
