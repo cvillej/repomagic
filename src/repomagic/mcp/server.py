@@ -1,4 +1,4 @@
-"""MCP stdio server exposing v0 structure tools — docs/MCP_TOOL_CONTRACT.md."""
+"""MCP stdio server — structure tools (docs/MCP_TOOL_CONTRACT.md) and inventory tools (docs/INVENTORY_MCP_CONTRACT.md)."""
 
 from __future__ import annotations
 
@@ -8,16 +8,22 @@ from mcp.server.mcpserver import MCPServer
 
 from repomagic.graph.db import neo4j_session
 from repomagic.inventory.db import inventory_session_scope
+from repomagic.inventory.queries import query_find_symbol, query_list_files, query_repo_info
 from repomagic.mcp.contract import (
     CalleesRequest,
     CallersRequest,
     PathRequest,
     SymbolRef,
 )
+from repomagic.mcp.inventory_contract import (
+    FindSymbolRequest,
+    ListFilesRequest,
+    RepoInfoRequest,
+)
 from repomagic.query.context import RepoContextError
 from repomagic.query.errors import SymbolRefError
 from repomagic.query.store import query_callees_store, query_callers_store, query_path_store
-from repomagic.stages.ir import Confidence
+from repomagic.stages.ir import Confidence, SymbolKind
 
 mcp = MCPServer("repomagic")
 
@@ -113,6 +119,54 @@ def handle_callees(
     return result.model_dump(mode="json", by_alias=True)
 
 
+def _run_inventory_query(handler, request, *, pg_session=None):
+    if pg_session is not None:
+        return handler(pg_session, request)
+    with inventory_session_scope() as pg_session:
+        return handler(pg_session, request)
+
+
+def handle_repo_info(
+    repo: str,
+    *,
+    _pg_session=None,
+) -> dict[str, Any]:
+    """Run the repo_info inventory handler."""
+    request = RepoInfoRequest(repo=repo)
+    result = _run_inventory_query(query_repo_info, request, pg_session=_pg_session)
+    return result.model_dump(mode="json")
+
+
+def handle_list_files(
+    repo: str,
+    path_prefix: str,
+    limit: int = 200,
+    *,
+    _pg_session=None,
+) -> dict[str, Any]:
+    """Run the list_files inventory handler."""
+    request = ListFilesRequest(repo=repo, path_prefix=path_prefix, limit=limit)
+    result = _run_inventory_query(query_list_files, request, pg_session=_pg_session)
+    return result.model_dump(mode="json")
+
+
+def handle_find_symbol(
+    repo: str,
+    name: str,
+    kinds: list[str] | None = None,
+    limit: int = 50,
+    *,
+    _pg_session=None,
+) -> dict[str, Any]:
+    """Run the find_symbol inventory handler."""
+    parsed_kinds = None
+    if kinds is not None:
+        parsed_kinds = [SymbolKind(kind) for kind in kinds]
+    request = FindSymbolRequest(repo=repo, name=name, kinds=parsed_kinds, limit=limit)
+    result = _run_inventory_query(query_find_symbol, request, pg_session=_pg_session)
+    return result.model_dump(mode="json")
+
+
 def _structure_tool_error_payload(exc: Exception, *, edges_key: str) -> dict[str, Any]:
     if isinstance(exc, SymbolRefError):
         empty: dict[str, Any] = {"paths": [], "unresolved": []} if edges_key == "paths" else {
@@ -190,6 +244,33 @@ def callees(
         )
     except (SymbolRefError, FileNotFoundError, RepoContextError) as exc:
         return _structure_tool_error_payload(exc, edges_key="edges")
+
+
+@mcp.tool()
+def repo_info(repo: str) -> dict[str, Any]:
+    """Return indexed repo facts: path, last index time, file counts, languages."""
+    return handle_repo_info(repo=repo)
+
+
+@mcp.tool()
+def list_files(
+    repo: str,
+    path_prefix: str,
+    limit: int = 200,
+) -> dict[str, Any]:
+    """List indexed files under a repo-relative path prefix."""
+    return handle_list_files(repo=repo, path_prefix=path_prefix, limit=limit)
+
+
+@mcp.tool()
+def find_symbol(
+    repo: str,
+    name: str,
+    kinds: list[str] | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    """Find symbol locations by short name with optional kind filter."""
+    return handle_find_symbol(repo=repo, name=name, kinds=kinds, limit=limit)
 
 
 def main() -> None:
