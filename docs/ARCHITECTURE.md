@@ -202,7 +202,7 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 - ~~Same-file parse/extract/resolve (P3 scope 18)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (tree-sitter Go; control fixture green in tests)  
 - ~~Import-aware cross-package resolve (P3 scope 19)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (strict import-aware; interface hops honest unresolved; tests in [`tests/test_cross_package_edges.py`](../tests/test_cross_package_edges.py), [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py))  
 - ~~Entry/sink labeling on real repos (P3 scope 20)~~ → [`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py) (OpenAPI/Chi entry + sqlc/sql_exec DB sinks; fixtures [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/), [`eval/fixtures/chi-sqlx-slice/`](../eval/fixtures/chi-sqlx-slice/); tests [`tests/test_r2_entry_sink_labels.py`](../tests/test_r2_entry_sink_labels.py), [`tests/test_chi_sqlx_labels.py`](../tests/test_chi_sqlx_labels.py))  
-- MCP path tool (P3 scope 21)  
+- ~~MCP path tool (P3 scope 21)~~ → [`src/repomagic/query/`](../src/repomagic/query/) + [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (in-memory graph query; stdio MCP `path`/`callers`/`callees`; confident vs hypothesis filtering; control hit+clean; R2 honest partial in [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py))  
 - Thin constructor wiring + hypothesis edges (P3 scopes 24–25, deferred after MCP path)  
 - Evidence/provenance fields on graph claims (v0 edge provenance stub lives in [STAGE_IR.md](./STAGE_IR.md); full graph-store schema deferred to H2)  
 
@@ -218,6 +218,10 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 ---
 
 ## Changelog
+
+### 0.1.8
+
+- P3 scope 21: MCP structure tools — in-memory query at [`src/repomagic/query/`](../src/repomagic/query/) and stdio server at [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (`uv run repomagic-mcp`); `path`/`callers`/`callees` with confident vs hypothesis filtering; tests in [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py).
 
 ### 0.1.7
 

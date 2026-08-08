@@ -203,7 +203,7 @@ Same shape as `callers`; edges run `symbol → callee`.
 
 - Entry/sink **discovery** heuristics → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)
 - Stage IR / graph persistence schema → [STAGE_IR.md](./STAGE_IR.md) (extract IR); graph store schema deferred
-- MCP server implementation → P3 scope 21
+- ~~MCP server implementation~~ → [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (P3 scope 21; `uv run repomagic-mcp`)
 - Inventory, Zoekt, barium tool families → H2 / MVP deferrals
 
 ---
@@ -437,6 +437,10 @@ MCP `unresolved.reason` is free-form diagnostic text (examples like `interface_c
 ---
 
 ## Changelog
+
+### 0.1.2
+
+- P3 scope 21: Implemented query layer at [`src/repomagic/query/`](../src/repomagic/query/) and stdio MCP server at [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (`path`, `callers`, `callees` with confident vs hypothesis filtering)
 
 ### 0.1.1
 

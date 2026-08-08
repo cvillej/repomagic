@@ -1,0 +1,233 @@
+"""Integration tests for MCP path / callers / callees query (P3 scope 21)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from repomagic.mcp.contract import (
+    CalleesRequest,
+    CallersRequest,
+    PathRequest,
+    PathResult,
+    SymbolRef,
+)
+from repomagic.mcp.server import handle_callees, handle_callers, handle_path
+from repomagic.query import GraphIndex, load_graph_index, query_callees, query_callers, query_path
+from repomagic.stages import (
+    Confidence,
+    EdgeEvidence,
+    ResolutionMethod,
+    ResolvedEdge,
+    run_go_pipeline,
+)
+from repomagic.stages.ir import Location, SinkKind
+
+CONTROL_REPO = "eval/fixtures/same-file-chain"
+CONTROL_FILE = "eval/fixtures/same-file-chain/chain.go"
+
+R2_REPO = "eval/fixtures/r2-slice"
+R2_FILES = [
+    "internal/postgresql/task.go",
+    "internal/postgresql/db/tasks.sql.go",
+    "internal/rest/task_handler.go",
+]
+R2_FIXTURE_ROOT = Path("eval/fixtures/r2-slice")
+
+
+@pytest.fixture
+def control_index() -> GraphIndex:
+    source = Path(CONTROL_FILE).read_bytes()
+    return load_graph_index(CONTROL_REPO, go_files=[(CONTROL_FILE, source)])
+
+
+@pytest.fixture
+def r2_index() -> GraphIndex:
+    sources = [(path, (R2_FIXTURE_ROOT / path).read_bytes()) for path in R2_FILES]
+    return load_graph_index(R2_REPO, go_files=sources)
+
+
+def test_control_path_hit_clean(control_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=CONTROL_REPO,
+        entry=SymbolRef(
+            location=Location(file="chain.go", start_line=6, symbol="Entry"),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=8,
+        max_paths=5,
+    )
+    result = query_path(control_index, request)
+
+    assert len(result.paths) == 1
+    path = result.paths[0]
+    assert len(path.hops) == 2
+    assert path.hops[0].from_.symbol == "Entry"
+    assert path.hops[0].to.symbol == "Mid"
+    assert path.hops[0].confidence == Confidence.CONFIDENT
+    assert path.hops[0].method == ResolutionMethod.SAME_FILE_AST
+    assert path.hops[1].from_.symbol == "Mid"
+    assert path.hops[1].to.symbol == "SinkDB"
+    assert path.hops[1].confidence == Confidence.CONFIDENT
+    assert path.sink is not None
+    assert path.sink.kind == SinkKind.DB
+    assert path.sink.location.symbol == "SinkDB"
+    assert result.unresolved == []
+
+
+def test_control_callers_and_callees(control_index: GraphIndex) -> None:
+    mid_ref = SymbolRef(
+        location=Location(file="chain.go", start_line=11, symbol="Mid"),
+    )
+
+    callers = query_callers(
+        control_index,
+        CallersRequest(repo=CONTROL_REPO, symbol=mid_ref, min_confidence=Confidence.CONFIDENT, limit=10),
+    )
+    assert len(callers.edges) == 1
+    assert callers.edges[0].from_.symbol == "Entry"
+    assert callers.edges[0].to.symbol == "Mid"
+    assert callers.edges[0].confidence == Confidence.CONFIDENT
+
+    callees = query_callees(
+        control_index,
+        CalleesRequest(repo=CONTROL_REPO, symbol=mid_ref, min_confidence=Confidence.CONFIDENT, limit=10),
+    )
+    assert len(callees.edges) == 1
+    assert callees.edges[0].from_.symbol == "Mid"
+    assert callees.edges[0].to.symbol == "SinkDB"
+    assert callees.edges[0].confidence == Confidence.CONFIDENT
+
+
+def test_hypothesis_filter_excludes_without_flag(control_index: GraphIndex) -> None:
+    hypothesis_edge = ResolvedEdge(
+        from_symbol_id="sym:samefilechain.Entry",
+        to_symbol_id="sym:samefilechain.SinkDB",
+        call_site_id="cs:eval/fixtures/same-file-chain/chain.go:7",
+        confidence=Confidence.HYPOTHESIS,
+        method=ResolutionMethod.NAME_HEURISTIC,
+        evidence=EdgeEvidence(
+            call_site_id="cs:eval/fixtures/same-file-chain/chain.go:7",
+            note="Synthetic hypothesis hop for filter test",
+        ),
+    )
+    source = Path(CONTROL_FILE).read_bytes()
+    _, bundle, resolve = run_go_pipeline(CONTROL_REPO, [(CONTROL_FILE, source)])
+    index = GraphIndex.from_pipeline(bundle, resolve, extra_edges=[hypothesis_edge])
+
+    request = PathRequest(
+        repo=CONTROL_REPO,
+        entry=SymbolRef(
+            location=Location(file="chain.go", start_line=6, symbol="Entry"),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=4,
+        max_paths=5,
+    )
+    result = query_path(index, request)
+
+    assert len(result.paths) == 1
+    assert len(result.paths[0].hops) == 2
+    assert all(hop.confidence == Confidence.CONFIDENT for hop in result.paths[0].hops)
+
+
+def test_hypothesis_filter_includes_with_flag(control_index: GraphIndex) -> None:
+    hypothesis_edge = ResolvedEdge(
+        from_symbol_id="sym:samefilechain.Entry",
+        to_symbol_id="sym:samefilechain.SinkDB",
+        call_site_id="cs:eval/fixtures/same-file-chain/chain.go:7",
+        confidence=Confidence.HYPOTHESIS,
+        method=ResolutionMethod.NAME_HEURISTIC,
+        evidence=EdgeEvidence(
+            call_site_id="cs:eval/fixtures/same-file-chain/chain.go:7",
+            note="Synthetic hypothesis hop for filter test",
+        ),
+    )
+    source = Path(CONTROL_FILE).read_bytes()
+    _, bundle, resolve = run_go_pipeline(CONTROL_REPO, [(CONTROL_FILE, source)])
+    index = GraphIndex.from_pipeline(bundle, resolve, extra_edges=[hypothesis_edge])
+
+    request = PathRequest(
+        repo=CONTROL_REPO,
+        entry=SymbolRef(
+            location=Location(file="chain.go", start_line=6, symbol="Entry"),
+        ),
+        toward=["db"],
+        include_hypotheses=True,
+        max_hops=2,
+        max_paths=5,
+    )
+    result = query_path(index, request)
+
+    direct_paths = [path for path in result.paths if len(path.hops) == 1]
+    assert direct_paths
+    assert direct_paths[0].hops[0].confidence == Confidence.HYPOTHESIS
+    assert direct_paths[0].hops[0].method == ResolutionMethod.NAME_HEURISTIC
+
+
+def test_r2_honest_partial_from_create_task(r2_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R2_REPO,
+        entry=SymbolRef(
+            qualified_name="rest.TaskHandler.CreateTask",
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r2_index, request)
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "elasticsearch" not in hop.to.symbol.lower()
+                assert "kafka" not in hop.to.symbol.lower()
+
+    assert result.unresolved
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "TaskService" in (item.note or "") or item.reason == "framework_opaque"
+    ]
+    assert interface_unresolved
+
+
+def test_mcp_handlers_wire_control_path() -> None:
+    payload = handle_path(
+        repo=CONTROL_REPO,
+        entry={"location": {"file": "chain.go", "start_line": 6, "symbol": "Entry"}},
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=8,
+        max_paths=5,
+    )
+    result = PathResult.model_validate(payload)
+    assert len(result.paths) == 1
+    assert result.paths[0].hops[0].from_.symbol == "Entry"
+    assert result.unresolved == []
+
+
+def test_mcp_handlers_wire_callers_callees() -> None:
+    symbol = {"location": {"file": "chain.go", "start_line": 11, "symbol": "Mid"}}
+
+    callers_payload = handle_callers(
+        repo=CONTROL_REPO,
+        symbol=symbol,
+        min_confidence="confident",
+        limit=10,
+    )
+    assert len(callers_payload["edges"]) == 1
+
+    callees_payload = handle_callees(
+        repo=CONTROL_REPO,
+        symbol=symbol,
+        min_confidence="confident",
+        limit=10,
+    )
+    assert len(callees_payload["edges"]) == 1

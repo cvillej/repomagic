@@ -534,7 +534,7 @@ Name-only matches across packages without import proof must use `method: name_he
 |-------------|-------|
 | ~~P3 scope 23~~ | ~~Go/Python stub interfaces~~ → implemented in Python at [`src/repomagic/stages/`](../src/repomagic/stages/) |
 | P3 scope 18 | ~~Same-file green~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) |
-| P3 scopes 19–21 | ~~Import-aware R2 edges~~ (scope 19: strict import-aware in [`src/repomagic/stages/go/`](../src/repomagic/stages/go/)), label wiring, MCP server |
+| P3 scopes 19–21 | ~~Import-aware R2 edges~~ (scope 19), ~~entry/sink labels~~ (scope 20), ~~MCP query + server~~ (scope 21: [`src/repomagic/query/`](../src/repomagic/query/), [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py)) |
 | P3 scopes 24–25 (deferred) | Thin constructor wiring for interface fields; hypothesis `name_heuristic` edges |
 | H2 | Graph persistence schema, Postgres product inventory |
 | P4 | FastAPI / Python extract types |
