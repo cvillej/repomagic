@@ -54,3 +54,20 @@ def inventory_session(database_url: str) -> Generator[Session, None, None]:
         transaction.rollback()
         connection.close()
         engine.dispose()
+
+
+@pytest.fixture
+def provenance_session(database_url: str) -> Generator[Session, None, None]:
+    """Transactional provenance session — always rolls back (never mutates provenance DB)."""
+    engine = create_db_engine(database_url)
+    connection = engine.connect()
+    transaction = connection.begin()
+    session = sessionmaker(bind=connection, autoflush=False, autocommit=False)()
+    try:
+        yield session
+        session.flush()
+    finally:
+        session.close()
+        transaction.rollback()
+        connection.close()
+        engine.dispose()

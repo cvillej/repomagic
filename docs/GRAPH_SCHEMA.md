@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **Neo4j property-graph structure store** and **Postgres 3NF provenance schema** for H2 dual-store: persistent structural claims (callers/callees/paths) with confidence, linked to evidence records. Shaped in H2 scope 33; Neo4j writers, Postgres Alembic migration, SQLAlchemy models, and ingest persistence land in later build scopes.
+Define the **Neo4j property-graph structure store** and **Postgres 3NF provenance schema** for H2 dual-store: persistent structural claims (callers/callees/paths) with confidence, linked to evidence records. Shaped in H2 scope 33; Postgres Alembic migration and SQLAlchemy models landed in P5 scope 38; Neo4j writers and ingest persistence land in later build scopes.
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Graph store, D1/D2; [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) (Postgres facts); [STAGE_IR.md](./STAGE_IR.md) (`ResolvedEdge`, `EdgeEvidence`, `UnresolvedCall`); sibling H2 scopes: inventory MCP contract (scope 34), Zoekt MCP contract (scope 35).
 
@@ -357,7 +357,8 @@ Path query Entry→sink returns two hops; MCP enriches each hop from Postgres by
 |-------------|-------|
 | ~~H2 scope 34~~ | ~~Inventory MCP tool contract~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
 | ~~H2 scope 35~~ | ~~Zoekt MCP product surface~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
-| Later build | Alembic migration, SQLAlchemy models, Neo4j/Postgres writers |
+| ~~P5 scope 38~~ | ~~Alembic migration, SQLAlchemy models~~ → `alembic/versions/004_provenance_schema.py`, `src/repomagic/provenance/` |
+| Later build | Neo4j/Postgres writers |
 | Later build | Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) |
 | Later | `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` edges |
 | Later | Barium `payload` schema, GDS analytics |
@@ -371,7 +372,7 @@ Implementers of the graph + provenance stores can:
 
 1. Stand up Neo4j CE from [`docker/compose.yml`](../docker/compose.yml) using [`.env.example`](../.env.example) keys.
 2. Apply reference constraints/indexes from [`schema/graph/`](../schema/graph/) without inventing new node/rel kinds beyond this sketch.
-3. Create Alembic DDL for schema `provenance` from [`schema/provenance/reference.sql`](../schema/provenance/reference.sql).
+3. ~~Create Alembic DDL for schema `provenance` from [`schema/provenance/reference.sql`](../schema/provenance/reference.sql).~~ → P5 scope 38: `004_provenance_schema.py`, `src/repomagic/provenance/`
 4. Map every ARCHITECTURE § Graph store bullet (nodes, edges, confidence, method, provenance links) to Neo4j + `provenance` tables.
 5. Persist IR `ResolvedEdge`, `EdgeEvidence`, and `UnresolvedCall` without ad-hoc columns.
 6. Answer ARCHITECTURE graph agent questions (callers/callees/path with confidence) via Cypher filtered by `repo_id`, enriched from Postgres by `evidence_id`.

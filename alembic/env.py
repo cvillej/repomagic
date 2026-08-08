@@ -6,6 +6,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool, text
 
 import repomagic.inventory.models  # noqa: F401 — register inventory tables on Base.metadata
+import repomagic.provenance.models  # noqa: F401 — register provenance tables on Base.metadata
 import repomagic.shapeup.models  # noqa: F401 — register shapeup tables on Base.metadata
 from repomagic.config import get_settings
 from repomagic.db import Base
@@ -49,6 +50,7 @@ def run_migrations_online() -> None:
     with connectable.connect() as connection:
         connection.execute(text("CREATE SCHEMA IF NOT EXISTS shapeup"))
         connection.execute(text("CREATE SCHEMA IF NOT EXISTS inventory"))
+        connection.execute(text("CREATE SCHEMA IF NOT EXISTS provenance"))
         connection.commit()
 
         context.configure(
