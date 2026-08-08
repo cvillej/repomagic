@@ -16,7 +16,7 @@ from repomagic.shapeup.models import (
     Scope,
     ScopeStatus,
 )
-from repomagic.shapeup.service import ShapeUpService
+from repomagic.shapeup.service import ShapeUpService, parse_architecture_done_scope_ids
 
 
 def test_settings_load_from_env() -> None:
@@ -154,6 +154,27 @@ def test_doctor_detects_decision_without_done(shapeup_session) -> None:
 
     kinds = {finding.kind for finding in svc.doctor()}
     assert "decision_without_done" in kinds
+
+
+def test_parse_architecture_done_scope_ids() -> None:
+    text = """
+- ~~MCP path tool (P3 scope 21)~~ → query/
+- ~~Thin constructor wiring for interface fields (P3 scope 24)~~ → wiring.py
+- Hypothesis name_heuristic edges (P3 scope 25, deferred)
+"""
+    assert parse_architecture_done_scope_ids(text) == {21, 24}
+
+
+def test_doctor_detects_docs_done_status_unstarted(shapeup_session) -> None:
+    svc = ShapeUpService(shapeup_session)
+    scope = shapeup_session.get(Scope, 24)
+    if scope is None:
+        return
+    scope.status = ScopeStatus.UNSTARTED
+    shapeup_session.flush()
+
+    findings = [f for f in svc.doctor() if f.kind == "docs_done_status_unstarted"]
+    assert any(finding.message.startswith("Scope 24") for finding in findings)
 
 
 def test_close_scope(shapeup_session) -> None:

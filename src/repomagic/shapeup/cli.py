@@ -430,7 +430,7 @@ def apply_audit() -> None:
 
 @app.command("doctor")
 def doctor_cmd() -> None:
-    """Report Shape Up desyncs (decisions vs scope status, hill vs done, empty cycles)."""
+    """Report Shape Up desyncs (decisions, hill, empty cycles, ARCHITECTURE vs scope status)."""
     with session_scope() as session:
         svc = ShapeUpService(session)
         findings = svc.doctor()

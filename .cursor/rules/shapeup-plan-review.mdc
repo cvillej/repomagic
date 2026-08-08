@@ -40,8 +40,10 @@ Note **"no plan update"** in the scope closeout `--note` (or equivalent handoff)
 ## Endgame order
 
 ```text
-tests green → Shape Up plan review → user-approved plan edits (if any) → commit (when asked) → scope close → verify next
+tests green → Shape Up plan review → user-approved plan edits (if any) → scope close + verify next → commit (when asked)
 ```
+
+If the user explicitly asks to commit mid-flight, commit is allowed — but **must** run `scope close` and verify `next` before claiming the scope complete or ending the turn.
 
 ## Related
 

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -39,6 +41,18 @@ from repomagic.shapeup.queries import (
 class DoctorFinding:
     kind: str
     message: str
+
+
+_ARCHITECTURE_DONE_SCOPE_RE = re.compile(r"~~.*?\(P3 scope (\d+)\)~~")
+
+
+def parse_architecture_done_scope_ids(text: str) -> set[int]:
+    """Return scope ids marked done via strikethrough in ARCHITECTURE open-slices."""
+    return {int(scope_id) for scope_id in _ARCHITECTURE_DONE_SCOPE_RE.findall(text)}
+
+
+def default_architecture_path() -> Path:
+    return Path(__file__).resolve().parents[3] / "docs" / "ARCHITECTURE.md"
 
 
 @dataclass(frozen=True)
@@ -395,6 +409,25 @@ class ShapeUpService:
                         ),
                     )
                 )
+
+        architecture_path = default_architecture_path()
+        if architecture_path.is_file():
+            architecture_text = architecture_path.read_text(encoding="utf-8")
+            for scope_id in parse_architecture_done_scope_ids(architecture_text):
+                scope = self.session.get(Scope, scope_id)
+                if scope is None:
+                    continue
+                if scope.status != ScopeStatus.DONE:
+                    findings.append(
+                        DoctorFinding(
+                            kind="docs_done_status_unstarted",
+                            message=(
+                                f"Scope {scope.id} ({scope.name}) is marked done in "
+                                f"docs/ARCHITECTURE.md but status is {scope.status.value} "
+                                f"— run scope close {scope.id}"
+                            ),
+                        )
+                    )
 
         return findings
 
