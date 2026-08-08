@@ -1,0 +1,3 @@
+# repomagic
+
+Placeholder repository.
