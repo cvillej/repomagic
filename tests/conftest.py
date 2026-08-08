@@ -37,3 +37,20 @@ def shapeup_session(database_url: str) -> Generator[Session, None, None]:
         transaction.rollback()
         connection.close()
         engine.dispose()
+
+
+@pytest.fixture
+def inventory_session(database_url: str) -> Generator[Session, None, None]:
+    """Transactional inventory session — always rolls back (never mutates inventory DB)."""
+    engine = create_db_engine(database_url)
+    connection = engine.connect()
+    transaction = connection.begin()
+    session = sessionmaker(bind=connection, autoflush=False, autocommit=False)()
+    try:
+        yield session
+        session.flush()
+    finally:
+        session.close()
+        transaction.rollback()
+        connection.close()
+        engine.dispose()

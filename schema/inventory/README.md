@@ -3,9 +3,17 @@
 Postgres schema **`inventory`** holds product factual metadata for indexed source repos: repos, index runs, files, symbols, and import declarations.
 
 - Shaping doc: [`docs/INVENTORY_SCHEMA.md`](../../docs/INVENTORY_SCHEMA.md)
-- Reference DDL: [`reference.sql`](./reference.sql) (sketch only — **not migrated yet**)
+- Reference DDL: [`reference.sql`](./reference.sql) (sketch source for Alembic)
+- Application models: [`src/repomagic/inventory/models.py`](../../src/repomagic/inventory/models.py)
+- Alembic migration: [`alembic/versions/003_inventory_schema.py`](../../alembic/versions/003_inventory_schema.py)
 - Planning schema (separate): [`schema/shapeup/`](../shapeup/)
 
 All tables follow **3NF** unless explicitly approved otherwise (see [`docs/AGENT_NOTES.md`](../../docs/AGENT_NOTES.md)).
 
-Alembic migrations and application models land in a later H2 build scope — not scope 32.
+Apply migrations from repo root:
+
+```bash
+uv run alembic upgrade head
+```
+
+Ingest writers and MCP handlers land in later P5 build scopes.

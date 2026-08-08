@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **Postgres 3NF product inventory schema** for H2 dual-store: factual metadata about indexed repos, files, symbols, and imports. Inventory shaped in H2 scope 32; Alembic migration, SQLAlchemy models, and ingest writers land in later build scopes.
+Define the **Postgres 3NF product inventory schema** for H2 dual-store: factual metadata about indexed repos, files, symbols, and imports. Inventory shaped in H2 scope 32; Alembic migration and SQLAlchemy models landed in P5 scope 37; ingest writers land in later build scopes.
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D1/D6; [STAGE_IR.md](./STAGE_IR.md) (extract IR field shapes); sibling H2 scopes: graph store + provenance ([GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md), scope 33), inventory MCP contract ([INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), scope 34).
 
@@ -23,7 +23,8 @@ Inventory answers should be **reliable and boring**. Call sites, resolve edges, 
 ## Schema name and layout
 
 - Postgres schema: **`inventory`** (separate from planning schema `shapeup`).
-- Reference DDL: [`schema/inventory/reference.sql`](../schema/inventory/reference.sql) (sketch only; not migrated in this scope).
+- Reference DDL: [`schema/inventory/reference.sql`](../schema/inventory/reference.sql) (source sketch; migrated via Alembic revision `003`).
+- Application models: [`src/repomagic/inventory/models.py`](../src/repomagic/inventory/models.py).
 - Conventions: [AGENT_NOTES.md](./AGENT_NOTES.md) § Schema layout, 3NF default.
 
 ```mermaid
@@ -285,7 +286,8 @@ Control fixture [`eval/fixtures/same-file-chain/chain.go`](../eval/fixtures/same
 | ~~H2 scope 33~~ | ~~Graph nodes/edges, confidence, provenance records~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
 | ~~H2 scope 34~~ | ~~Inventory MCP tool contract (`repo_info`, `find_symbol`, etc.)~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
 | ~~H2 scope 35~~ | ~~Zoekt MCP product surface~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
-| Later build | Alembic migration, SQLAlchemy models, ingest writers |
+| ~~P5 scope 37~~ | ~~Alembic migration, SQLAlchemy models~~ → `alembic/versions/003_inventory_schema.py`, `src/repomagic/inventory/` |
+| Later build | Ingest writers |
 | Later | Eval suite metadata tables, barium enrichment |
 | Out of scope | Call sites, resolve edges, entry/sink candidates in Postgres |
 
@@ -304,6 +306,10 @@ Implementers of the inventory store can:
 ---
 
 ## Changelog
+
+### 0.2.0
+
+- P5 scope 37: Alembic migration `003` and SQLAlchemy models under `src/repomagic/inventory/`.
 
 ### 0.1.0
 
