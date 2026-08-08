@@ -40,6 +40,8 @@ When the user asks what work is next, project status, what to work on, or simila
 - Narrative Status blocks in markdown (e.g. `docs/README.md`)
 - DecisionLog archaeology or ad-hoc SQL — unless `next` is broken and the user asks to debug
 
+**Exception:** `uv run repomagic-shapeup doctor` is allowed when reconciling plan desync (scope done in repo but `next` repeats work).
+
 ## If the CLI fails
 
 Say that Postgres/migrations/config failed. Do **not** invent next work from conversation history.

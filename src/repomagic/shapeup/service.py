@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select
@@ -32,6 +33,19 @@ from repomagic.shapeup.queries import (
     list_cycles,
     list_pitches,
 )
+
+
+@dataclass(frozen=True)
+class DoctorFinding:
+    kind: str
+    message: str
+
+
+@dataclass(frozen=True)
+class ScopeCloseResult:
+    scope: Scope
+    decision_id: int | None
+    next_work: str
 
 
 class ShapeUpService:
@@ -235,10 +249,11 @@ class ShapeUpService:
         if scope is None:
             raise ValueError(f"Unknown scope: {scope_id}")
 
-        if phase == HillPhase.UPHILL:
-            scope.status = ScopeStatus.UPHILL
-        elif phase == HillPhase.DOWNHILL:
-            scope.status = ScopeStatus.DOWNHILL
+        if scope.status not in (ScopeStatus.DONE, ScopeStatus.CUT):
+            if phase == HillPhase.UPHILL:
+                scope.status = ScopeStatus.UPHILL
+            elif phase == HillPhase.DOWNHILL:
+                scope.status = ScopeStatus.DOWNHILL
 
         update = HillUpdate(
             scope_id=scope_id,
@@ -283,6 +298,105 @@ class ShapeUpService:
         self.session.add(entry)
         self.session.flush()
         return entry
+
+    def close_scope(
+        self,
+        scope_id: int,
+        *,
+        note: str | None = None,
+        decision_kind: str | None = None,
+        decision_body: str | None = None,
+    ) -> ScopeCloseResult:
+        """Mark a scope done and optionally record a decision in one step."""
+        scope = self.mark_scope_done(scope_id, note=note)
+        decision_id: int | None = None
+        if decision_kind is not None and decision_body is not None:
+            entry = self.record_decision(
+                subject_type="scope",
+                subject_id=scope_id,
+                kind=decision_kind,
+                body_md=decision_body,
+            )
+            decision_id = entry.id
+        next_work = self.whats_next(limit=1).work
+        return ScopeCloseResult(
+            scope=scope,
+            decision_id=decision_id,
+            next_work=next_work,
+        )
+
+    def doctor(self) -> list[DoctorFinding]:
+        """Report Shape Up desyncs between DB state and closeout evidence."""
+        findings: list[DoctorFinding] = []
+
+        shaped_or_built = self.session.scalars(
+            select(DecisionLog).where(
+                DecisionLog.subject_type == "scope",
+                DecisionLog.kind.in_(("shaped", "built")),
+            )
+        ).all()
+        for entry in shaped_or_built:
+            scope = self.session.get(Scope, entry.subject_id)
+            if scope is None:
+                continue
+            if scope.status == ScopeStatus.UNSTARTED:
+                findings.append(
+                    DoctorFinding(
+                        kind="decision_without_done",
+                        message=(
+                            f"Scope {scope.id} ({scope.name}) has decision "
+                            f"{entry.kind!r} but status is unstarted"
+                        ),
+                    )
+                )
+
+        scopes = self.session.scalars(select(Scope)).all()
+        for scope in scopes:
+            latest = self.session.scalar(
+                select(HillUpdate)
+                .where(HillUpdate.scope_id == scope.id)
+                .order_by(HillUpdate.recorded_at.desc(), HillUpdate.id.desc())
+                .limit(1)
+            )
+            if latest is None:
+                continue
+            if latest.position_pct == 100 and scope.status != ScopeStatus.DONE:
+                findings.append(
+                    DoctorFinding(
+                        kind="hill_done_status_mismatch",
+                        message=(
+                            f"Scope {scope.id} ({scope.name}) has hill at 100% "
+                            f"but status is {scope.status.value}"
+                        ),
+                    )
+                )
+
+        for cycle in self.session.scalars(
+            select(Cycle).where(Cycle.phase == CyclePhase.BUILDING)
+        ).all():
+            if cycle.name.startswith("cycle-test-"):
+                continue
+            in_progress = self.session.scalar(
+                select(Bet.id)
+                .where(
+                    Bet.cycle_id == cycle.id,
+                    Bet.decision == BetDecision.BET,
+                    Bet.circuit_breaker == CircuitBreaker.IN_PROGRESS,
+                )
+                .limit(1)
+            )
+            if in_progress is None:
+                findings.append(
+                    DoctorFinding(
+                        kind="empty_building_cycle",
+                        message=(
+                            f"Building cycle {cycle.name} has no in-progress bets "
+                            "— cooldown or activate work"
+                        ),
+                    )
+                )
+
+        return findings
 
     def status(self):
         return get_status_summary(self.session)

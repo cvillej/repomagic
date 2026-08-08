@@ -458,11 +458,18 @@ Scored agent runs ([EVALUATION_SUITE.md](./EVALUATION_SUITE.md)) use fixed promp
 2. Prefer high-confidence structural answers; label uncertainty as hypothesis.
 3. Record raw MCP JSON responses for scoring against `expected` and `must_not`.
 
-Implementers of scope 21 should treat this document as the schema source of truth until formal JSON Schema files are added.
+Implementers of scope 21 should treat this document and the Pydantic models in [`src/repomagic/mcp/contract.py`](../src/repomagic/mcp/contract.py) as the schema source of truth until formal JSON Schema files are added.
+
+MCP `unresolved.reason` is free-form diagnostic text (examples like `interface_call` and `interface_field_call` are illustrative, not a closed enum).
 
 ---
 
 ## Changelog
+
+### 0.1.1
+
+- Added typed Pydantic I/O models in `repomagic.mcp.contract` (`PathRequest`/`PathResult`, `CallersRequest`/`CalleesRequest`, `EdgesResult`, `SymbolRef`, `SinkLabel`, `UnresolvedItem`)
+- Clarified MCP `unresolved.reason` as free-form diagnostic text
 
 ### 0.1.0
 

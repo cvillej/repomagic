@@ -87,6 +87,9 @@ Pitch sequencing is stored in `shapeup.pitch_dependency` (seeded: P3 depends on 
 | `repomagic-shapeup bet place --pitch P3 --cycle cycle-2` | Place a bet |
 | `repomagic-shapeup bet ship --pitch P1` | Mark in-progress bet shipped |
 | `repomagic-shapeup scope add --pitch P0 --name "..."` | Add scope to active bet |
+| `repomagic-shapeup scope done --scope-id 1` | Mark scope complete |
+| `repomagic-shapeup scope close 1 --note "…"` | Mark done + optional decision + show next work |
+| `repomagic-shapeup doctor` | Report plan desyncs (non-zero exit if findings) |
 | `repomagic-shapeup hill update --scope-id 1 --phase uphill` | Record hill movement |
 | `repomagic-shapeup decision record ...` | Append decision log entry |
 | `repomagic-shapeup seed` | Load repomagic plan (P0–P4) + default deps |
@@ -120,8 +123,13 @@ Default: **6 weeks building + 2 weeks cool-down**. Adjust dates per row in `shap
 After `seed`, the DB contains:
 
 - **P0** — tracking substrate (shipped on `cycle-0-substrate`)
-- **P1, P2** — eval suite + MVP doc (bet on `cycle-1-eval-mvp`)
-- **P3, P4** — thin tracer + FastAPI pack (shaped pitches, not yet in active build cycle)
+- **P1, P2** — eval suite + MVP doc (shipped on `cycle-1-eval-mvp`)
+- **P3** — thin Go tracer (shaping + build scopes on `cycle-2-tracer-shaping`, bet active)
+- **P4** — FastAPI pack (shaped pitch; bet after P3 path fidelity)
 - **H2 / H3** — dual store and long-term vision pitches
 
 Source of truth is the database, not markdown roadmaps.
+
+## Testing vs planning database
+
+Shape Up integration tests use a **transactional rollback fixture** (`shapeup_session` in `tests/conftest.py`) so pytest never commits scope/bet mutations to the planning database. Do not point pytest at a Postgres instance you rely on for live `next` / closeout unless that isolation is in place.

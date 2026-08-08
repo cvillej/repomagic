@@ -335,6 +335,45 @@ def scope_done(scope_id: int, note: str | None = typer.Option(None)) -> None:
         console.print(f"Done scope {scope.id}: {scope.name}")
 
 
+@scope_app.command("close")
+def scope_close(
+    scope_id: int,
+    note: str | None = typer.Option(None, help="Closeout note stored on the hill chart."),
+    decision_kind: str | None = typer.Option(
+        None, help="Optional decision log kind (e.g. shaped, built)."
+    ),
+    decision_body: str | None = typer.Option(
+        None, help="Optional decision log body (required with --decision-kind)."
+    ),
+) -> None:
+    """Mark scope done, optionally record a decision, and show next work."""
+    if (decision_kind is None) != (decision_body is None):
+        raise typer.BadParameter(
+            "Provide both --decision-kind and --decision-body, or neither."
+        )
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        result = svc.close_scope(
+            scope_id,
+            note=note,
+            decision_kind=decision_kind,
+            decision_body=decision_body,
+        )
+        scope = result.scope
+        pitch = scope.bet.pitch
+        console.print(f"Done scope {scope.id}: {scope.name} (status={scope.status.value})")
+        if result.decision_id is not None:
+            console.print(f"Recorded decision {result.decision_id}")
+        if pitch.external_id:
+            for listed in svc.list_scopes_for_pitch(pitch.external_id):
+                if listed.id == scope.id:
+                    console.print(
+                        f"Verified: scope {listed.id} status={listed.status.value}"
+                    )
+                    break
+        console.print(f"[bold]Next:[/bold] {result.next_work}")
+
+
 @hill_app.command("update")
 def hill_update(
     scope_id: int,
@@ -387,6 +426,21 @@ def apply_audit() -> None:
         svc = ShapeUpService(session)
         svc.apply_plan_audit()
         console.print("Plan audit applied (skipped if already applied).")
+
+
+@app.command("doctor")
+def doctor_cmd() -> None:
+    """Report Shape Up desyncs (decisions vs scope status, hill vs done, empty cycles)."""
+    with session_scope() as session:
+        svc = ShapeUpService(session)
+        findings = svc.doctor()
+        if not findings:
+            console.print("[green]No Shape Up desyncs found.[/green]")
+            return
+        console.print("[yellow]Shape Up desyncs:[/yellow]")
+        for finding in findings:
+            console.print(f"  [{finding.kind}] {finding.message}")
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":

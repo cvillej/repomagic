@@ -1,0 +1,46 @@
+---
+description: After finishing a Shape Up scope, close it in Postgres and verify next moved on — decision log alone is not closeout.
+alwaysApply: true
+---
+
+# Shape Up scope closeout
+
+## When it applies
+
+After completing work for a scoped deliverable (shaping doc, code, docs alignment, etc.).
+
+## Required closeout
+
+1. Prefer atomic closeout:
+
+   ```bash
+   uv run repomagic-shapeup scope close <scope_id> --note "…" \
+     --decision-kind shaped --decision-body "…"
+   ```
+
+   (`--decision-*` optional; `scope done` + separate `decision record` is acceptable if both run.)
+
+2. **Verify before claiming complete:**
+   - `uv run repomagic-shapeup scope list --pitch …` shows the scope as **`done`**
+   - `uv run repomagic-shapeup next` **Answer** is no longer that scope
+
+3. If verification fails, **do not** tell the user the scope is complete.
+
+## Forbidden as closeout evidence
+
+- `decision record` alone (especially `--kind shaped`)
+- ARCHITECTURE strikethroughs or markdown “done” narrative
+- Prior chat summaries
+
+## When next repeats already-shipped work
+
+If `next` offers a scope whose artifact already exists in the repo:
+
+1. Run `uv run repomagic-shapeup doctor`
+2. Re-close affected scopes in Postgres (`scope close` / `scope done`)
+3. Do **not** re-shape or re-implement from scratch without user confirmation
+
+## Related
+
+- What's next: [`.cursor/rules/shapeup-whats-next.mdc`](./shapeup-whats-next.mdc)
+- Docs: [docs/SHAPEUP.md](../docs/SHAPEUP.md), [docs/AGENT_NOTES.md](../docs/AGENT_NOTES.md)
