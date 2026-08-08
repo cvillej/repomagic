@@ -42,5 +42,6 @@ If `next` offers a scope whose artifact already exists in the repo:
 
 ## Related
 
-- What's next: [`.cursor/rules/shapeup-whats-next.mdc`](./shapeup-whats-next.mdc)
+- Scope closeout: [shapeup-scope-closeout.mdc](./shapeup-scope-closeout.mdc)
+- Plan review (pre-commit): [shapeup-plan-review.mdc](./shapeup-plan-review.mdc)
 - Docs: [docs/SHAPEUP.md](../docs/SHAPEUP.md), [docs/AGENT_NOTES.md](../docs/AGENT_NOTES.md)

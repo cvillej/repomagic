@@ -470,7 +470,16 @@ class ShapeUpService:
                     "unresolved (framework_opaque). No unique-implementor or DI wiring."
                 ),
             ),
-            ("Entry + DB sink labels", 7, None),
+            (
+                "Entry + DB sink labels",
+                7,
+                (
+                    "Wire Go Extract heuristics for entry + DB sink candidates on R2 "
+                    "(openapi_server_interface, generated_query_func) and Chi/sqlx mini "
+                    "fixture (chi_route_method, sql_exec_method). Config sinks cut. "
+                    "Proof: tests/test_r2_entry_sink_labels.py, test_chi_sqlx_labels.py."
+                ),
+            ),
             ("MCP path tool with confident vs hypothesis", 8, None),
             (
                 "Thin constructor wiring for interface fields",

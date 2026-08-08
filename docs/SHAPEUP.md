@@ -133,3 +133,12 @@ Source of truth is the database, not markdown roadmaps.
 ## Testing vs planning database
 
 Shape Up integration tests use a **transactional rollback fixture** (`shapeup_session` in `tests/conftest.py`) so pytest never commits scope/bet mutations to the planning database. Do not point pytest at a Postgres instance you rely on for live `next` / closeout unless that isolation is in place.
+
+## Agent conventions
+
+| Step | Rule / doc |
+|------|------------|
+| What's next | [`.cursor/rules/shapeup-whats-next.mdc`](../.cursor/rules/shapeup-whats-next.mdc) |
+| Plan review before commit/closeout | [`.cursor/rules/shapeup-plan-review.mdc`](../.cursor/rules/shapeup-plan-review.mdc) |
+| Scope closeout + verify `next` | [`.cursor/rules/shapeup-scope-closeout.mdc`](../.cursor/rules/shapeup-scope-closeout.mdc) |
+| Agent notes | [AGENT_NOTES.md](./AGENT_NOTES.md) |

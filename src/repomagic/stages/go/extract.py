@@ -5,19 +5,15 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from repomagic.stages.go.ast_store import DEFAULT_AST_STORE, AstStore
+from repomagic.stages.go.labels import FileExtractContext, apply_entry_sink_labels
 from repomagic.stages.go.packages import file_import_path, read_module_path, repo_root_from_key
 from repomagic.stages.ir import (
     CallSite,
-    Confidence,
-    EntryCandidate,
-    EntryKind,
     ExtractBundle,
     Import,
     Location,
     PackageRef,
     ParseUnit,
-    SinkCandidate,
-    SinkKind,
     Symbol,
     SymbolKind,
 )
@@ -271,8 +267,7 @@ class GoExtractor:
         symbols: list[Symbol] = []
         imports: list[Import] = []
         call_sites: list[CallSite] = []
-        entry_candidates: list[EntryCandidate] = []
-        sink_candidates: list[SinkCandidate] = []
+        file_contexts: list[FileExtractContext] = []
 
         for parse_unit in parse_units:
             stored = self._ast_store.get(parse_unit.parse_unit_id)
@@ -305,6 +300,8 @@ class GoExtractor:
 
             interface_types: set[str] = set()
             symbol_by_name: dict[str, Symbol] = {}
+            method_nodes: dict[str, Node] = {}
+            file_symbols: list[Symbol] = []
 
             for child in root.named_children:
                 if child.type == "type_declaration":
@@ -367,7 +364,9 @@ class GoExtractor:
                     receiver=receiver_name,
                 )
                 symbols.append(symbol)
+                file_symbols.append(symbol)
                 symbol_by_name[func_name] = symbol
+                method_nodes[symbol_id] = child
 
                 body = _child_by_field(child, "body")
                 if body is None:
@@ -398,27 +397,22 @@ class GoExtractor:
                         )
                     )
 
-            for name, symbol in symbol_by_name.items():
-                if name == "Entry":
-                    entry_candidates.append(
-                        EntryCandidate(
-                            symbol_id=symbol.id,
-                            kind=EntryKind.FUNCTION,
-                            location=symbol.location,
-                            heuristic="function_entry_by_name",
-                            discovery_confidence=Confidence.HYPOTHESIS,
-                        )
-                    )
-                if name == "SinkDB":
-                    sink_candidates.append(
-                        SinkCandidate(
-                            symbol_id=symbol.id,
-                            kind=SinkKind.DB,
-                            location=symbol.location,
-                            heuristic="db_sink_by_name",
-                            discovery_confidence=Confidence.HYPOTHESIS,
-                        )
-                    )
+            file_call_sites = [cs for cs in call_sites if cs.file == file_path]
+            file_contexts.append(
+                FileExtractContext(
+                    file_path=file_path,
+                    package_name=package_name,
+                    root=root,
+                    imports=file_imports,
+                    symbols=file_symbols,
+                    call_sites=file_call_sites,
+                    symbol_by_name=symbol_by_name,
+                    method_nodes=method_nodes,
+                    file_text=stored.source.decode(),
+                )
+            )
+
+        entry_candidates, sink_candidates = apply_entry_sink_labels(file_contexts, symbols)
 
         return ExtractBundle(
             repo_key=self._repo_key,

@@ -201,7 +201,8 @@ Shaped during **cycle-2-tracer-shaping** (P3 scopes) before build:
 - ~~Parse/Extract/Resolve stub interfaces (P3 scope 23)~~ → [`src/repomagic/stages/`](../src/repomagic/stages/) (Python protocols + stubs)  
 - ~~Same-file parse/extract/resolve (P3 scope 18)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (tree-sitter Go; control fixture green in tests)  
 - ~~Import-aware cross-package resolve (P3 scope 19)~~ → [`src/repomagic/stages/go/`](../src/repomagic/stages/go/) (strict import-aware; interface hops honest unresolved; tests in [`tests/test_cross_package_edges.py`](../tests/test_cross_package_edges.py), [`tests/test_r2_import_edges.py`](../tests/test_r2_import_edges.py))  
-- Entry/sink labeling on real repos, MCP path tool (P3 scopes 20–21)  
+- ~~Entry/sink labeling on real repos (P3 scope 20)~~ → [`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py) (OpenAPI/Chi entry + sqlc/sql_exec DB sinks; fixtures [`eval/fixtures/r2-slice/`](../eval/fixtures/r2-slice/), [`eval/fixtures/chi-sqlx-slice/`](../eval/fixtures/chi-sqlx-slice/); tests [`tests/test_r2_entry_sink_labels.py`](../tests/test_r2_entry_sink_labels.py), [`tests/test_chi_sqlx_labels.py`](../tests/test_chi_sqlx_labels.py))  
+- MCP path tool (P3 scope 21)  
 - Thin constructor wiring + hypothesis edges (P3 scopes 24–25, deferred after MCP path)  
 - Evidence/provenance fields on graph claims (v0 edge provenance stub lives in [STAGE_IR.md](./STAGE_IR.md); full graph-store schema deferred to H2)  
 
@@ -217,6 +218,10 @@ Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge con
 ---
 
 ## Changelog
+
+### 0.1.7
+
+- P3 scope 20: Go Extract entry/DB sink labels in [`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py) (`openapi_server_interface`, `chi_route_method`, `generated_query_func`, `sql_exec_method`); R2 + Chi mini fixtures; config sinks cut for this scope.
 
 ### 0.1.6
 
