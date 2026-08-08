@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **Postgres 3NF product inventory schema** for H2 dual-store: factual metadata about indexed repos, files, symbols, and imports. Inventory shaped in H2 scope 32; Alembic migration and SQLAlchemy models landed in P5 scope 37; ingest writers land in later build scopes.
+Define the **Postgres 3NF product inventory schema** for H2 dual-store: factual metadata about indexed repos, files, symbols, and imports. Inventory shaped in H2 scope 32; Alembic migration and SQLAlchemy models landed in P5 scope 37; ingest writers landed in P5 scope 40 (`src/repomagic/inventory/writers.py`).
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Postgres (3NF) — facts and inventory, D1/D6; [STAGE_IR.md](./STAGE_IR.md) (extract IR field shapes); sibling H2 scopes: graph store + provenance ([GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md), scope 33), inventory MCP contract ([INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), scope 34).
 
@@ -287,7 +287,7 @@ Control fixture [`eval/fixtures/same-file-chain/chain.go`](../eval/fixtures/same
 | ~~H2 scope 34~~ | ~~Inventory MCP tool contract (`repo_info`, `find_symbol`, etc.)~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
 | ~~H2 scope 35~~ | ~~Zoekt MCP product surface~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 | ~~P5 scope 37~~ | ~~Alembic migration, SQLAlchemy models~~ → `alembic/versions/003_inventory_schema.py`, `src/repomagic/inventory/` |
-| Later build | Ingest writers |
+| ~~P5 scope 40~~ | ~~Ingest writers~~ → `src/repomagic/inventory/writers.py` |
 | Later | Eval suite metadata tables, barium enrichment |
 | Out of scope | Call sites, resolve edges, entry/sink candidates in Postgres |
 
@@ -306,6 +306,10 @@ Implementers of the inventory store can:
 ---
 
 ## Changelog
+
+### 0.3.0
+
+- P5 scope 40: Inventory ingest writers under `src/repomagic/inventory/writers.py` (populate timing: ingest, extract, run complete).
 
 ### 0.2.0
 

@@ -5,6 +5,7 @@ Postgres schema **`inventory`** holds product factual metadata for indexed sourc
 - Shaping doc: [`docs/INVENTORY_SCHEMA.md`](../../docs/INVENTORY_SCHEMA.md)
 - Reference DDL: [`reference.sql`](./reference.sql) (sketch source for Alembic)
 - Application models: [`src/repomagic/inventory/models.py`](../../src/repomagic/inventory/models.py)
+- Ingest writers: [`src/repomagic/inventory/writers.py`](../../src/repomagic/inventory/writers.py)
 - Alembic migration: [`alembic/versions/003_inventory_schema.py`](../../alembic/versions/003_inventory_schema.py)
 - Planning schema (separate): [`schema/shapeup/`](../shapeup/)
 
@@ -16,4 +17,4 @@ Apply migrations from repo root:
 uv run alembic upgrade head
 ```
 
-Ingest writers and MCP handlers land in later P5 build scopes.
+Ingest writers landed in P5 scope 40; MCP handlers land in later P5 build scopes.
