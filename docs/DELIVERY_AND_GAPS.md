@@ -12,7 +12,7 @@ Multi-language product complete on the H1 conveyor:
 4. ~~**P16** — incremental Zoekt indexing~~ **Shipped**
 5. ~~**P17** — cross-repo Zoekt search~~ **Shipped** ([P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md); commit-aware cut → **P20** H2)
 
-Then **`next` → idle** (H1 conveyor complete). **P20** commit-aware Zoekt **shipped** — [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md). H3-vision remains strategic north star (not on conveyor).
+**P20** commit-aware Zoekt **shipped** — [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md). Post-P20 conveyor **P21→P22→P23** is seeded on `cycle-9-post-p20-backlog`. H3-vision remains strategic north star (not on conveyor).
 
 ## Language matrix
 
@@ -43,7 +43,13 @@ Then **`next` → idle** (H1 conveyor complete). **P20** commit-aware Zoekt **sh
 
 ## H1 conveyor (remaining)
 
-**Idle** — conveyor **P14 → P18 → P19 → P16 → P17 → P20** complete.
+Post-P20 track on `cycle-9-post-p20-backlog`:
+
+1. **P21** — Neo4j `:IMPORTS` graph edges — [P21_GRAPH_IMPORTS.md](./P21_GRAPH_IMPORTS.md)
+2. **P22** — dev harness Labeler fleet — [P22_LABELER_FLEET.md](./P22_LABELER_FLEET.md)
+3. **P23** — NestJS RealWorld language pack (R7)
+
+Conveyor **P14 → P18 → P19 → P16 → P17 → P20** is complete.
 
 ## Killed / out of plan
 
@@ -54,9 +60,8 @@ Then **`next` → idle** (H1 conveyor complete). **P20** commit-aware Zoekt **sh
 ## Intentionally unpitched (post-H1)
 
 - H3-vision (“trusted senior-engineer path tracer”) — quality bar, not a scoped build
-- Specialist Labeler fleet / automated Labeler at scale
-- Graph edge types cut from P13 (`:IMPORTS`, GDS, numeric confidence)
-- NestJS or additional RealWorld variants beyond locked R4–R6
+- Neo4j GDS analytics; numeric confidence; `:CONTAINS` / `:ENTRY_REACHES` beyond P21 appetite
+- NestJS or additional RealWorld variants beyond P23 (R7)
 
 ## Suite instrument
 

@@ -48,6 +48,7 @@ from repomagic.shapeup.queries import (
 
 CYCLE7_NAME = "cycle-7-post-p7-backlog"
 CYCLE8_NAME = "cycle-8-p20-commit-aware"
+CYCLE9_NAME = "cycle-9-post-p20-backlog"
 
 
 @dataclass(frozen=True)
@@ -501,6 +502,7 @@ class ShapeUpService:
         self.ensure_p3_tracer_scopes()
         self.ensure_p4_fastapi_scopes()
         self.ensure_post_p7_backlog_plan()
+        self.ensure_post_p20_backlog_plan()
 
     def ensure_p4_fastapi_scopes(self) -> None:
         """Idempotent P4 scope list for cycle-2-tracer-shaping."""
@@ -1450,6 +1452,259 @@ class ShapeUpService:
                 scope.description = description
             if scope.sort_order != order:
                 scope.sort_order = order
+        self.session.flush()
+
+    def ensure_cycle9_post_p20(self) -> Cycle:
+        """Idempotent cycle-9 for post-P20 backlog bets."""
+        cycle = self.session.scalar(select(Cycle).where(Cycle.name == CYCLE9_NAME))
+        if cycle is not None:
+            return cycle
+        today = datetime.now(tz=UTC).date()
+        return self.create_cycle(
+            name=CYCLE9_NAME,
+            starts_on=today,
+            ends_on=today + timedelta(days=42),
+            phase=CyclePhase.SHAPING,
+            notes=(
+                "Shape post-P20 backlog from DELIVERY_AND_GAPS (P21–P23); "
+                "bet pitches in dependency order."
+            ),
+        )
+
+    def _close_p20_cycle_if_shipped(self) -> None:
+        """Close cycle-8 when P20 is done (cool-down hygiene)."""
+        p20 = get_pitch_by_external_id(self.session, "P20")
+        if p20 is None or p20.status != PitchStatus.DONE:
+            return
+        cycle8 = self.session.scalar(select(Cycle).where(Cycle.name == CYCLE8_NAME))
+        if cycle8 is not None and cycle8.phase != CyclePhase.CLOSED:
+            self.set_cycle_phase(CYCLE8_NAME, CyclePhase.CLOSED)
+
+    def ensure_post_p20_backlog_plan(self) -> None:
+        """Idempotent P21–P23 post-P20 track: pitches, deps, seeded scopes."""
+        if get_pitch_by_external_id(self.session, "P0") is None:
+            return
+        p20 = get_pitch_by_external_id(self.session, "P20")
+        if p20 is None or p20.status != PitchStatus.DONE:
+            return
+
+        self._close_p20_cycle_if_shipped()
+        self.ensure_cycle9_post_p20()
+
+        self._ensure_pitch_spec(
+            external_id="P21",
+            title="Neo4j :IMPORTS graph edges",
+            problem=(
+                "P13 shipped inventory import facts but cut Neo4j :IMPORTS / "
+                ":CONTAINS / :ENTRY_REACHES; structure queries cannot traverse "
+                "import relationships in the graph store."
+            ),
+            appetite=Appetite.SMALL_BATCH,
+            solution_md=(
+                "Ship Neo4j :IMPORTS from existing extract/inventory facts; "
+                "writers + query/MCP surface as needed. "
+                ":CONTAINS / :ENTRY_REACHES and numeric confidence → cut or defer."
+            ),
+            done_when_md=(
+                ":IMPORTS edges written on ingest with tests; graph/query proof; "
+                "GRAPH_SCHEMA and contract docs updated; cuts recorded."
+            ),
+            rabbit_holes_md=(
+                "Neo4j GDS analytics; full :CONTAINS / :ENTRY_REACHES sprawl; "
+                "numeric confidence without suite consumers."
+            ),
+            no_gos_md=(
+                "GDS; numeric confidence; Labeler fleet (P22); NestJS pack (P23); "
+                "barium (killed)."
+            ),
+        )
+        self._ensure_pitch_spec(
+            external_id="P22",
+            title="Dev harness Labeler fleet",
+            problem=(
+                "P15 cut automated Labeler at scale; suite labels stay human/HITL "
+                "only with no Cursor specialist role or typed artifacts for "
+                "labeling workflow."
+            ),
+            appetite=Appetite.SMALL_BATCH,
+            solution_md=(
+                "Add automated Labeler role to dev harness: Cursor rule, typed "
+                "artifacts, suite-label workflow, dry-run proof via "
+                "repomagic-harness validate."
+            ),
+            done_when_md=(
+                "Labeler harness role + artifacts shipped; validate passes on "
+                "example; DEV_HARNESS_LOOP and AGENT_NOTES updated."
+            ),
+            rabbit_holes_md=(
+                "LLM auto-patch of Extract/Resolve; product multi-agent answers; "
+                "Labeler fleet at enterprise scale."
+            ),
+            no_gos_md=(
+                "LLM auto-patch of Extract/Resolve; product multi-agent answers; "
+                "NestJS pack (P23); barium (killed)."
+            ),
+        )
+        self._ensure_pitch_spec(
+            external_id="P23",
+            title="NestJS RealWorld language pack (R7)",
+            problem=(
+                "H1 conveyor covers Go/Python/Java/TS/JS but not NestJS; "
+                "no R7 suite slot or path-fidelity proof for NestJS RealWorld."
+            ),
+            appetite=Appetite.BIG_BATCH,
+            solution_md=(
+                "Pin NestJS RealWorld repo+SHA (R7); NestJS parse/extract/resolve "
+                "+ entry/sink heuristics; fixture slice; suite wiring; "
+                "in-memory + Neo4j path proof."
+            ),
+            done_when_md=(
+                "R7 cases ready-for-scoring with fixtures and honest product proof "
+                "path, or explicit cut with decision."
+            ),
+            rabbit_holes_md=(
+                "Extra frameworks beyond NestJS; equal depth on all languages day one; "
+                "full monorepo build dependency."
+            ),
+            no_gos_md=(
+                "Barium; extra RealWorld variants; Zoekt scale; "
+                "changing core path-tracer heuristics for other langs."
+            ),
+        )
+
+        desired_edges = (
+            ("P21", "P20"),
+            ("P22", "P21"),
+            ("P23", "P22"),
+        )
+        for pitch_id, depends_on in desired_edges:
+            self.add_pitch_dependency(pitch_id, depends_on)
+
+        self._ensure_post_p20_scopes()
+        for pitch_id in ("P21", "P22", "P23"):
+            pitch = get_pitch_by_external_id(self.session, pitch_id)
+            if pitch is None or pitch.status == PitchStatus.DONE:
+                continue
+            self.ensure_bet_on_cycle(
+                pitch_external_id=pitch_id,
+                cycle_name=CYCLE9_NAME,
+                circuit_breaker=CircuitBreaker.STOPPED,
+                notes=f"Post-P20 conveyor; scoped on {CYCLE9_NAME}",
+            )
+
+    def _ensure_post_p20_scopes(self) -> None:
+        """Seed STOPPED scopes for P21–P23 on cycle-9."""
+        cycle_name = CYCLE9_NAME
+        if self.session.scalar(select(Cycle).where(Cycle.name == cycle_name)) is None:
+            return
+
+        scope_sets: dict[str, list[tuple[str, int, str]]] = {
+            "P21": [
+                (
+                    "P21 design note + GRAPH_SCHEMA delta",
+                    1,
+                    "docs/P21_GRAPH_IMPORTS.md + GRAPH_SCHEMA/contract delta; "
+                    "appetite cuts for :CONTAINS/:ENTRY_REACHES/GDS.",
+                ),
+                (
+                    "Neo4j :IMPORTS writers from ingest facts",
+                    2,
+                    "Write :IMPORTS edges from existing extract/inventory facts "
+                    "during ingest; structure writer tests.",
+                ),
+                (
+                    "Graph query + MCP proof",
+                    3,
+                    "Query layer or MCP surface proving :IMPORTS traversal; "
+                    "integration tests.",
+                ),
+                (
+                    "Docs closeout P21",
+                    4,
+                    "DELIVERY_AND_GAPS, ARCHITECTURE, CHARTER, GRAPH_SCHEMA "
+                    "pointers; bet shipped.",
+                ),
+            ],
+            "P22": [
+                (
+                    "Labeler harness design note",
+                    1,
+                    "DEV_HARNESS_LOOP.md delta: Labeler role, artifacts, "
+                    "suite-label workflow, cuts from P15.",
+                ),
+                (
+                    "Cursor Labeler rule + artifact schema",
+                    2,
+                    "harness-labeler.mdc + label.json schema; align with "
+                    "repomagic-harness validate.",
+                ),
+                (
+                    "Dry-run validate path",
+                    3,
+                    "Example harness run demonstrating Labeler stop; "
+                    "validate passes.",
+                ),
+                (
+                    "Docs closeout P22",
+                    4,
+                    "AGENT_NOTES, DEV_HARNESS_LOOP, ARCHITECTURE pointers; "
+                    "bet shipped.",
+                ),
+            ],
+            "P23": [
+                (
+                    "Pin R7 NestJS repo + design note",
+                    1,
+                    "EVALUATION_CASES R7 slot + docs/P23_NESTJS_PATH_FIDELITY.md; "
+                    "repo SHA lock.",
+                ),
+                (
+                    "NestJS parse/extract/resolve + heuristics",
+                    2,
+                    "NestJS stages: parse/extract/resolve; entry/sink heuristics "
+                    "for NestJS RealWorld patterns.",
+                ),
+                (
+                    "Fixture slice + suite wiring",
+                    3,
+                    "r7-nestjs-slice fixture; suite.yaml cases; "
+                    "repomagic-eval hooks.",
+                ),
+                (
+                    "In-memory + Neo4j path proof",
+                    4,
+                    "MCP path hit+clean in-memory and via Neo4j after ingest "
+                    "on r7-nestjs-slice.",
+                ),
+                (
+                    "Docs closeout P23",
+                    5,
+                    "DELIVERY_AND_GAPS, MVP, CHARTER, language matrix; "
+                    "bet shipped.",
+                ),
+            ],
+        }
+
+        for pitch_id, scopes in scope_sets.items():
+            if get_pitch_by_external_id(self.session, pitch_id) is None:
+                continue
+            pitch = get_pitch_by_external_id(self.session, pitch_id)
+            assert pitch is not None
+            if pitch.status == PitchStatus.DONE:
+                continue
+            for name, order, description in scopes:
+                scope = self.add_scope_on_cycle(
+                    pitch_external_id=pitch_id,
+                    cycle_name=cycle_name,
+                    name=name,
+                    description=description,
+                    sort_order=order,
+                    circuit_breaker=CircuitBreaker.STOPPED,
+                )
+                if scope.description != description:
+                    scope.description = description
+                if scope.sort_order != order:
+                    scope.sort_order = order
         self.session.flush()
 
     def apply_plan_audit(self) -> None:

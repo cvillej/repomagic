@@ -2,7 +2,7 @@
 
 **P17 cross-repo Zoekt search is shipped** (cycle `cycle-7-post-p7-backlog`, scopes 849, 967–969). Living project plan: `uv run repomagic-shapeup next`.
 
-Post-P7 backlog is in Shape Up as **P8–P19** on `cycle-7-post-p7-backlog` (conveyor **P14→P18→P19→P16→P17** — complete). Do not order deferred work from this table—use `next`. Evidence map: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
+**P20 commit-aware Zoekt is shipped** (cycle `cycle-8-p20-commit-aware`). Post-P20 backlog is in Shape Up as **P21–P23** on `cycle-9-post-p20-backlog` (conveyor **P21→P22→P23**). Prior conveyor **P14→P18→P19→P16→P17→P20** is complete. Do not order deferred work from this table—use `next`. Evidence map: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
 
 ## Wedge summary
 
