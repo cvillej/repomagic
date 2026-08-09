@@ -25,6 +25,14 @@ from repomagic.shapeup.audit import (
 from repomagic.shapeup.service import ShapeUpService, parse_architecture_done_scope_ids
 
 
+def _has_open_real_cycle(session) -> bool:
+    cycles = list(session.scalars(select(Cycle)).all())
+    return any(
+        c.phase != CyclePhase.CLOSED and not c.name.startswith("cycle-test-")
+        for c in cycles
+    )
+
+
 def test_settings_load_from_env() -> None:
     settings = get_settings()
     assert settings.postgres_user
@@ -44,7 +52,26 @@ def test_seed_and_status(shapeup_session) -> None:
     svc.seed_repomagic_plan()
 
     summary = svc.status()
-    assert summary.current_cycle is not None
+    if _has_open_real_cycle(shapeup_session):
+        assert summary.current_cycle is not None
+    else:
+        assert summary.current_cycle is None
+
+    p0 = svc.get_pitch("P0")
+    assert p0 is not None
+    pitches = shapeup_session.scalars(select(Pitch).where(Pitch.external_id == "P0")).all()
+    assert len(pitches) == 1
+
+    # Regression: seed + status must not require a focus cycle when all real cycles are closed.
+    for cycle in shapeup_session.scalars(select(Cycle)).all():
+        if cycle.name.startswith("cycle-test-"):
+            continue
+        cycle.phase = CyclePhase.CLOSED
+    shapeup_session.flush()
+
+    svc.seed_repomagic_plan()
+    summary = svc.status()
+    assert summary.current_cycle is None
 
     p0 = svc.get_pitch("P0")
     assert p0 is not None
