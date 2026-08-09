@@ -241,8 +241,9 @@ def _run_zoekt_query(handler, request, *, zoekt_client: ZoektClient | None = Non
 
 
 def handle_search(
-    repo: str,
     query: str,
+    repo: str | None = None,
+    repos: list[str] | None = None,
     limit: int = 50,
     case_sensitive: bool = False,
     *,
@@ -251,6 +252,7 @@ def handle_search(
     """Run the search Zoekt handler."""
     request = SearchRequest(
         repo=repo,
+        repos=repos,
         query=query,
         limit=limit,
         case_sensitive=case_sensitive,
@@ -411,15 +413,17 @@ def list_index_runs(
 
 @mcp.tool()
 def search(
-    repo: str,
     query: str,
+    repo: str | None = None,
+    repos: list[str] | None = None,
     limit: int = 50,
     case_sensitive: bool = False,
 ) -> dict[str, Any]:
-    """Lexical search over an indexed repo via a Zoekt-style query string."""
+    """Lexical search over one or more indexed repos via a Zoekt-style query string."""
     return handle_search(
-        repo=repo,
         query=query,
+        repo=repo,
+        repos=repos,
         limit=limit,
         case_sensitive=case_sensitive,
     )

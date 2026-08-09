@@ -22,7 +22,46 @@ from repomagic.zoekt.queries import (
 )
 
 CONTROL_REPO = "eval/fixtures/same-file-chain"
+SECOND_REPO = "eval/fixtures/cross-package-chain"
 UNKNOWN_REPO = "eval/fixtures/does-not-exist"
+
+
+class _MockZoektClient:
+    """Minimal Zoekt client stub for multi-repo unit tests."""
+
+    def __init__(
+        self,
+        *,
+        indexed: set[str],
+        search_response: dict[str, object] | None = None,
+        available: bool = True,
+    ) -> None:
+        self._indexed = indexed
+        self._search_response = search_response or {"Result": {"Files": []}}
+        self._available = available
+        self.last_search_query: str | None = None
+
+    def is_available(self) -> bool:
+        return self._available
+
+    def list_repos(self, query: str) -> dict[str, object]:
+        prefix = "repo:"
+        suffix = "$"
+        if not (query.startswith(prefix) and query.endswith(suffix)):
+            return {"List": {"Repos": []}}
+        repo_name = query[len(prefix) : -len(suffix)]
+        if repo_name not in self._indexed:
+            return {"List": {"Repos": []}}
+        return {
+            "List": {
+                "Repos": [{"Repository": {"Name": repo_name}}],
+            },
+        }
+
+    def search(self, query: str, opts: dict[str, object] | None = None) -> dict[str, object]:
+        _ = opts
+        self.last_search_query = query
+        return self._search_response
 
 
 @pytest.fixture(scope="session")
@@ -49,9 +88,99 @@ def test_build_zoekt_query_includes_repo_filter() -> None:
     from repomagic.zoekt.queries import build_zoekt_query
 
     request = SearchRequest(repo=CONTROL_REPO, query="func Entry", limit=10)
-    zoekt_query = build_zoekt_query(request, zoekt_repo_name(CONTROL_REPO))
+    zoekt_query = build_zoekt_query(request, [zoekt_repo_name(CONTROL_REPO)])
     assert "repo:eval/fixtures/same-file-chain$" in zoekt_query
     assert 'content:"func Entry"' in zoekt_query
+
+
+def test_build_zoekt_query_multi_repo_or_filter() -> None:
+    from repomagic.zoekt.queries import build_zoekt_query
+
+    request = SearchRequest(
+        repos=[CONTROL_REPO, SECOND_REPO],
+        query="func Entry",
+        limit=10,
+    )
+    zoekt_query = build_zoekt_query(
+        request,
+        [
+            zoekt_repo_name(CONTROL_REPO),
+            zoekt_repo_name(SECOND_REPO),
+        ],
+    )
+    assert (
+        "(repo:eval/fixtures/same-file-chain$ or repo:eval/fixtures/cross-package-chain$)"
+        in zoekt_query
+    )
+
+
+def test_search_multi_repo_maps_repository_to_hit_repo() -> None:
+    repo_a = zoekt_repo_name(CONTROL_REPO)
+    repo_b = zoekt_repo_name(SECOND_REPO)
+    client = _MockZoektClient(
+        indexed={repo_a, repo_b},
+        search_response={
+            "Result": {
+                "Files": [
+                    {
+                        "Repository": {"Name": repo_a},
+                        "FileName": "chain.go",
+                        "LineMatches": [{"LineNumber": 6, "Line": "func Entry()"}],
+                    },
+                    {
+                        "Repository": repo_b,
+                        "FileName": "chain.go",
+                        "LineMatches": [{"LineNumber": 3, "Line": "package chain"}],
+                    },
+                ],
+            },
+        },
+    )
+    result = query_search(
+        client,
+        SearchRequest(repos=[CONTROL_REPO, SECOND_REPO], query="chain", limit=10),
+    )
+    assert result.found is True
+    assert {hit.repo for hit in result.hits} == {CONTROL_REPO, SECOND_REPO}
+    assert client.last_search_query is not None
+    assert "(repo:" in client.last_search_query
+
+
+def test_search_multi_repo_unknown_member() -> None:
+    client = _MockZoektClient(indexed=set())
+    result = query_search(
+        client,
+        SearchRequest(repos=[CONTROL_REPO, UNKNOWN_REPO], query="func Entry"),
+    )
+    assert result.found is False
+    assert result.error == ERROR_REPO_NOT_FOUND
+
+
+def test_search_multi_repo_not_indexed_member() -> None:
+    repo_a = zoekt_repo_name(CONTROL_REPO)
+    client = _MockZoektClient(indexed={repo_a})
+    result = query_search(
+        client,
+        SearchRequest(repos=[CONTROL_REPO, SECOND_REPO], query="func Entry"),
+    )
+    assert result.found is False
+    assert result.error == ERROR_NOT_INDEXED
+
+
+def test_handle_search_accepts_repos_without_live_index() -> None:
+    repo_a = zoekt_repo_name(CONTROL_REPO)
+    client = _MockZoektClient(
+        indexed={repo_a},
+        search_response={"Result": {"Files": []}},
+    )
+    payload = handle_search(
+        repos=[CONTROL_REPO],
+        query="func Entry",
+        limit=10,
+        _zoekt_client=client,
+    )
+    assert payload["found"] is True
+    assert payload["hits"] == []
 
 
 def test_search_unknown_repo(

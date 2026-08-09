@@ -51,8 +51,12 @@ def _extract_symbol(snippet: str) -> str | None:
     return match.group(1) or match.group(2)
 
 
-def build_zoekt_query(request: SearchRequest, repo_name: str) -> str:
+def build_zoekt_query(request: SearchRequest, repo_names: list[str]) -> str:
     """Translate an MCP search request into a Zoekt query string."""
+    if not repo_names:
+        msg = "At least one Zoekt repo name is required."
+        raise ValueError(msg)
+
     user_query = request.query.strip()
     parts: list[str] = []
 
@@ -73,7 +77,11 @@ def build_zoekt_query(request: SearchRequest, repo_name: str) -> str:
             escaped = user_query.replace('"', '\\"')
             parts.append(f'content:"{escaped}"')
 
-    parts.append(f"repo:{repo_name}$")
+    if len(repo_names) == 1:
+        parts.append(f"repo:{repo_names[0]}$")
+    else:
+        or_parts = " or ".join(f"repo:{name}$" for name in repo_names)
+        parts.append(f"({or_parts})")
     return " ".join(part for part in parts if part)
 
 
@@ -101,7 +109,42 @@ def _line_snippet(line_match: dict[str, Any]) -> str:
     return line.rstrip("\n")
 
 
-def _parse_search_hits(payload: dict[str, Any], *, repo: str, limit: int) -> list[SearchHit]:
+def _zoekt_repository_name(file_match: dict[str, Any]) -> str | None:
+    repo_field = file_match.get("Repository")
+    if isinstance(repo_field, str):
+        return repo_field
+    if isinstance(repo_field, dict):
+        name = repo_field.get("Name")
+        if isinstance(name, str):
+            return name
+    return None
+
+
+def _resolve_hit_repo(
+    file_match: dict[str, Any],
+    *,
+    repo_name_to_handle: dict[str, str],
+    fallback_repo: str | None,
+) -> str | None:
+    zoekt_name = _zoekt_repository_name(file_match)
+    if zoekt_name is not None:
+        mapped = repo_name_to_handle.get(zoekt_name)
+        if mapped is not None:
+            return mapped
+    if fallback_repo is not None:
+        return fallback_repo
+    if len(repo_name_to_handle) == 1:
+        return next(iter(repo_name_to_handle.values()))
+    return None
+
+
+def _parse_search_hits(
+    payload: dict[str, Any],
+    *,
+    repo_name_to_handle: dict[str, str],
+    fallback_repo: str | None = None,
+    limit: int,
+) -> list[SearchHit]:
     result = payload.get("Result")
     files = result.get("Files") if isinstance(result, dict) else payload.get("Files")
     if not isinstance(files, list):
@@ -113,6 +156,13 @@ def _parse_search_hits(payload: dict[str, Any], *, repo: str, limit: int) -> lis
             continue
         file_name = file_match.get("FileName") or file_match.get("File")
         if not isinstance(file_name, str):
+            continue
+        hit_repo = _resolve_hit_repo(
+            file_match,
+            repo_name_to_handle=repo_name_to_handle,
+            fallback_repo=fallback_repo,
+        )
+        if hit_repo is None:
             continue
         file_score = file_match.get("Score")
         line_matches = file_match.get("LineMatches")
@@ -130,7 +180,7 @@ def _parse_search_hits(payload: dict[str, Any], *, repo: str, limit: int) -> lis
             score = line_score if isinstance(line_score, (int, float)) else file_score
             hits.append(
                 SearchHit(
-                    repo=repo,
+                    repo=hit_repo,
                     location=Location(
                         file=file_name,
                         start_line=line_number,
@@ -152,28 +202,29 @@ def _parse_search_hits(payload: dict[str, Any], *, repo: str, limit: int) -> lis
 
 
 def query_search(client: ZoektClient, request: SearchRequest) -> SearchResult:
-    if request.repo is None:
-        msg = "Multi-repo search is not implemented yet; use repo for single-repo search."
-        raise NotImplementedError(msg)
+    handles = [request.repo] if request.repo is not None else list(request.repos or [])
 
-    try:
-        resolve_repo_tree(request.repo)
-    except FileNotFoundError:
-        return SearchResult(found=False, error=ERROR_REPO_NOT_FOUND)
+    for handle in handles:
+        try:
+            resolve_repo_tree(handle)
+        except FileNotFoundError:
+            return SearchResult(found=False, error=ERROR_REPO_NOT_FOUND)
 
     if not client.is_available():
         return SearchResult(found=False, error=ERROR_ZOEKT_UNAVAILABLE)
 
-    repo_name = zoekt_repo_name(request.repo)
-    try:
-        indexed = repo_is_indexed(client, repo_name)
-    except Exception as exc:  # noqa: BLE001 — surface as HITL code
-        return SearchResult(found=False, error=_zoekt_transport_error(exc))
+    repo_name_to_handle: dict[str, str] = {}
+    for handle in handles:
+        repo_name = zoekt_repo_name(handle)
+        repo_name_to_handle[repo_name] = handle
+        try:
+            indexed = repo_is_indexed(client, repo_name)
+        except Exception as exc:  # noqa: BLE001 — surface as HITL code
+            return SearchResult(found=False, error=_zoekt_transport_error(exc))
+        if not indexed:
+            return SearchResult(found=False, error=ERROR_NOT_INDEXED)
 
-    if not indexed:
-        return SearchResult(found=False, error=ERROR_NOT_INDEXED)
-
-    zoekt_query = build_zoekt_query(request, repo_name)
+    zoekt_query = build_zoekt_query(request, list(repo_name_to_handle.keys()))
     try:
         response = client.search(
             zoekt_query,
@@ -182,7 +233,13 @@ def query_search(client: ZoektClient, request: SearchRequest) -> SearchResult:
     except Exception as exc:  # noqa: BLE001 — surface as HITL code
         return SearchResult(found=False, error=_zoekt_transport_error(exc))
 
-    hits = _parse_search_hits(response, repo=request.repo, limit=request.limit)
+    fallback_repo = handles[0] if len(handles) == 1 else None
+    hits = _parse_search_hits(
+        response,
+        repo_name_to_handle=repo_name_to_handle,
+        fallback_repo=fallback_repo,
+        limit=request.limit,
+    )
     return SearchResult(found=True, hits=hits)
 
 
