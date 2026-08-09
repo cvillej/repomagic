@@ -13,6 +13,8 @@ The suite exists to answer:
 
 It is versioned and evolves, but changes to the suite itself are deliberate and recorded.
 
+**Suite labels vs product proof:** Hand-labeled cases in [EVALUATION_CASES.md](./EVALUATION_CASES.md) are the ground truth for scoring agent runs. That is separate from **product-proven** engineering bars (automated MCP/`path` pytest on fixtures). Ready-for-scoring does not mean every case is product-proven; see EVALUATION_CASES § Labeled vs product-proven.
+
 ## Design Principles
 
 - **Small and serious** over large and vague.

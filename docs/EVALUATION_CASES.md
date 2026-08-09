@@ -8,6 +8,17 @@ This document is the **scoring instrument**. Agent runs use the fixed-prompt pro
 
 Local clones for labeling live under gitignored `.cache/eval-repos/` (not committed).
 
+### Ready-for-scoring vs product-proven
+
+These terms are **not** interchangeable:
+
+| Term | Meaning |
+|------|---------|
+| **Ready-for-scoring** | Case is pinned + hand-labeled (`entry_point` / `expected` / `must_not`). Suitable for human/agent scoring against the suite rubric. Does **not** claim product MCP `path` proof. |
+| **Product-proven** | Automated pytest proves hit+clean (or documented honest partial) on an in-tree fixture or slice via MCP/`query_path` (and where applicable Neo4j after ingest). The fixture may be suite-shaped rather than the pinned full repo. |
+
+Suite status `ready-for-scoring` means the **scoring instrument** is complete for the labeled set. It does **not** mean every case is product-proven. See [Labeled vs product-proven](#labeled-vs-product-proven).
+
 ---
 
 ## How to complete this suite
@@ -157,6 +168,8 @@ Repos are chosen when they:
 ---
 
 ## Labeled cases (ready for scoring)
+
+Hand-labeled ground truth for scored runs. Labels define what to score; they are **not** automated MCP product proof. Per-case product status is in [Labeled vs product-proven](#labeled-vs-product-proven).
 
 ### Cases for R1 (FastAPI full-stack backend)
 
@@ -410,6 +423,24 @@ Name-collision column intentionally empty — deferred (see above).
 
 ---
 
+## Labeled vs product-proven
+
+Suite pins (full R1–R3 SHAs) remain scoring ground truth. Product proofs often run on smaller committed fixtures that model the same pressure (e.g. chi-sqlx Create for `r3-http-resource-store`).
+
+| Case | Suite status | Product status | Proof / deferral |
+|------|--------------|----------------|------------------|
+| `ctrl-same-file-chain` | labeled | **proven** | [`test_control_path_hit_clean`](../tests/test_mcp_path_tool.py); store proof in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
+| `r1-http-login-db` | labeled | **proven** (slice) | [`test_r1_login_path_reaches_authenticate_and_security`](../tests/test_r1_fastapi_labels.py) on [`eval/fixtures/r1-fastapi-slice/`](../eval/fixtures/r1-fastapi-slice/) |
+| `r1-http-create-item-db` | labeled | **proven** (slice) | [`test_r1_create_item_path_has_session_writes`](../tests/test_r1_fastapi_labels.py) |
+| `r1-config-settings` | labeled | **not proven** | Cut — config-sink pack **P10** |
+| `r2-http-create-task-db` | labeled | **proven** (slice) | Wired r2-slice create path: [`test_r2_wired_create_path_hit_clean`](../tests/test_mcp_path_tool.py); store twin in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
+| `r2-http-delete-task-db` | labeled | **not proven** | Cut — remaining path work **P9** |
+| `r2-config-db-open` | labeled | **not proven** | Cut — **P10** |
+| `r3-http-resource-store` | labeled (pinned go8) | **proven** (chi-sqlx Create analogue) | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md); [`test_chi_create_path_hit_clean`](../tests/test_mcp_path_tool.py) |
+| `r3-http-book-get-store` | labeled | **not proven** | Cut — **P9** |
+
+---
+
 ## Scoring reminder
 
 Per `EVALUATION_SUITE.md`, each run records for every case:
@@ -427,11 +458,15 @@ Agent runs must follow the **Agent-behavior evaluation protocol** in `EVALUATION
 ## Suite version
 
 ```text
-suite_version: 0.2.0
-status: ready-for-scoring — R1–R3 pinned and hand-labeled; control fixture present; R4/R5 and name-collision deferred
+suite_version: 0.2.1
+status: ready-for-scoring — R1–R3 pinned and hand-labeled; control fixture present; R4/R5 and name-collision deferred; not all cases product-proven (see Labeled vs product-proven)
 ```
 
 ## Changelog
+
+### 0.2.1
+
+- Clarified ready-for-scoring vs product-proven; added per-case product matrix (P8 scope 85). No pin or hand-label changes.
 
 ### 0.2.0
 

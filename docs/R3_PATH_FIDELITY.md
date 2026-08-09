@@ -50,7 +50,7 @@ Wiring uses local interfaces (`BookCreator`, `BookWriter`) and `FieldBinding` re
 | Pinned full go8 smoke | **Cut** |
 | R2 delete/config path cases | **Cut** — **P9** / **P10** |
 
-Suite case `r3-http-resource-store` (pinned go8) is the labeled suite analogue for Create; product proof is on chi-sqlx-slice only. Full labeled-vs-proven distinction is documented in scope **85** (P8).
+Suite case `r3-http-resource-store` (pinned go8) is the labeled suite analogue for Create; product proof is on chi-sqlx-slice only. Full labeled-vs-proven matrix: [EVALUATION_CASES.md](./EVALUATION_CASES.md) § Labeled vs product-proven.
 
 ## Out of scope (P7 no-gos)
 

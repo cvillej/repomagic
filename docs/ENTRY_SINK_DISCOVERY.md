@@ -261,7 +261,7 @@ expected:
 - `path` entry argument may be a suite-labeled location or any discovered entry candidate.
 - Terminal `sink` in response uses MCP `SinkLabel` shape; kind must be `db` or `config`.
 
-Labeled-vs-product-proven distinction for suite cases is expanded in P8 scope 85.
+Labeled-vs-product-proven distinction for suite cases: [EVALUATION_CASES.md](./EVALUATION_CASES.md) § Labeled vs product-proven.
 
 ---
 

@@ -28,7 +28,7 @@ High-fidelity program graph for path tracing — project docs.
 | File | Description |
 |------|-------------|
 | [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) | Suite design, scoring, process rules, templates |
-| [EVALUATION_CASES.md](./EVALUATION_CASES.md) | Pinned R1–R3 cases + control (`suite_version` 0.2.0 ready-for-scoring) |
+| [EVALUATION_CASES.md](./EVALUATION_CASES.md) | Pinned R1–R3 cases + control (`suite_version` 0.2.1 ready-for-scoring; labeled vs product-proven matrix) |
 
 ## Planning and process
 
