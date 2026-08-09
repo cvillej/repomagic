@@ -12,14 +12,14 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 
 ## Current wedge (H1)
 
-**Dual-store build** is the current H1 wedge (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (`H2-dual-store`, cycle `cycle-3-dual-store`) is done. Go path fidelity (P3) is the shipped foundation. P5 scopes 37–41 landed Alembic migrations, SQLAlchemy models, writer libraries, and dual-store ingest orchestration; scope 45 landed Neo4j-backed structure MCP. Remaining P5: live inventory/Zoekt handlers — see [MVP.md](./MVP.md).
+**Dual-store build** is the current H1 wedge (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (`H2-dual-store`, cycle `cycle-3-dual-store`) is done. Go path fidelity (P3) is the shipped foundation. P5 scopes 37–45 shipped the dual-store runtime: Alembic migrations, SQLAlchemy models, writer libraries, dual-store ingest orchestration, Neo4j-backed structure MCP, and live inventory/Zoekt MCP handlers — see [MVP.md](./MVP.md).
 
 | Surface | Current status |
 |---------|----------------|
 | Postgres 3NF inventory | Models + writers + ingest orchestration shipped (P5 37, 40, 41) — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
 | Graph + provenance | Models + writers + ingest orchestration shipped (P5 38, 39, 41); Neo4j-backed structure MCP shipped (45) — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
-| Inventory MCP | Contract sketched; handlers pending (42) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
-| Zoekt MCP | Contract sketched; local deploy + handlers pending (43) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
+| Inventory MCP | Handlers shipped (42) — [`src/repomagic/inventory/queries.py`](../src/repomagic/inventory/queries.py), MCP in [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py); tests in [`tests/test_mcp_inventory.py`](../tests/test_mcp_inventory.py) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
+| Zoekt MCP | Local deploy + handlers shipped (43) — [`src/repomagic/zoekt/`](../src/repomagic/zoekt/), Zoekt service in [`docker/compose.yml`](../docker/compose.yml); tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 | Structure MCP (`path`, `callers`, `callees`) | Neo4j + provenance query path shipped (45); in-memory `GraphIndex` retained for eval/unit tests — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
 | Barium optional enrichment | Cut / optional later |
 
@@ -219,11 +219,12 @@ Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 - ~~Zoekt MCP tool contract sketch~~ → [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (H2 scope 35: `search`, `read_chunk`; Pydantic models in [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py))  
 - ~~H2 wedge docs alignment~~ → [MVP.md](./MVP.md) § Current wedge; this doc § Current wedge (H2 scope 36)
 
-Deferred to **remaining P5 build** scopes / later bets:
+Deferred to **later bets**:
 
 - ~~Dual-store ingest orchestration (P5 scope 41)~~ → [`src/repomagic/ingest/orchestrate.py`](../src/repomagic/ingest/orchestrate.py) (`ingest_repo`; same-file-chain tests in [`tests/test_dual_store_ingest.py`](../tests/test_dual_store_ingest.py))
 - ~~Structure query cutover — Neo4j-backed MCP (P5 scope 45)~~ → [`src/repomagic/query/store.py`](../src/repomagic/query/store.py) + [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py) (Neo4j traversal + Postgres provenance enrichment; tests in [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py))
-- Live inventory and Zoekt MCP handlers (P5 scopes 42–43); Zoekt product deploy  
+- ~~Live inventory and Zoekt MCP handlers (P5 scopes 42–43)~~ → inventory: [`src/repomagic/inventory/queries.py`](../src/repomagic/inventory/queries.py) + MCP handlers in [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (tests in [`tests/test_mcp_inventory.py`](../tests/test_mcp_inventory.py)); Zoekt: [`src/repomagic/zoekt/`](../src/repomagic/zoekt/) + Docker service in [`docker/compose.yml`](../docker/compose.yml) (tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py))
+- Production Zoekt deploy (hardening)
 - Eval harness specialist agents + suite reporting at scale  
 - Optional barium attachment model  
 
@@ -234,6 +235,10 @@ Deferred to **remaining P5 build** scopes / later bets:
 ---
 
 ## Changelog
+
+### 0.1.18
+
+- P5 scope 44: Docs wedge build status — [MVP.md](./MVP.md), this doc § Current wedge, [CHARTER.md](./CHARTER.md) now reflect P5 build complete; scopes 42–43 were already shipped and are now documented.
 
 ### 0.1.17
 

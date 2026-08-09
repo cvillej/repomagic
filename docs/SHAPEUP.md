@@ -133,7 +133,7 @@ After `seed`, the DB contains:
 - **P3** — thin Go tracer (shipped on `cycle-2-tracer-shaping`)
 - **P4** — FastAPI pack (shaped pitch; bet after P3 path fidelity)
 - **H2-dual-store** — dual store completion (shaped on `cycle-3-dual-store`; pitch external id `H2-dual-store`, horizon H1; shaping done)
-- **P5** — dual store build (in progress on `cycle-4-dual-store-build`; scopes 37–40 shipped)
+- **P5** — dual store build (shipped on `cycle-4-dual-store-build`; scopes 37–45 complete)
 - **H3** — long-term vision pitches
 
 Source of truth is the database, not markdown roadmaps.

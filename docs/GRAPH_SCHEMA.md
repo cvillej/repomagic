@@ -378,7 +378,7 @@ Implementers of the graph + provenance stores can:
 5. Persist IR `ResolvedEdge`, `EdgeEvidence`, and `UnresolvedCall` without ad-hoc columns.
 6. Answer ARCHITECTURE graph agent questions (callers/callees/path with confidence) via Cypher filtered by `repo_id`, enriched from Postgres by `evidence_id`.
 7. Support always-on multi-repo layout (single Neo4j DB, `repo_id` partition) with design notes for ~1000 repos.
-8. ~~Keep product writers and live MCP handlers explicitly deferred to build scopes~~ → writers shipped (39); orchestration (41) and Neo4j MCP cutover (45) shipped; inventory and Zoekt contracts are sketched in sibling docs.
+8. ~~Keep product writers and live MCP handlers explicitly deferred to build scopes~~ → writers shipped (39); orchestration (41), Neo4j MCP cutover (45), inventory MCP (42), and Zoekt MCP (43) shipped.
 
 ---
 

@@ -302,7 +302,7 @@ Implementers of the inventory store can:
 2. Map every ARCHITECTURE § Postgres inventory bullet (repos, files, symbols, imports, index runs) to a table/column.
 3. Persist IR `Symbol` and `Import` fields without ad-hoc columns.
 4. Answer ARCHITECTURE example agent questions with SQL only (no graph joins required).
-5. ~~Keep graph structure and product writers explicitly deferred to build scopes~~ → writer libraries shipped (40); orchestration (41) and live MCP (42) remain; Zoekt contract sketched in sibling doc.
+5. ~~Keep graph structure and product writers explicitly deferred to build scopes~~ → writer libraries shipped (40); orchestration (41) and live MCP (42) shipped; Zoekt handlers shipped (43) in sibling doc.
 
 ---
 

@@ -20,7 +20,7 @@ Primary architecture shape:
 
 The **long-term charter** above applies to the full system. **What we build now** is narrower — see [MVP.md](./MVP.md):
 
-- **Dual-store build** (pitch **P5**, cycle `cycle-4-dual-store-build`): H2 shaping done (schemas + MCP contracts). P5 scopes 37–41 shipped Alembic migrations, models, writer libraries, and dual-store ingest orchestration. Remaining: Neo4j-backed structure MCP, live inventory/Zoekt handlers.
+- **Dual-store build** (pitch **P5**, cycle `cycle-4-dual-store-build`): H2 shaping done (schemas + MCP contracts). P5 scopes 37–45 shipped the dual-store runtime: Alembic migrations, models, writer libraries, dual-store ingest orchestration, Neo4j-backed structure MCP, and live inventory/Zoekt MCP handlers against local stores.
 - **Go path tracer foundation** (P3, shipped): parse → extract → import-aware resolve → structure MCP with confidence; eval suite R1–R3 ready-for-scoring.
 - **Deferred:** barium; FastAPI framework pack (P4, after Go path fidelity); production Zoekt deploy.
 

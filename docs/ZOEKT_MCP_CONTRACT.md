@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **agent-facing MCP tool I/O contract** for v0 Zoekt search tools: `search` and `read_chunk`. Contract shaped in H2 scope 35; Zoekt index deploy, MCP server handlers, and query layer land in P5 scope 43.
+Define the **agent-facing MCP tool I/O contract** for v0 Zoekt search tools: `search` and `read_chunk`. Contract shaped in H2 scope 35; Zoekt index deploy, MCP server handlers, and query layer shipped in P5 scope 43 ([`src/repomagic/zoekt/`](../src/repomagic/zoekt/), Docker service in [`docker/compose.yml`](../docker/compose.yml)).
 
 Related docs: [ARCHITECTURE.md](./ARCHITECTURE.md) § Zoekt via MCP, D5; [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) §1 (search ≠ graph); sibling inventory tools: [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md); sibling structure tools: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md).
 
@@ -205,8 +205,8 @@ Read a slice of source file content around a location so agents can inspect a se
 |-------------|-------|
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | Structure/path tools with confidence |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Postgres symbol/file facts |
-| P5 scope 43 | Zoekt index deploy, MCP server handlers, query client, Docker service |
-| Later | Cross-repo search, commit-aware search, symbol-definition-only mode |
+| ~~P5 scope 43~~ | ~~Zoekt index deploy, MCP server handlers, query client, Docker service~~ → [`src/repomagic/zoekt/`](../src/repomagic/zoekt/), [`docker/compose.yml`](../docker/compose.yml); tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py) |
+| Later | Production Zoekt hardening; cross-repo search, commit-aware search, symbol-definition-only mode |
 | Out of scope | Call edges, confidence tiers, graph traversal, barium evidence in search responses |
 
 ---
@@ -367,6 +367,10 @@ Implementers of the Zoekt MCP build scope should treat this document and the Pyd
 ---
 
 ## Changelog
+
+### 0.2.0
+
+- P5 scope 43: Zoekt index deploy, MCP server handlers, and query layer shipped — [`src/repomagic/zoekt/`](../src/repomagic/zoekt/), [`docker/compose.yml`](../docker/compose.yml); tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py)
 
 ### 0.1.0
 

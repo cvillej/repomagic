@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the **agent-facing MCP tool I/O contract** for v0 structure tools: `path`, `callers`, and `callees`. Contract shaped in P3 scope 16; MCP server shipped in scope 21 ([`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py), `uv run repomagic-mcp`).
+Define the **agent-facing MCP tool I/O contract** for v0 structure tools: `path`, `callers`, and `callees`. Contract shaped in P3 scope 16; MCP server shipped in scope 21 ([`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py), `uv run repomagic-mcp`); live query path Neo4j-backed in P5 scope 45 ([`src/repomagic/query/store.py`](../src/repomagic/query/store.py)); in-memory `GraphIndex` retained for eval/unit tests.
 
 Related docs: [MVP.md](./MVP.md), [ARCHITECTURE.md](./ARCHITECTURE.md) § Evidence vs hypothesis, [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) § Agent-behavior evaluation protocol, [EVALUATION_CASES.md](./EVALUATION_CASES.md).
 
@@ -204,7 +204,8 @@ Same shape as `callers`; edges run `symbol → callee`.
 - Entry/sink **discovery** heuristics → [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md)
 - Stage IR / graph persistence schema → [STAGE_IR.md](./STAGE_IR.md) (extract IR); graph store → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md)
 - ~~MCP server implementation~~ → [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (P3 scope 21; `uv run repomagic-mcp`)
-- Inventory, Zoekt, barium tool families → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (inventory, H2 scope 34); [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (search, H2 scope 35); barium deferred
+- ~~Neo4j-backed live query path~~ → [`src/repomagic/query/store.py`](../src/repomagic/query/store.py) + [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py) (P5 scope 45; tests in [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py))
+- Inventory, Zoekt, barium tool families → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (inventory, H2 scope 34; handlers shipped P5 scope 42); [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) (search, H2 scope 35; handlers shipped P5 scope 43); barium deferred
 
 ---
 
@@ -437,6 +438,10 @@ MCP `unresolved.reason` is free-form diagnostic text (examples like `interface_c
 ---
 
 ## Changelog
+
+### 0.1.4
+
+- P5 scope 45: Live query path Neo4j-backed — [`src/repomagic/query/store.py`](../src/repomagic/query/store.py) + [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py); in-memory `GraphIndex` retained for eval/unit tests
 
 ### 0.1.3
 
