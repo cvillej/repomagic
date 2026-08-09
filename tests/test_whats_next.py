@@ -126,6 +126,9 @@ def test_whats_next_building_scopes_when_p5_in_progress(shapeup_session) -> None
     p5 = svc.get_pitch("P5")
     assert p5 is not None
     p5.status = PitchStatus.BET
+    cycle4 = shapeup_session.scalar(select(Cycle).where(Cycle.name == CYCLE4_NAME))
+    assert cycle4 is not None
+    cycle4.phase = CyclePhase.BUILDING
     bet = svc.ensure_bet_on_cycle(
         pitch_external_id="P5",
         cycle_name=CYCLE4_NAME,

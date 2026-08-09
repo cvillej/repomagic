@@ -1,34 +1,30 @@
 # MVP wedge (H1)
 
-Current build focus is **dual-store build** (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (schemas + MCP contracts) is done; P5 scopes 37–45 shipped the dual-store runtime: Alembic migrations, SQLAlchemy models, writer libraries, dual-store ingest orchestration (`ingest_repo`), Neo4j-backed structure MCP, and live inventory/Zoekt MCP handlers against local stores. Living project plan: `uv run repomagic-shapeup next`.
+**P5 dual-store build is shipped** (cycle `cycle-4-dual-store-build`, scopes 37–45). **Next shaped bet:** **dual-store product proof** (pitch **P6**, cycle `cycle-5-product-proof`) — operator ingest CLI + path fidelity proof through Neo4j on the eval suite. Living project plan: `uv run repomagic-shapeup next`.
 
 ## Wedge summary
 
-Complete the **dual store** runtime: Postgres 3NF inventory, Neo4j structure store + Postgres provenance, and live MCP surfaces for structure, inventory, and Zoekt search. Go path fidelity (P3) is the proven foundation.
+Prove the dual store is **usable and trustworthy**: one command indexes a checkout (inventory + structure + Zoekt); MCP path answers on Neo4j match in-memory R2/control expectations. Go path fidelity (P3) and FastAPI pack (P4) are shipped foundations on fixture slices.
 
-| Shipped (P5 37–45) | Deferred / later |
-|---------------------|----------------------|
-| Inventory Alembic + SQLAlchemy models | Barium runtime tracing (cut) |
-| Provenance Alembic + SQLAlchemy models | FastAPI framework pack (P4); incremental index at scale |
-| Neo4j schema + structure writers | Production Zoekt hardening |
-| Inventory ingest writers | |
-| Dual-store ingest orchestration (`ingest_repo`) | |
-| Structure query cutover — Neo4j-backed MCP (scope 45) | |
-| Live inventory MCP handlers (scope 42) | |
-| Live Zoekt MCP handlers + local deploy (scope 43) | |
-| H2 schema sketches + MCP contracts | |
-| Go path tracer + eval suite (P3 foundation) | |
+| Shipped (P5 + foundation) | Next (P6 bet) | Deferred / later |
+|---------------------------|---------------|------------------|
+| Inventory + provenance models, writers, ingest orchestration | `repomagic-ingest` CLI | Barium (cut) |
+| Neo4j structure MCP + inventory/Zoekt handlers | Dual-store R2 + control path proof tests | Production Zoekt hardening |
+| Go tracer + eval suite (P3); FastAPI pack (P4) | MVP/ARCHITECTURE wedge update | Incremental index at scale |
+| H2 schema sketches + MCP contracts | | R3 chi-sqlx full path (cut from P6) |
+| | | R4/R5; eval harness at scale; config-sink pack |
 
 ## Dual-store artifacts
 
 | Artifact | Doc | Build status |
 |----------|-----|--------------|
-| Postgres inventory (`inventory` schema) | [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | Models + writers + ingest orchestration shipped (scopes 37, 40, 41) |
-| Neo4j structure + Postgres `provenance` | [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | Models + writers + ingest orchestration shipped (scopes 38, 39, 41); Neo4j-backed structure MCP shipped (45) |
-| Inventory MCP contract | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Handlers shipped (42) — [`src/repomagic/inventory/queries.py`](../src/repomagic/inventory/queries.py), MCP in [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py); tests in [`tests/test_mcp_inventory.py`](../tests/test_mcp_inventory.py) |
-| Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Local deploy + handlers shipped (43) — [`src/repomagic/zoekt/`](../src/repomagic/zoekt/), Zoekt service in [`docker/compose.yml`](../docker/compose.yml); tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py) |
+| Postgres inventory (`inventory` schema) | [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | Shipped (P5 37, 40, 41) |
+| Neo4j structure + Postgres `provenance` | [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | Shipped (P5 38, 39, 41, 45) |
+| Inventory MCP contract | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Handlers shipped (42) |
+| Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Local deploy + handlers shipped (43) |
+| Ingest CLI contract | [INGEST_CLI.md](./INGEST_CLI.md) | Shipped (59) — `uv run repomagic-ingest` |
 
-Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance; structure MCP reads Neo4j + Postgres provenance after ingest.
+Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance; structure MCP reads Neo4j + Postgres provenance after ingest. Zoekt indexing remains a separate library call until P6 CLI ships.
 
 ## Foundation (shipped — not reopened)
 
@@ -39,47 +35,48 @@ The **thin Go path tracer** (P3) answers HTTP handler → DB reachability on rea
 - MCP `path` / `callers` / `callees` with confident vs hypothesis
 - Go layered HTTP→DB (R2, R3); same-file control + name-collision guard
 
+**FastAPI framework pack (P4, shipped):** R1 login/create paths on `eval/fixtures/r1-fastapi-slice` — [`src/repomagic/stages/python/`](../src/repomagic/stages/python/), tests in [`tests/test_r1_fastapi_labels.py`](../tests/test_r1_fastapi_labels.py).
+
 Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink discovery: [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md). Stage IR: [STAGE_IR.md](./STAGE_IR.md).
 
 ## Languages and frameworks
 
-**Foundation:** Go only — layered HTTP → service → repository/DB (R2, R3).
+**Foundation:** Go (R2, R3) + Python FastAPI (R1, P4 shipped on slices).
 
-**Follow-on (later bet):** Python FastAPI (R1) after Go cases hit+clean or honest unresolved (P4).
+**Later:** Express/RealWorld (R4/R5); eval harness specialist agents at scale; R3 full path on pinned go8.
 
-**Later:** Express/RealWorld (R4/R5); eval harness specialist agents at scale.
-
-## Kill criteria (circuit breakers)
+## Kill criteria (P6 circuit breakers)
 
 Stop and reshape (do not extend the bet) if:
 
-1. **Dual-store runtime:** ingest orchestration or Neo4j MCP cutover cannot map ARCHITECTURE § graph bullets without inventing ad-hoc entities.
-2. **MCP contracts:** inventory or Zoekt handlers cannot answer contract examples against local stores without inventing ad-hoc fields.
-3. **Scope creep:** barium, production Zoekt hardening, or 1000-repo ingest benchmarks before P5 appetite allows.
+1. **Ingest CLI:** cannot run dual-store + Zoekt index for one local checkout without inventing ad-hoc config beyond `.env`.
+2. **Store path proof:** Neo4j MCP after ingest cannot match R2 wired hit+clean or control expectations already green in-memory.
+3. **Scope creep:** barium, production Zoekt hardening, incremental/1000-repo benchmarks, R3 full path, or config-sink pack before P6 appetite allows.
 
-On kill: record decision in Shape Up, narrow scope or pivot store design, re-pitch at betting table.
+On kill: record decision in Shape Up, narrow scope, re-pitch at betting table.
 
 ## MCP tools
 
 | Family | Tools | Status |
 |--------|-------|--------|
-| Structure | `path`, `callers`, `callees` | Neo4j + provenance query path shipped (P5 scope 45) — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
-| Inventory | `repo_info`, `list_files`, `find_symbol` | Postgres query layer + MCP handlers shipped (P5 scope 42) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
-| Search | `search`, `read_chunk` | Local Zoekt deploy + MCP handlers shipped (P5 scope 43) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
+| Structure | `path`, `callers`, `callees` | Neo4j + provenance query path shipped (P5 scope 45) |
+| Inventory | `repo_info`, `list_files`, `find_symbol` | Postgres query layer + MCP handlers shipped (P5 scope 42) |
+| Search | `search`, `read_chunk` | Local Zoekt deploy + MCP handlers shipped (P5 scope 43) |
 
 Response contract: separate `confident` vs `hypothesis` on structure claims; inventory answers default to facts.
 
 ## Success for the wedge
 
-**H2 shaping (done):** Postgres 3NF inventory schema + graph persistence schema sketched and accepted; inventory and Zoekt MCP tool contracts sketched; MVP and architecture docs reflect dual-store as current H1 wedge; barium cut.
+**P5 build (done):** migrations apply; writers persist inventory + structure/provenance; ingest orchestration + Neo4j-backed structure MCP + live inventory/Zoekt handlers answer contract examples against local stores.
 
-**P5 build (done):** migrations apply; writers persist inventory + structure/provenance; ingest orchestration + Neo4j-backed structure MCP + live inventory/Zoekt handlers answer contract examples against local stores; MVP/ARCHITECTURE/CHARTER updated to build status (scope 44).
+**P6 product proof (shipped):** `repomagic-ingest` indexes one checkout end-to-end; automated tests prove R2 wired + control paths via Neo4j MCP; docs reflect P6 wedge complete.
 
-On the evaluation suite (foundation), R2/R3 Go HTTP→DB cases remain `hit` or honest `partial` with `clean` misleading risk.
+On the evaluation suite (foundation), R2 wired create path is hit+clean in-memory; R3 remains label-only until a later bet.
 
 ## Related docs
 
 - [CHARTER.md](./CHARTER.md) — success criteria and methodology
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — system shape and § Current wedge
+- [INGEST_CLI.md](./INGEST_CLI.md) — P6 ingest CLI + path-proof test plan
 - [EVALUATION_CASES.md](./EVALUATION_CASES.md) — suite instrument (P1)
 - [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) — trap list

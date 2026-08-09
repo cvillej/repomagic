@@ -15,7 +15,7 @@ from repomagic.ingest import ingest_repo
 from repomagic.inventory.models import File, IndexRun, IndexRunStatus, Repo, Symbol
 from repomagic.provenance.models import Evidence
 
-CONTROL_FILE = "eval/fixtures/same-file-chain/chain.go"
+CONTROL_FILE = "chain.go"
 REPO_KEY = "eval/fixtures/same-file-chain"
 
 

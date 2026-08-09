@@ -172,7 +172,11 @@ def write_structure_run(
             method=edge.method.value,
         )
 
+    written_call_sites: set[str] = set()
     for unresolved in resolve_result.unresolved:
+        if unresolved.call_site_id in written_call_sites:
+            continue
+        written_call_sites.add(unresolved.call_site_id)
         provenance.add(
             Unresolved(
                 repo_id=repo_id,

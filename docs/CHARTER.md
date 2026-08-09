@@ -20,9 +20,11 @@ Primary architecture shape:
 
 The **long-term charter** above applies to the full system. **What we build now** is narrower — see [MVP.md](./MVP.md):
 
-- **Dual-store build** (pitch **P5**, cycle `cycle-4-dual-store-build`): H2 shaping done (schemas + MCP contracts). P5 scopes 37–45 shipped the dual-store runtime: Alembic migrations, models, writer libraries, dual-store ingest orchestration, Neo4j-backed structure MCP, and live inventory/Zoekt MCP handlers against local stores.
+- **Dual-store build** (pitch **P5**, shipped): Alembic migrations, models, writer libraries, dual-store ingest orchestration, Neo4j-backed structure MCP, and live inventory/Zoekt MCP handlers against local stores.
+- **Dual-store product proof** (pitch **P6**, shaped): operator ingest CLI + path fidelity proof through Neo4j on the eval suite — see [MVP.md](./MVP.md) and [INGEST_CLI.md](./INGEST_CLI.md).
 - **Go path tracer foundation** (P3, shipped): parse → extract → import-aware resolve → structure MCP with confidence; eval suite R1–R3 ready-for-scoring.
-- **Deferred:** barium; FastAPI framework pack (P4, after Go path fidelity); production Zoekt deploy.
+- **FastAPI framework pack** (P4, shipped): R1 login/create paths on fixture slices.
+- **Deferred:** barium; production Zoekt deploy; R3 full path; incremental index at scale.
 
 Project plan and bets live in the Shape Up database (`uv run repomagic-shapeup next`), not in markdown roadmaps.
 

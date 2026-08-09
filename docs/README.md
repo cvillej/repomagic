@@ -11,7 +11,8 @@ High-fidelity program graph for path tracing — project docs.
 | [CHARTER.md](./CHARTER.md) | Problem definition, success criteria, methodology, measurement, pivot ethos |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | System shape: dual store, agent consumer, confidence vs hypothesis, stages |
 | [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) | Where existing approaches fail; trap list and design implications |
-| [MVP.md](./MVP.md) | **Current H1 wedge:** dual-store build shipped (P5); Go tracer foundation |
+| [MVP.md](./MVP.md) | **Current H1 wedge:** P6 dual-store product proof shipped |
+| [INGEST_CLI.md](./INGEST_CLI.md) | P6 ingest CLI contract + dual-store path-proof test plan |
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | v0 MCP inventory tools: `repo_info`, `list_files`, `find_symbol` request/response contract |
 | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | v0 MCP search tools: `search`, `read_chunk` request/response contract |
@@ -49,6 +50,6 @@ uv run repomagic-shapeup next
 uv run repomagic-shapeup status   # optional in-flight detail
 ```
 
-- **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (P5 dual-store build shipped; Go tracer foundation shipped).
+- **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (P5 shipped; P6 product proof shaped).
 - **Eval instrument:** [EVALUATION_CASES.md](./EVALUATION_CASES.md) (`suite_version` in that file).
 - **Config:** `.env` at repo root; see [CONFIGURATION.md](./CONFIGURATION.md).

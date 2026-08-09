@@ -29,7 +29,7 @@ def collect_go_files(
 
     files: list[tuple[str, bytes]] = []
     for path in sorted(resolved.rglob("*.go")):
-        rel = path.relative_to(root).as_posix()
+        rel = path.relative_to(resolved).as_posix()
         files.append((rel, path.read_bytes()))
     if not files:
         msg = f"No Go files found under {resolved}"
@@ -51,7 +51,7 @@ def collect_python_files(
 
     files: list[tuple[str, bytes]] = []
     for path in sorted(resolved.rglob("*.py")):
-        rel = path.relative_to(root).as_posix()
+        rel = path.relative_to(resolved).as_posix()
         files.append((rel, path.read_bytes()))
     if not files:
         msg = f"No Python files found under {resolved}"

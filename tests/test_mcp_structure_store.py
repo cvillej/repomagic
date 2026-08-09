@@ -26,6 +26,7 @@ from repomagic.repos.collect import repo_path
 from repomagic.stages.ir import Confidence, Location, ResolutionMethod, SinkKind
 
 CONTROL_REPO = "eval/fixtures/same-file-chain"
+R2_REPO = "eval/fixtures/r2-slice"
 
 
 @pytest.fixture(scope="session")
@@ -74,6 +75,22 @@ def ingested_same_file_chain(
     ingest_cleanup.append(result.repo_id)
     inventory_session.flush()
     return str(repo_path(CONTROL_REPO).resolve())
+
+
+@pytest.fixture
+def ingested_r2_slice(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingest_cleanup: list[int],
+) -> str:
+    result = ingest_repo(
+        R2_REPO,
+        pg_session=inventory_session,
+        neo4j_session=neo4j_session,
+    )
+    ingest_cleanup.append(result.repo_id)
+    inventory_session.flush()
+    return str(repo_path(R2_REPO).resolve())
 
 
 def test_resolve_query_context_uses_indexed_local_path(
@@ -228,3 +245,46 @@ def test_repo_without_successful_run_raises(
 
     with pytest.raises(RepoContextError, match="no successful index run"):
         resolve_query_context(inventory_session, CONTROL_REPO)
+
+
+def test_store_r2_wired_create_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_r2_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=R2_REPO,
+        entry=SymbolRef(
+            qualified_name="rest.TaskHandler.CreateTask",
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 3
+    hop_targets = [hop.to.symbol for hop in best_path.hops]
+    assert "Create" in (hop_targets[0] or "")
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "InsertTask" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "elasticsearch" not in hop.to.symbol.lower()
+                assert "kafka" not in hop.to.symbol.lower()
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "TaskService" in (item.note or "") or "TaskRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []

@@ -12,18 +12,20 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 
 ## Current wedge (H1)
 
-**Dual-store build** is the current H1 wedge (pitch **P5**, cycle `cycle-4-dual-store-build`). H2 shaping (`H2-dual-store`, cycle `cycle-3-dual-store`) is done. Go path fidelity (P3) is the shipped foundation. P5 scopes 37–45 shipped the dual-store runtime: Alembic migrations, SQLAlchemy models, writer libraries, dual-store ingest orchestration, Neo4j-backed structure MCP, and live inventory/Zoekt MCP handlers — see [MVP.md](./MVP.md).
+**P5 dual-store build is shipped** (cycle `cycle-4-dual-store-build`, scopes 37–45). **Next shaped bet:** **dual-store product proof** (pitch **P6**, cycle `cycle-5-product-proof`) — operator ingest CLI + Neo4j path proof on R2/control fixtures. See [MVP.md](./MVP.md) and [INGEST_CLI.md](./INGEST_CLI.md).
 
 | Surface | Current status |
 |---------|----------------|
-| Postgres 3NF inventory | Models + writers + ingest orchestration shipped (P5 37, 40, 41) — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
-| Graph + provenance | Models + writers + ingest orchestration shipped (P5 38, 39, 41); Neo4j-backed structure MCP shipped (45) — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
-| Inventory MCP | Handlers shipped (42) — [`src/repomagic/inventory/queries.py`](../src/repomagic/inventory/queries.py), MCP in [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py); tests in [`tests/test_mcp_inventory.py`](../tests/test_mcp_inventory.py) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
-| Zoekt MCP | Local deploy + handlers shipped (43) — [`src/repomagic/zoekt/`](../src/repomagic/zoekt/), Zoekt service in [`docker/compose.yml`](../docker/compose.yml); tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
-| Structure MCP (`path`, `callers`, `callees`) | Neo4j + provenance query path shipped (45); in-memory `GraphIndex` retained for eval/unit tests — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
+| Postgres 3NF inventory | Shipped (P5 37, 40, 41) — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
+| Graph + provenance | Shipped (P5 38, 39, 41, 45) — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
+| Inventory MCP | Shipped (42) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
+| Zoekt MCP | Shipped (43) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
+| Structure MCP (`path`, `callers`, `callees`) | Shipped (45); in-memory `GraphIndex` retained for eval/unit tests — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
+| Operator ingest CLI | Shipped (59) — [INGEST_CLI.md](./INGEST_CLI.md), `uv run repomagic-ingest` |
+| Dual-store path proof (R2 + control) | Shipped (60) — [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | Barium optional enrichment | Cut / optional later |
 
-Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP reads Neo4j + Postgres provenance via [`src/repomagic/query/store.py`](../src/repomagic/query/store.py). The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
+Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP reads Neo4j + Postgres provenance via [`src/repomagic/query/store.py`](../src/repomagic/query/store.py). P6 closes the operability gap: no product CLI today; Neo4j path answers proven only on `same-file-chain`, not R2 slice. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
 
 ---
 
@@ -221,20 +223,30 @@ Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 
 Deferred to **later bets**:
 
-- ~~Dual-store ingest orchestration (P5 scope 41)~~ → [`src/repomagic/ingest/orchestrate.py`](../src/repomagic/ingest/orchestrate.py) (`ingest_repo`; same-file-chain tests in [`tests/test_dual_store_ingest.py`](../tests/test_dual_store_ingest.py))
-- ~~Structure query cutover — Neo4j-backed MCP (P5 scope 45)~~ → [`src/repomagic/query/store.py`](../src/repomagic/query/store.py) + [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py) (Neo4j traversal + Postgres provenance enrichment; tests in [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py))
-- ~~Live inventory and Zoekt MCP handlers (P5 scopes 42–43)~~ → inventory: [`src/repomagic/inventory/queries.py`](../src/repomagic/inventory/queries.py) + MCP handlers in [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py) (tests in [`tests/test_mcp_inventory.py`](../tests/test_mcp_inventory.py)); Zoekt: [`src/repomagic/zoekt/`](../src/repomagic/zoekt/) + Docker service in [`docker/compose.yml`](../docker/compose.yml) (tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py))
 - Production Zoekt deploy (hardening)
-- Eval harness specialist agents + suite reporting at scale  
-- Optional barium attachment model  
+- R3 chi-sqlx full path suite (labels only today; cut from P6 appetite)
+- Eval harness specialist agents + suite reporting at scale
+- Incremental / multi-repo operator scale (~1000 repos)
+- Optional barium attachment model
+- Config-sink pack (Go/Python getenv heuristics)
 
-~~Alembic migrations, SQLAlchemy models, Neo4j/Postgres writer libraries~~ → P5 scopes 37–40 (shipped; test-only wiring)
+Shaped on **cycle-5-product-proof** (P6 pitch):
 
-~~Tech choices (graph DB product, embed vs server, etc.) follow after v0 wedge contracts are clear.~~ Graph structure store locked to **Neo4j CE** in H2 scope 33; provenance remains Postgres 3NF.
+- ~~Operator ingest CLI contract~~ → [INGEST_CLI.md](./INGEST_CLI.md) (P6 scope 59; `uv run repomagic-ingest`)
+- ~~Dual-store path proof (R2 + control)~~ → [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) (P6 scope 60)
 
 ---
 
 ## Changelog
+
+### 0.1.20
+
+- P6 scope 59: Operator ingest CLI — [`src/repomagic/ingest/cli.py`](../src/repomagic/ingest/cli.py) (`uv run repomagic-ingest`); checkout-relative source paths in [`src/repomagic/repos/collect.py`](../src/repomagic/repos/collect.py).
+- P6 scope 60: Dual-store R2 + control path proof — [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py); dedupe unresolved writes in [`src/repomagic/graph/writers.py`](../src/repomagic/graph/writers.py).
+
+### 0.1.19
+
+- P6 shaping: dual-store product proof pitch scoped on `cycle-5-product-proof`; [INGEST_CLI.md](./INGEST_CLI.md) contract + path-proof test plan; [MVP.md](./MVP.md) and this doc § Current wedge updated; P5 shipped; P4 deferred language removed; R3 full path cut from P6 appetite.
 
 ### 0.1.18
 

@@ -68,6 +68,17 @@ uv run repomagic-shapeup status
 uv run pytest tests/test_config.py -q
 ```
 
+### 6. Index a repo and query via MCP
+
+After infrastructure is up and migrations applied:
+
+```bash
+uv run repomagic-ingest eval/fixtures/same-file-chain
+uv run repomagic-mcp
+```
+
+Use MCP tools `path`, `callers`, `callees`, `repo_info`, `list_files`, `find_symbol`, `search`, and `read_chunk` against the ingested checkout. See [docs/INGEST_CLI.md](docs/INGEST_CLI.md).
+
 ## Quick reference
 
 ```bash

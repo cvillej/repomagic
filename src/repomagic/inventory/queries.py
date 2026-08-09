@@ -22,23 +22,19 @@ from repomagic.mcp.inventory_contract import (
     RepoInfoResult,
     SymbolMatch,
 )
-from repomagic.config import find_repo_root
 from repomagic.repos.collect import repo_path
 from repomagic.stages.ir import Location, SymbolKind
 
 
-def _storage_path_prefix(repo_key: str) -> str:
-    """Prefix for paths stored relative to the repomagic repo root."""
-    root = find_repo_root()
-    resolved = repo_path(repo_key).resolve()
-    rel = resolved.relative_to(root).as_posix()
-    return f"{rel.rstrip('/')}/"
+def _normalize_path_prefix(path_prefix: str) -> str:
+    return path_prefix.strip().strip("/")
 
 
-def _to_repo_relative_path(stored_path: str, storage_prefix: str) -> str:
-    if stored_path.startswith(storage_prefix):
-        return stored_path[len(storage_prefix) :]
-    return stored_path
+def _file_path_matches_prefix(stored_path: str, path_prefix: str) -> bool:
+    normalized = _normalize_path_prefix(path_prefix)
+    if not normalized:
+        return True
+    return stored_path == normalized or stored_path.startswith(f"{normalized}/")
 
 
 def lookup_repo(session: Session, repo_key: str) -> Repo | None:
@@ -143,23 +139,24 @@ def query_list_files(session: Session, request: ListFilesRequest) -> ListFilesRe
     if index_run_id is None:
         return ListFilesResult(found=True, files=[])
 
-    storage_prefix = _storage_path_prefix(request.repo)
-    normalized_prefix = request.path_prefix.rstrip("/")
-    query_prefix = storage_prefix if not normalized_prefix else f"{storage_prefix}{normalized_prefix}"
+    normalized_prefix = _normalize_path_prefix(request.path_prefix)
     stmt = (
         select(File)
         .where(
             File.repo_id == repo.id,
             File.index_run_id == index_run_id,
-            File.path.like(f"{query_prefix}%"),
         )
         .order_by(File.path)
         .limit(request.limit)
     )
-    files = session.scalars(stmt).all()
+    files = [
+        file
+        for file in session.scalars(stmt).all()
+        if _file_path_matches_prefix(file.path, normalized_prefix)
+    ]
     entries = [
         FileEntry(
-            path=_to_repo_relative_path(file.path, storage_prefix),
+            path=file.path,
             language=file.language,
             size_bytes=file.size_bytes,
         )
@@ -193,11 +190,10 @@ def query_find_symbol(session: Session, request: FindSymbolRequest) -> FindSymbo
         stmt = stmt.where(Symbol.kind.in_(kind_values))
 
     rows = session.execute(stmt).all()
-    storage_prefix = _storage_path_prefix(request.repo)
     matches = [
         SymbolMatch(
             location=Location(
-                file=_to_repo_relative_path(file.path, storage_prefix),
+                file=file.path,
                 start_line=symbol.start_line,
                 end_line=symbol.end_line,
                 symbol=_display_symbol(symbol.name, symbol.receiver),

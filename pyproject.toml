@@ -28,6 +28,7 @@ dev = [
 [project.scripts]
 repomagic-mcp = "repomagic.mcp.server:main"
 repomagic-shapeup = "repomagic.shapeup.cli:app"
+repomagic-ingest = "repomagic.ingest.cli:cli_entry"
 
 [build-system]
 requires = ["hatchling"]
@@ -47,6 +48,7 @@ target-version = "py312"
 "tests/conftest.py" = ["BLE001"]
 "tests/test_graph_writers.py" = ["BLE001"]
 "tests/test_plan_audit.py" = ["BLE001"]
+"src/repomagic/ingest/cli.py" = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
