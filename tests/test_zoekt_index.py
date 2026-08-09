@@ -108,3 +108,43 @@ def test_write_and_load_stored_fingerprint(index_dir: Path) -> None:
     write_stored_fingerprint(index_dir, "eval/fixtures/a", "abc123")
     assert load_stored_fingerprint(index_dir, "eval/fixtures/a") == "abc123"
     assert load_stored_fingerprint(index_dir, "eval/fixtures/b") is None
+
+
+def test_index_repo_git_uses_zoekt_git_index(tmp_path: Path, index_dir: Path) -> None:
+    import os
+    import subprocess
+
+    repo = tmp_path / "git-fixture"
+    repo.mkdir()
+    (repo / "main.go").write_text("package main\n\nfunc GitIndexed() {}\n", encoding="utf-8")
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "add", "main.go"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "commit", "-m", "init"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        env={
+            **os.environ,
+            "GIT_AUTHOR_NAME": "test",
+            "GIT_AUTHOR_EMAIL": "test@example.com",
+            "GIT_COMMITTER_NAME": "test",
+            "GIT_COMMITTER_EMAIL": "test@example.com",
+        },
+    )
+    docker_calls: list[list[str]] = []
+
+    def fake_docker(command: list[str]) -> None:
+        docker_calls.append(command)
+
+    result = index_repo(str(repo.resolve()), index_dir=index_dir, run_docker=fake_docker)
+    assert result.skipped is False
+    assert result.index_mode == "git"
+    assert result.revision is not None
+    assert len(docker_calls) == 1
+    assert "zoekt-git-index" in docker_calls[0]
+    assert "-branches" in docker_calls[0]
+
+    second = index_repo(str(repo.resolve()), index_dir=index_dir, run_docker=fake_docker)
+    assert second.skipped is True
+    assert len(docker_calls) == 1

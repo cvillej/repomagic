@@ -12,7 +12,7 @@ Multi-language product complete on the H1 conveyor:
 4. ~~**P16** — incremental Zoekt indexing~~ **Shipped**
 5. ~~**P17** — cross-repo Zoekt search~~ **Shipped** ([P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md); commit-aware cut → **P20** H2)
 
-Then **`next` → idle**. H3-vision remains strategic north star (not on conveyor). **P20** (commit-aware Zoekt) is shaped on H2 — not on the H1 conveyor until the betting table places it.
+Then **`next` → idle** (H1 conveyor complete). **P20** commit-aware Zoekt **shipped** — [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md). H3-vision remains strategic north star (not on conveyor).
 
 ## Language matrix
 
@@ -39,10 +39,11 @@ Then **`next` → idle**. H3-vision remains strategic north star (not on conveyo
 | P19 | TS/JS stages + Express pack + R5/R6 — [P19_PATH_FIDELITY.md](./P19_PATH_FIDELITY.md) |
 | P16 | Incremental Zoekt (cheap reindex + skip) — [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) |
 | P17 | Cross-repo Zoekt search — [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) |
+| P20 | Commit-aware Zoekt search — [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md) |
 
 ## H1 conveyor (remaining)
 
-**Idle** — conveyor **P14 → P18 → P19 → P16 → P17** complete. Commit-aware Zoekt remains **P20** (H2 shaped; not on H1 conveyor until betting table).
+**Idle** — conveyor **P14 → P18 → P19 → P16 → P17 → P20** complete.
 
 ## Killed / out of plan
 

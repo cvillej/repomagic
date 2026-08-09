@@ -246,6 +246,7 @@ def handle_search(
     repos: list[str] | None = None,
     limit: int = 50,
     case_sensitive: bool = False,
+    revision: str | None = None,
     *,
     _zoekt_client: ZoektClient | None = None,
 ) -> dict[str, Any]:
@@ -256,6 +257,7 @@ def handle_search(
         query=query,
         limit=limit,
         case_sensitive=case_sensitive,
+        revision=revision,
     )
     result = _run_zoekt_query(query_search, request, zoekt_client=_zoekt_client)
     return result.model_dump(mode="json")
@@ -268,6 +270,7 @@ def handle_read_chunk(
     end_line: int | None = None,
     context_lines: int = 5,
     max_bytes: int = 16384,
+    revision: str | None = None,
     *,
     _zoekt_client: ZoektClient | None = None,
 ) -> dict[str, Any]:
@@ -280,6 +283,7 @@ def handle_read_chunk(
         end_line=end_line,
         context_lines=context_lines,
         max_bytes=max_bytes,
+        revision=revision,
     )
     result = query_read_chunk(request)
     return result.model_dump(mode="json")
@@ -418,6 +422,7 @@ def search(
     repos: list[str] | None = None,
     limit: int = 50,
     case_sensitive: bool = False,
+    revision: str | None = None,
 ) -> dict[str, Any]:
     """Lexical search over one or more indexed repos via a Zoekt-style query string."""
     return handle_search(
@@ -426,6 +431,7 @@ def search(
         repos=repos,
         limit=limit,
         case_sensitive=case_sensitive,
+        revision=revision,
     )
 
 
@@ -437,6 +443,7 @@ def read_chunk(
     end_line: int | None = None,
     context_lines: int = 5,
     max_bytes: int = 16384,
+    revision: str | None = None,
 ) -> dict[str, Any]:
     """Read a slice of source file content around a location."""
     return handle_read_chunk(
@@ -446,6 +453,7 @@ def read_chunk(
         end_line=end_line,
         context_lines=context_lines,
         max_bytes=max_bytes,
+        revision=revision,
     )
 
 

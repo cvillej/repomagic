@@ -34,7 +34,7 @@ The **long-term charter** above applies to the full system. **What we build now*
 - **Shipped (P19):** TS/JS pack + R5/R6 path proofs — [P19_PATH_FIDELITY.md](./P19_PATH_FIDELITY.md)
 - **Shipped (P16):** incremental Zoekt (cheap reindex + skip-if-unchanged) — [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md)
 - **Shipped (P17):** cross-repo Zoekt search (`repos=` + `SearchHit.repo`) — [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md)
-- **Deferred (Shape Up):** commit-aware Zoekt (**P20**, H2). Zoekt operator hardening (**P12**) → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md). Evidence: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
+- **Shipped (Shape Up):** commit-aware Zoekt (**P20**) → [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md). Zoekt operator hardening (**P12**) → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md). Evidence: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
 - **Config-sink pack (P10, shipped):** R1 Settings + R2 config→DB open — see [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md).
 
 Project plan and bets live in the Shape Up database (`uv run repomagic-shapeup next`), not in markdown roadmaps.

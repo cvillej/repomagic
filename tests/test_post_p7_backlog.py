@@ -14,7 +14,7 @@ from repomagic.shapeup.models import (
     PitchStatus,
     ScopeStatus,
 )
-from repomagic.shapeup.service import CYCLE7_NAME, ShapeUpService
+from repomagic.shapeup.service import CYCLE7_NAME, CYCLE8_NAME, ShapeUpService
 
 
 def _ensure_plan(svc: ShapeUpService) -> None:
@@ -83,13 +83,17 @@ def test_ensure_post_p7_backlog_idempotent(shapeup_session) -> None:
     assert p16 is not None and p17 is not None
     # P16 may already be shipped (DONE) in fixture DBs after closeout.
     assert p16.status in {PitchStatus.SHAPED, PitchStatus.DONE}
-    assert p17.status in {PitchStatus.SHAPED, PitchStatus.BET}
+    assert p17.status in {PitchStatus.SHAPED, PitchStatus.BET, PitchStatus.DONE}
     assert "cross-repo" in p17.title.lower()
     assert "commit-aware" not in p17.title.lower()
     assert "P20" in (p17.no_gos_md or "")
     assert p20 is not None
-    assert p20.status == PitchStatus.SHAPED
+    assert p20.status in {PitchStatus.SHAPED, PitchStatus.BET, PitchStatus.DONE}
     assert "commit-aware" in p20.title.lower()
+
+    p20_scopes = svc.list_scopes_for_pitch("P20")
+    if p20.status != PitchStatus.DONE:
+        assert any("contract delta" in s.name for s in p20_scopes)
 
     deps = _labeled_deps(shapeup_session)
     assert ("P13", "P12") in deps
@@ -134,10 +138,33 @@ def test_ensure_post_p7_backlog_idempotent(shapeup_session) -> None:
     assert not obsolete or all(s.status == ScopeStatus.CUT for s in obsolete)
 
 
+def _clear_p20_in_progress(shapeup_session) -> None:
+    """Stop P20 cycle-8 work from dominating whats_next in isolated tests."""
+    cycle8 = shapeup_session.scalar(select(Cycle).where(Cycle.name == CYCLE8_NAME))
+    if cycle8 is not None:
+        cycle8.phase = CyclePhase.CLOSED
+    p20 = shapeup_session.scalar(select(Pitch).where(Pitch.external_id == "P20"))
+    if p20 is None:
+        return
+    for bet in shapeup_session.scalars(
+        select(Bet).where(
+            Bet.pitch_id == p20.id,
+            Bet.decision == BetDecision.BET,
+        )
+    ).all():
+        bet.circuit_breaker = CircuitBreaker.SHIPPED
+        for scope in bet.scopes:
+            if scope.status not in (ScopeStatus.DONE, ScopeStatus.CUT):
+                scope.status = ScopeStatus.DONE
+    p20.status = PitchStatus.DONE
+    shapeup_session.flush()
+
+
 def test_whats_next_p12_after_place_bet(shapeup_session) -> None:
     svc = ShapeUpService(shapeup_session)
     _ensure_plan(svc)
     _clear_in_progress_bets(shapeup_session)
+    _clear_p20_in_progress(shapeup_session)
 
     # Dependencies for P12 must be done when present.
     for eid in ("P11", "P15"):
@@ -158,6 +185,9 @@ def test_whats_next_p12_after_place_bet(shapeup_session) -> None:
     for scope in bet.scopes:
         if scope.status in (ScopeStatus.DONE, ScopeStatus.CUT):
             scope.status = ScopeStatus.UNSTARTED
+    cycle7 = shapeup_session.scalar(select(Cycle).where(Cycle.name == CYCLE7_NAME))
+    assert cycle7 is not None
+    cycle7.phase = CyclePhase.BUILDING
     shapeup_session.flush()
 
     rec = svc.whats_next()
@@ -170,6 +200,7 @@ def test_activate_unlocks_only_next_ready_bet(shapeup_session) -> None:
     svc = ShapeUpService(shapeup_session)
     _ensure_plan(svc)
     _clear_in_progress_bets(shapeup_session)
+    _clear_p20_in_progress(shapeup_session)
 
     for eid in ("P11", "P15", "P12"):
         pitch = svc.get_pitch(eid)
@@ -187,13 +218,19 @@ def test_activate_unlocks_only_next_ready_bet(shapeup_session) -> None:
             scope.status = ScopeStatus.DONE
     p12.status = PitchStatus.DONE
 
-    # Ensure later pitches have STOPPED bets with open scopes.
-    svc.ensure_post_p7_backlog_plan()
+    # Reshape later pitches so scope seeding runs, then seed STOPPED bets.
     for eid in ("P13", "P14", "P18", "P19", "P16", "P17"):
         pitch = svc.get_pitch(eid)
         assert pitch is not None
         if pitch.status == PitchStatus.DONE:
             pitch.status = PitchStatus.SHAPED
+    shapeup_session.flush()
+
+    svc.ensure_post_p7_backlog_plan()
+    _clear_p20_in_progress(shapeup_session)
+    for eid in ("P13", "P14", "P18", "P19", "P16", "P17"):
+        pitch = svc.get_pitch(eid)
+        assert pitch is not None
         bet = svc.ensure_bet_on_cycle(
             pitch_external_id=eid,
             cycle_name=CYCLE7_NAME,
@@ -202,11 +239,28 @@ def test_activate_unlocks_only_next_ready_bet(shapeup_session) -> None:
         for scope in bet.scopes:
             if scope.status in (ScopeStatus.DONE, ScopeStatus.CUT):
                 scope.status = ScopeStatus.UNSTARTED
-    shapeup_session.flush()
-
+    p13_bet = svc.ensure_bet_on_cycle(
+        pitch_external_id="P13",
+        cycle_name=CYCLE7_NAME,
+        circuit_breaker=CircuitBreaker.STOPPED,
+    )
     cycle7 = shapeup_session.scalar(select(Cycle).where(Cycle.name == CYCLE7_NAME))
     assert cycle7 is not None
     cycle7.phase = CyclePhase.BUILDING
+    assert p13_bet.scopes, "P13 bet should have scopes after seeding"
+    assert p13_bet.circuit_breaker == CircuitBreaker.STOPPED
+    assert p13_bet.cycle.phase != CyclePhase.CLOSED
+    open_scopes = [s for s in p13_bet.scopes if s.status in (ScopeStatus.UNSTARTED, ScopeStatus.UPHILL, ScopeStatus.DOWNHILL)]
+    assert open_scopes, f"P13 needs open scopes, got {[s.status for s in p13_bet.scopes]}"
+    shapeup_session.flush()
+
+    from repomagic.shapeup.queries import collect_shaped_ready_pitches, collect_stopped_ready_bets
+
+    stopped = collect_stopped_ready_bets(shapeup_session)
+    assert stopped, (
+        f"expected stopped bets, shaped={[(p.external_id) for p in collect_shaped_ready_pitches(shapeup_session)]}"
+    )
+    assert stopped[0].pitch.external_id == "P13"
 
     rec = svc.whats_next()
     assert rec.mode == "activate_stopped"

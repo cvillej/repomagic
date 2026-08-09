@@ -47,6 +47,7 @@ from repomagic.shapeup.queries import (
 )
 
 CYCLE7_NAME = "cycle-7-post-p7-backlog"
+CYCLE8_NAME = "cycle-8-p20-commit-aware"
 
 
 @dataclass(frozen=True)
@@ -1146,6 +1147,7 @@ class ShapeUpService:
                 self.add_pitch_dependency("P12", depends_on)
 
         self._ensure_post_p7_scopes()
+        self._ensure_p20_scopes()
 
     def _ensure_post_p7_scopes(self) -> None:
         """Seed STOPPED (or preserve IN_PROGRESS) scopes for P12–P19 on cycle-7."""
@@ -1393,6 +1395,61 @@ class ShapeUpService:
                     scope.description = description
                 if scope.sort_order != order:
                     scope.sort_order = order
+        self.session.flush()
+
+    def _ensure_p20_scopes(self) -> None:
+        """Seed scopes for P20 on cycle-8 (commit-aware Zoekt)."""
+        cycle_name = CYCLE8_NAME
+        if self.session.scalar(select(Cycle).where(Cycle.name == cycle_name)) is None:
+            return
+        pitch = get_pitch_by_external_id(self.session, "P20")
+        if pitch is None or pitch.status == PitchStatus.DONE:
+            return
+        p20_scopes = (
+            (
+                "P20 design note + Zoekt MCP contract delta",
+                1,
+                "docs/P20_ZOEKT_COMMIT_AWARE.md + revision fields in "
+                "zoekt_contract.py and ZOEKT_MCP_CONTRACT.md; schemas exported.",
+            ),
+            (
+                "Git-backed Zoekt indexer",
+                2,
+                "index_repo runs zoekt-git-index for git checkouts; ingest "
+                "path works; index invocation tests.",
+            ),
+            (
+                "Query layer + MCP wiring",
+                3,
+                "build_zoekt_query/query_search honor revision; git-backed "
+                "query_read_chunk; MCP handlers wired.",
+            ),
+            (
+                "Live revision-consistency proof",
+                4,
+                "Soft-skip live test: index at SHA A, search+read at A "
+                "succeed; working-tree drift does not poison read.",
+            ),
+            (
+                "Docs closeout",
+                5,
+                "ARCHITECTURE/MVP/CHARTER/DELIVERY_AND_GAPS/INGEST_CLI/P17 "
+                "pointers; bet shipped.",
+            ),
+        )
+        for name, order, description in p20_scopes:
+            scope = self.add_scope_on_cycle(
+                pitch_external_id="P20",
+                cycle_name=cycle_name,
+                name=name,
+                description=description,
+                sort_order=order,
+                circuit_breaker=CircuitBreaker.STOPPED,
+            )
+            if scope.description != description:
+                scope.description = description
+            if scope.sort_order != order:
+                scope.sort_order = order
         self.session.flush()
 
     def apply_plan_audit(self) -> None:

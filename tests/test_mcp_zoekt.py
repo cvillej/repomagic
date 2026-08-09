@@ -114,6 +114,24 @@ def test_build_zoekt_query_multi_repo_or_filter() -> None:
     )
 
 
+def test_build_zoekt_query_includes_branch_filter_for_revision() -> None:
+    from repomagic.zoekt.queries import build_zoekt_query
+
+    revision = "abc123def4567890abcdef1234567890abcdef12"
+    request = SearchRequest(
+        repo=CONTROL_REPO,
+        query="func Entry",
+        revision=revision,
+        limit=10,
+    )
+    zoekt_query = build_zoekt_query(
+        request,
+        [zoekt_repo_name(CONTROL_REPO)],
+        revision=revision,
+    )
+    assert f"branch:{revision}" in zoekt_query
+
+
 def test_search_multi_repo_maps_repository_to_hit_repo() -> None:
     repo_a = zoekt_repo_name(CONTROL_REPO)
     repo_b = zoekt_repo_name(SECOND_REPO)

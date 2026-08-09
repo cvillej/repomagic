@@ -234,7 +234,7 @@ Deferred to **later bets**:
 - ~~Eval harness local suite runner~~ → [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) (`uv run repomagic-eval`)
 - ~~Dev harness improve loop (Cursor roles + HITL)~~ → [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) (`uv run repomagic-harness`)
 - Eval harness specialist fleet / automated Labeler at scale
-- ~~Incremental Zoekt indexing~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) (cheap reindex + skip-if-unchanged); ~~cross-repo search~~ → [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) (multi-repo `repos=` + `SearchHit.repo`); commit-aware → **P20**
+- ~~Incremental Zoekt indexing~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) (cheap reindex + skip-if-unchanged); ~~cross-repo search~~ → [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) (multi-repo `repos=` + `SearchHit.repo`); ~~commit-aware~~ → [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md)
 - ~~Optional barium attachment model~~ — **killed** (H3-barium); see [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md)
 - ~~R3 Get/Read path if cut from P7 appetite~~ → P9
 - ~~R2 delete path cases~~ → P9
@@ -285,7 +285,7 @@ Shaped on **cycle-7-post-p7-backlog** (P12 pitch):
 - ~~Zoekt operator hardening~~ → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) (runbook, `error` codes on `search`/`read_chunk`)
 - ~~Incremental Zoekt indexing~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) ([`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py); proof [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py))
 - ~~Cross-repo Zoekt search~~ → [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) (proof [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py))
-- Deferred scale: **P20** commit-aware search (H2)
+- ~~P20 commit-aware search~~ → [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md) (shipped)
 
 Shaped on **cycle-7-post-p7-backlog** (P16 pitch):
 
@@ -305,7 +305,8 @@ Shaped on **cycle-7-post-p7-backlog** (P13 pitch):
 ### 0.1.26
 
 - P16: incremental Zoekt indexing shipped — cheap per-repo reindex + skip-if-unchanged; [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md), proof [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py).
-- P17: cross-repo Zoekt search shipped — multi-repo `repos=` + `SearchHit.repo`; [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md), proof [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py); commit-aware deferred to **P20** (H2).
+- P17: cross-repo Zoekt search shipped — multi-repo `repos=` + `SearchHit.repo`; [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md), proof [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py).
+- P20: commit-aware Zoekt search shipped — optional `revision` on search/read, git-backed indexer + `read_chunk`; [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md), proof [`tests/test_zoekt_commit_aware_proof.py`](../tests/test_zoekt_commit_aware_proof.py).
 
 ### 0.1.25
 

@@ -47,6 +47,19 @@
       "default": null,
       "description": "Multiple repo handles to search in one call.",
       "title": "Repos"
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Git revision (SHA or ref) to search. Omit to use the revision indexed for this repo (HEAD at index time for git-backed indexes).",
+      "title": "Revision"
     }
   },
   "required": [

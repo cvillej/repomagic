@@ -15,6 +15,10 @@ class SearchHit(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     repo: str = Field(description="Repo handle for this hit; pass to read_chunk.")
+    revision: str | None = Field(
+        default=None,
+        description="Git revision for this hit; pass to read_chunk for revision-consistent reads.",
+    )
     location: Location
     snippet: str
     score: float | None = None
@@ -36,6 +40,13 @@ class SearchRequest(BaseModel):
     query: str = Field(description="Zoekt query string.")
     limit: int = Field(default=50, description="Maximum hits returned.")
     case_sensitive: bool = Field(default=False, description="Case-sensitive search when true.")
+    revision: str | None = Field(
+        default=None,
+        description=(
+            "Git revision (SHA or ref) to search. Omit to use the revision indexed "
+            "for this repo (HEAD at index time for git-backed indexes)."
+        ),
+    )
 
     @model_validator(mode="after")
     def _validate_repo_selector(self) -> Self:
@@ -75,6 +86,13 @@ class ReadChunkRequest(BaseModel):
     repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
     file: str = Field(description="Repo-relative file path.")
     start_line: int = Field(description="1-based start line for the chunk.")
+    revision: str | None = Field(
+        default=None,
+        description=(
+            "Git revision (SHA or ref) to read. Omit to use the indexed revision "
+            "when the repo was git-indexed; otherwise reads the working tree."
+        ),
+    )
     end_line: int | None = Field(
         default=None,
         description="1-based end line (inclusive); omit for single-line read.",

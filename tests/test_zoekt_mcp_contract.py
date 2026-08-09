@@ -267,6 +267,39 @@ def test_search_request_accepts_repos() -> None:
     ]
 
 
+def test_search_request_accepts_revision() -> None:
+    req = SearchRequest.model_validate(
+        {
+            "repo": "eval/fixtures/same-file-chain",
+            "query": "func Entry",
+            "revision": "abc123def456",
+        }
+    )
+    assert req.revision == "abc123def456"
+
+
+def test_search_hit_includes_revision() -> None:
+    hit = SearchHit(
+        repo="eval/fixtures/same-file-chain",
+        revision="abc123def456",
+        location=Location(file="chain.go", start_line=6),
+        snippet="func Entry() {",
+    )
+    assert hit.revision == "abc123def456"
+
+
+def test_read_chunk_request_accepts_revision() -> None:
+    req = ReadChunkRequest.model_validate(
+        {
+            "repo": "eval/fixtures/same-file-chain",
+            "file": "chain.go",
+            "start_line": 6,
+            "revision": "abc123def456",
+        }
+    )
+    assert req.revision == "abc123def456"
+
+
 def test_search_request_rejects_empty_repos() -> None:
     with pytest.raises(ValidationError):
         SearchRequest.model_validate({"repos": [], "query": "func Entry"})

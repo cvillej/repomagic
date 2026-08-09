@@ -108,6 +108,7 @@ A single lexical match from Zoekt — location + snippet, not a structural claim
 | Field | Required | Description |
 |-------|----------|-------------|
 | `repo` | yes | Repo handle for this hit — pass to `read_chunk` |
+| `revision` | no | Git revision (SHA) for this hit — pass to `read_chunk` for revision-consistent reads |
 | `location` | yes | File path + line span of the match |
 | `snippet` | yes | Matching line or short context (typically one line) |
 | `score` | no | Zoekt relevance score when available; higher = better match |
@@ -131,8 +132,9 @@ Maps to ARCHITECTURE product requirement: *MCP tools for live search over indexe
 | `query` | string | required | Zoekt-style query (see query surface) |
 | `limit` | integer | `50` | Maximum hits returned |
 | `case_sensitive` | boolean | `false` | Case-sensitive literal matching when true |
+| `revision` | string | omit | Git SHA or ref to search; omit to use indexed revision (HEAD at index time for git-backed repos) |
 
-**Validation:** exactly one of non-empty `repo` or non-empty `repos`; reject both or neither.
+**Validation:** exactly one of non-empty `repo` or non-empty `repos`; reject both or neither. `revision` is only valid with single-repo `repo` (not `repos`).
 
 ### Result
 
@@ -159,7 +161,7 @@ Maps to ARCHITECTURE product requirement: *MCP tools for live search over indexe
 |-------|----------|-------------|
 | `found` | yes | `false` when search cannot run (see `error`); other fields omitted or empty |
 | `hits` | when found | Sorted by relevance descending (then file, then line); empty when query matches nothing |
-| `error` | when not found | HITL codes: `repo_not_found`, `not_indexed`, `zoekt_unavailable`, `zoekt_request_failed` |
+| `error` | when not found | HITL codes: `repo_not_found`, `not_indexed`, `zoekt_unavailable`, `zoekt_request_failed`, `revision_not_available`, `invalid_revision` |
 
 **Semantics:**
 
@@ -186,6 +188,7 @@ Read a slice of source file content around a location so agents can inspect a se
 | `end_line` | integer | omit | 1-based end line (inclusive); when omitted, derive from `context_lines` |
 | `context_lines` | integer | `5` | Lines of context above and below anchor when `end_line` omitted |
 | `max_bytes` | integer | `16384` | Maximum bytes of content returned |
+| `revision` | string | omit | Git SHA or ref to read; omit for indexed revision on git-backed repos |
 
 ### Result
 
@@ -208,13 +211,14 @@ Read a slice of source file content around a location so agents can inspect a se
 | `location` | when found | Span actually read (may differ from request when clamped to file bounds) |
 | `content` | when found | Raw file text for the span; newline-preserving |
 | `truncated` | when found | `true` when `max_bytes` cap cut content short |
-| `error` | when not found | `repo_not_found` or `file_not_found` |
+| `error` | when not found | `repo_not_found`, `file_not_found`, `revision_not_available`, `invalid_revision` |
 
 **Semantics:**
 
-- `found=false` when repo unknown or file path does not exist in the indexed tree (`error` set).
+- `found=false` when repo unknown or file path does not exist at the resolved revision (`error` set).
 - When `end_line` is omitted, read `[start_line - context_lines, start_line + context_lines]` clamped to file bounds (minimum line 1).
-- Content is read from the indexed checkout on disk, not from Zoekt index bytes alone.
+- When a git-backed index exists, content is read via `git show` at the resolved revision — not the working tree.
+- When no git revision applies, content is read from the working tree on disk (P16/P17 behavior).
 - Does not parse or resolve symbols — use inventory `find_symbol` or structure tools for symbol facts.
 
 ---
@@ -230,7 +234,7 @@ Read a slice of source file content around a location so agents can inspect a se
 | ~~P16~~ | ~~Incremental Zoekt indexing~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) |
 | ~~P17 scope 849~~ | ~~Cross-repo search contract~~ → [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) |
 | ~~P17 scope 967–968~~ | ~~Cross-repo query layer + live proof~~ → [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md), [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py) |
-| **P20** / Later | Commit-aware search (requires git indexer + git-backed `read_chunk`) |
+| ~~P20~~ | ~~Commit-aware search~~ → [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md), [`tests/test_zoekt_commit_aware_proof.py`](../tests/test_zoekt_commit_aware_proof.py) |
 | Later | Symbol-definition-only mode |
 | Out of scope | Call edges, confidence tiers, graph traversal, barium evidence in search responses |
 
@@ -411,6 +415,10 @@ Implementers should treat **Pydantic models in [`src/repomagic/mcp/zoekt_contrac
 ---
 
 ## Changelog
+
+### 0.5.0
+
+- P20 shipped: optional `revision` on search/read; git-backed indexer + `read_chunk`; live proof [`tests/test_zoekt_commit_aware_proof.py`](../tests/test_zoekt_commit_aware_proof.py) — [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md)
 
 ### 0.4.0
 

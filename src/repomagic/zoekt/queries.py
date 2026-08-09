@@ -7,6 +7,7 @@ import re
 import urllib.error
 from typing import Any
 
+from repomagic.config import get_settings
 from repomagic.mcp.zoekt_contract import (
     ReadChunkRequest,
     ReadChunkResult,
@@ -17,7 +18,14 @@ from repomagic.mcp.zoekt_contract import (
 from repomagic.repos.collect import repo_path
 from repomagic.stages.ir import Location
 from repomagic.zoekt.client import ZoektClient
-from repomagic.zoekt.index import resolve_repo_tree, zoekt_repo_name
+from repomagic.zoekt.git import GitError, is_git_checkout, read_file_at_revision, resolve_git_revision
+from repomagic.zoekt.index import (
+    load_stored_revision,
+    resolve_index_dir,
+    resolve_repo_tree,
+    resolve_zoekt_query_name,
+    zoekt_repo_name,
+)
 
 # MCP / harness HITL codes (docs/P12_ZOEKT_HARDENING.md)
 ERROR_REPO_NOT_FOUND = "repo_not_found"
@@ -25,6 +33,8 @@ ERROR_NOT_INDEXED = "not_indexed"
 ERROR_ZOEKT_UNAVAILABLE = "zoekt_unavailable"
 ERROR_ZOEKT_REQUEST_FAILED = "zoekt_request_failed"
 ERROR_FILE_NOT_FOUND = "file_not_found"
+ERROR_REVISION_NOT_AVAILABLE = "revision_not_available"
+ERROR_INVALID_REVISION = "invalid_revision"
 
 
 def _decode_zoekt_bytes(value: Any) -> str:
@@ -51,7 +61,36 @@ def _extract_symbol(snippet: str) -> str | None:
     return match.group(1) or match.group(2)
 
 
-def build_zoekt_query(request: SearchRequest, repo_names: list[str]) -> str:
+def resolve_search_revision(
+    repo_tree: Path,
+    repo_name: str,
+    *,
+    requested_revision: str | None,
+) -> tuple[str | None, str | None]:
+    """Return (resolved_revision, error_code) for search/read."""
+    index_dir = resolve_index_dir(get_settings())
+    stored_revision = load_stored_revision(index_dir, repo_name)
+
+    if requested_revision is not None:
+        if not is_git_checkout(repo_tree):
+            return None, ERROR_REVISION_NOT_AVAILABLE
+        try:
+            return resolve_git_revision(repo_tree, requested_revision), None
+        except GitError:
+            return None, ERROR_INVALID_REVISION
+
+    if stored_revision is not None:
+        return stored_revision, None
+
+    return None, None
+
+
+def build_zoekt_query(
+    request: SearchRequest,
+    repo_names: list[str],
+    *,
+    revision: str | None = None,
+) -> str:
     """Translate an MCP search request into a Zoekt query string."""
     if not repo_names:
         msg = "At least one Zoekt repo name is required."
@@ -63,13 +102,16 @@ def build_zoekt_query(request: SearchRequest, repo_names: list[str]) -> str:
     if request.case_sensitive:
         parts.append("case:yes")
 
+    if revision is not None:
+        parts.append(f"branch:{revision}")
+
     if user_query.startswith("regex:"):
         parts.append(user_query)
     else:
         lowered = user_query.lower()
         has_field = any(
             token in lowered
-            for token in ("file:", "f:", "lang:", "regex:", "content:", "c:", "sym:")
+            for token in ("file:", "f:", "lang:", "regex:", "content:", "c:", "sym:", "branch:", "b:")
         )
         if has_field:
             parts.append(user_query)
@@ -144,6 +186,7 @@ def _parse_search_hits(
     repo_name_to_handle: dict[str, str],
     fallback_repo: str | None = None,
     limit: int,
+    revision: str | None = None,
 ) -> list[SearchHit]:
     result = payload.get("Result")
     files = result.get("Files") if isinstance(result, dict) else payload.get("Files")
@@ -181,6 +224,7 @@ def _parse_search_hits(
             hits.append(
                 SearchHit(
                     repo=hit_repo,
+                    revision=revision,
                     location=Location(
                         file=file_name,
                         start_line=line_number,
@@ -210,21 +254,54 @@ def query_search(client: ZoektClient, request: SearchRequest) -> SearchResult:
         except FileNotFoundError:
             return SearchResult(found=False, error=ERROR_REPO_NOT_FOUND)
 
+    if request.revision is not None:
+        if len(handles) != 1:
+            return SearchResult(found=False, error=ERROR_REVISION_NOT_AVAILABLE)
+        try:
+            repo_tree = resolve_repo_tree(handles[0])
+        except FileNotFoundError:
+            return SearchResult(found=False, error=ERROR_REPO_NOT_FOUND)
+        resolved_revision, revision_error = resolve_search_revision(
+            repo_tree,
+            zoekt_repo_name(handles[0]),
+            requested_revision=request.revision,
+        )
+        if revision_error is not None:
+            return SearchResult(found=False, error=revision_error)
+    else:
+        resolved_revision = None
+        if len(handles) == 1:
+            try:
+                repo_tree = resolve_repo_tree(handles[0])
+                resolved_revision, revision_error = resolve_search_revision(
+                    repo_tree,
+                    zoekt_repo_name(handles[0]),
+                    requested_revision=None,
+                )
+                if revision_error is not None:
+                    return SearchResult(found=False, error=revision_error)
+            except FileNotFoundError:
+                return SearchResult(found=False, error=ERROR_REPO_NOT_FOUND)
+
     if not client.is_available():
         return SearchResult(found=False, error=ERROR_ZOEKT_UNAVAILABLE)
 
     repo_name_to_handle: dict[str, str] = {}
     for handle in handles:
-        repo_name = zoekt_repo_name(handle)
-        repo_name_to_handle[repo_name] = handle
+        zoekt_name = resolve_zoekt_query_name(handle)
+        repo_name_to_handle[zoekt_name] = handle
         try:
-            indexed = repo_is_indexed(client, repo_name)
+            indexed = repo_is_indexed(client, zoekt_name)
         except Exception as exc:  # noqa: BLE001 — surface as HITL code
             return SearchResult(found=False, error=_zoekt_transport_error(exc))
         if not indexed:
             return SearchResult(found=False, error=ERROR_NOT_INDEXED)
 
-    zoekt_query = build_zoekt_query(request, list(repo_name_to_handle.keys()))
+    zoekt_query = build_zoekt_query(
+        request,
+        list(repo_name_to_handle.keys()),
+        revision=resolved_revision,
+    )
     try:
         response = client.search(
             zoekt_query,
@@ -239,24 +316,17 @@ def query_search(client: ZoektClient, request: SearchRequest) -> SearchResult:
         repo_name_to_handle=repo_name_to_handle,
         fallback_repo=fallback_repo,
         limit=request.limit,
+        revision=resolved_revision,
     )
     return SearchResult(found=True, hits=hits)
 
 
-def query_read_chunk(request: ReadChunkRequest) -> ReadChunkResult:
-    try:
-        repo_root = repo_path(request.repo)
-    except FileNotFoundError:
-        return ReadChunkResult(found=False, error=ERROR_REPO_NOT_FOUND)
-
-    if not repo_root.is_dir():
-        return ReadChunkResult(found=False, error=ERROR_REPO_NOT_FOUND)
-
-    file_path = repo_root / request.file
-    if not file_path.is_file():
-        return ReadChunkResult(found=False, error=ERROR_FILE_NOT_FOUND)
-
-    text = file_path.read_text(encoding="utf-8", errors="replace")
+def _read_chunk_from_text(
+    *,
+    file_path: str,
+    text: str,
+    request: ReadChunkRequest,
+) -> ReadChunkResult:
     if text == "":
         lines: list[str] = []
     else:
@@ -266,7 +336,7 @@ def query_read_chunk(request: ReadChunkRequest) -> ReadChunkResult:
     if total_lines == 0:
         return ReadChunkResult(
             found=True,
-            location=Location(file=request.file, start_line=1, end_line=1),
+            location=Location(file=file_path, start_line=1, end_line=1),
             content="",
             truncated=False,
         )
@@ -293,7 +363,7 @@ def query_read_chunk(request: ReadChunkRequest) -> ReadChunkResult:
     return ReadChunkResult(
         found=True,
         location=Location(
-            file=request.file,
+            file=file_path,
             start_line=start_line,
             end_line=end_line,
         ),
@@ -302,14 +372,55 @@ def query_read_chunk(request: ReadChunkRequest) -> ReadChunkResult:
     )
 
 
+def query_read_chunk(request: ReadChunkRequest) -> ReadChunkResult:
+    try:
+        repo_root = repo_path(request.repo)
+    except FileNotFoundError:
+        return ReadChunkResult(found=False, error=ERROR_REPO_NOT_FOUND)
+
+    if not repo_root.is_dir():
+        return ReadChunkResult(found=False, error=ERROR_REPO_NOT_FOUND)
+
+    repo_name = zoekt_repo_name(request.repo)
+    resolved_revision, revision_error = resolve_search_revision(
+        repo_root,
+        repo_name,
+        requested_revision=request.revision,
+    )
+    if revision_error is not None:
+        return ReadChunkResult(found=False, error=revision_error)
+
+    if resolved_revision is not None:
+        try:
+            text = read_file_at_revision(repo_root, resolved_revision, request.file)
+        except FileNotFoundError:
+            return ReadChunkResult(found=False, error=ERROR_FILE_NOT_FOUND)
+        except GitError:
+            return ReadChunkResult(found=False, error=ERROR_INVALID_REVISION)
+        return _read_chunk_from_text(file_path=request.file, text=text, request=request)
+
+    if request.revision is not None:
+        return ReadChunkResult(found=False, error=ERROR_REVISION_NOT_AVAILABLE)
+
+    file_path = repo_root / request.file
+    if not file_path.is_file():
+        return ReadChunkResult(found=False, error=ERROR_FILE_NOT_FOUND)
+
+    text = file_path.read_text(encoding="utf-8", errors="replace")
+    return _read_chunk_from_text(file_path=request.file, text=text, request=request)
+
+
 __all__ = [
     "ERROR_FILE_NOT_FOUND",
+    "ERROR_INVALID_REVISION",
     "ERROR_NOT_INDEXED",
     "ERROR_REPO_NOT_FOUND",
+    "ERROR_REVISION_NOT_AVAILABLE",
     "ERROR_ZOEKT_REQUEST_FAILED",
     "ERROR_ZOEKT_UNAVAILABLE",
     "build_zoekt_query",
     "query_read_chunk",
     "query_search",
     "repo_is_indexed",
+    "resolve_search_revision",
 ]

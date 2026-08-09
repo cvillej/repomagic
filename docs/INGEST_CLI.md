@@ -59,7 +59,7 @@ Automated tests must prove Neo4j-backed MCP matches in-memory expectations:
 
 Barium; production Zoekt hardening; incremental/1000-repo; name-collision suite; R4/R5; config-sink pack; FastAPI reopen.
 
-**Follow-on:** Zoekt operator hardening — [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) (shipped). Cheap reindex / skip-if-unchanged — [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) (shipped). Cross-repo search — [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) (shipped). Commit-aware → **P20** (H2).
+**Follow-on:** Zoekt operator hardening — [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) (shipped). Cheap reindex / skip-if-unchanged — [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) (shipped). Cross-repo search — [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) (shipped). Commit-aware — [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md) (shipped).
 
 ## Related
 

@@ -10,7 +10,7 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 
 | Shipped | Deferred / later (Shape Up) |
 |---------|------------------|
-| P6 ingest CLI + R2/control Neo4j path proof | Commit-aware Zoekt → **P20** (H2) |
+| P6 ingest CLI + R2/control Neo4j path proof | ~~Commit-aware Zoekt → **P20** (H2)~~ **Shipped** — [P20_ZOEKT_COMMIT_AWARE.md](./P20_ZOEKT_COMMIT_AWARE.md) |
 | P7 chi-sqlx Create path (memory + Neo4j) | — |
 | P14 multi-lang endgame plan + R4–R6 lock | — |
 | P18 Java R4 create/login (memory + Neo4j) | — |
@@ -64,7 +64,7 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 
 **Foundation:** Go (R2/R3) + Python FastAPI (R1) + Java Spring (R4) product-proven on fixtures.
 
-**H1 conveyor (Shape Up):** R5/R6 pinned in [EVALUATION_CASES.md](./EVALUATION_CASES.md); Zoekt **P16** and **P17** shipped; H1 conveyor complete (commit-aware → **P20** H2). See `uv run repomagic-shapeup next`.
+**H1 conveyor (Shape Up):** R5/R6 pinned in [EVALUATION_CASES.md](./EVALUATION_CASES.md); Zoekt **P16**, **P17**, and **P20** shipped; H1 conveyor complete. See `uv run repomagic-shapeup next`.
 
 ## MCP tools
 

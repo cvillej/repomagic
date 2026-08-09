@@ -37,6 +37,19 @@
       "title": "Repo",
       "type": "string"
     },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Git revision (SHA or ref) to read. Omit to use the indexed revision when the repo was git-indexed; otherwise reads the working tree.",
+      "title": "Revision"
+    },
     "start_line": {
       "description": "1-based start line for the chunk.",
       "title": "Start Line",
