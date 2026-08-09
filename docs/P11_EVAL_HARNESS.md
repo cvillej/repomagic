@@ -21,6 +21,8 @@ Related: [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) (rubric + agent protocol);
 
 Trust (`yes` / `partial` / `no`) remains manual for agent NL runs per EVALUATION_SUITE.md.
 
+**P15 dev loop:** Evaluator is one role in the Cursor-native improve loop — see [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md).
+
 ---
 
 ## Case → fixture map

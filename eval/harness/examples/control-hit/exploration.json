@@ -1,0 +1,21 @@
+{
+  "role": "explorer",
+  "case_id": "ctrl-same-file-chain",
+  "repo": "eval/fixtures/same-file-chain",
+  "findings": [
+    {
+      "summary": "Entry function Entry in chain.go",
+      "location": "chain.go:6",
+      "evidence": "find_symbol or fixture walk"
+    }
+  ],
+  "tool_traces": [
+    {
+      "tool": "find_symbol",
+      "args_summary": "repo=eval/fixtures/same-file-chain symbol=Entry",
+      "outcome": "ok",
+      "note": "Dry-run example; fixture slice does not require Zoekt"
+    }
+  ],
+  "blockers": []
+}

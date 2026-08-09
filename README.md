@@ -87,6 +87,16 @@ uv run repomagic-eval
 
 Scores ready-for-scoring cases on product fixtures. See [docs/P11_EVAL_HARNESS.md](docs/P11_EVAL_HARNESS.md).
 
+### 8. Dev harness improve loop
+
+```bash
+uv run repomagic-harness new-run --case ctrl-same-file-chain
+# ... run Explorer → Querier → Evaluator → Supervisor roles ...
+uv run repomagic-harness validate eval/harness/runs/<run_id>
+```
+
+Development-only Cursor workflow for improving the graph. See [docs/DEV_HARNESS_LOOP.md](docs/DEV_HARNESS_LOOP.md).
+
 ## Quick reference
 
 ```bash

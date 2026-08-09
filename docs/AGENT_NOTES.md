@@ -70,3 +70,13 @@ Product and project planning state lives in Postgres schema **`shapeup`**.
 
 - Local Postgres + Neo4j: [`docker/compose.yml`](../docker/compose.yml)
 - All connection settings: `.env` (see [CONFIGURATION.md](./CONFIGURATION.md))
+
+## Dev harness loop (P15)
+
+Improve repomagic via **development-only** Cursor roles — not product UX.
+
+- Contract: [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md)
+- CLI: `uv run repomagic-harness new-run|validate|status|classify`
+- Cursor rules: `.cursor/rules/harness-*.mdc` (Explorer, Querier, Evaluator, Supervisor)
+- **Do not** implement product-time multi-agent path answers; use MCP tools at runtime.
+- Zoekt/inventory failures → HITL ticket (`zoekt` / `inventory` stop codes), not silent graph workarounds.

@@ -31,6 +31,7 @@ repomagic-mcp = "repomagic.mcp.server:main"
 repomagic-shapeup = "repomagic.shapeup.cli:app"
 repomagic-ingest = "repomagic.ingest.cli:cli_entry"
 repomagic-eval = "repomagic.eval.cli:main"
+repomagic-harness = "repomagic.harness.cli:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -46,6 +47,7 @@ target-version = "py312"
 [tool.ruff.lint.per-file-ignores]
 "src/repomagic/shapeup/cli.py" = ["B008"]
 "src/repomagic/eval/cli.py" = ["B008"]
+"src/repomagic/harness/cli.py" = ["B008"]
 "src/repomagic/shapeup/models.py" = ["RUF012"]
 "tests/test_shapeup.py" = ["BLE001"]
 "tests/conftest.py" = ["BLE001"]

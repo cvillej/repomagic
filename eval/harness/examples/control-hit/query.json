@@ -1,0 +1,11 @@
+{
+  "role": "querier",
+  "case_id": "ctrl-same-file-chain",
+  "repo": "eval/fixtures/same-file-chain",
+  "path_count": 1,
+  "best_hop_count": 2,
+  "has_db_sink": true,
+  "has_config_sink": false,
+  "unresolved_count": 0,
+  "notes": "In-memory query_path on same-file-chain fixture"
+}

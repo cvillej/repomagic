@@ -1,0 +1,8 @@
+{
+  "role": "supervisor",
+  "case_id": "ctrl-same-file-chain",
+  "stop_code": "ok",
+  "rationale": "Structural hit+clean",
+  "next_role": "none",
+  "hitl_ticket_ref": null
+}

@@ -528,6 +528,8 @@ Inventory tools complement structure tools in agent workflows:
 2. Use `list_files` to narrow directory scope before Zoekt or graph queries.
 3. Use `find_symbol` to locate a symbol's file/line before calling `path` or `callers`.
 
+**Dev harness (P15):** Explorer role uses inventory tools. Missing repo rows, empty `find_symbol`, or Postgres errors → Supervisor `inventory` stop + HITL ticket — not a graph miss. See [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md).
+
 Implementers of the inventory MCP build scope should treat this document and the Pydantic models in [`src/repomagic/mcp/inventory_contract.py`](../src/repomagic/mcp/inventory_contract.py) as the schema source of truth until formal JSON Schema files are added.
 
 ---

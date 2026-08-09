@@ -1,0 +1,10 @@
+{
+  "ticket_id": "TEMPLATE-INVENTORY-001",
+  "kind": "inventory",
+  "severity": "blocker",
+  "case_id": "<case_id>",
+  "symptom": "<e.g. repo_info missing after ingest or find_symbol empty>",
+  "tool": "repo_info",
+  "repro": "<steps: repomagic-ingest, query inventory MCP, expected vs actual>",
+  "evidence_paths": ["exploration.json"]
+}

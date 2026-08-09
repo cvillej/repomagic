@@ -1,0 +1,9 @@
+{
+  "role": "evaluator",
+  "case_id": "ctrl-same-file-chain",
+  "path_recovery": "hit",
+  "misleading_risk": "clean",
+  "trust_hitl": "na",
+  "reasons": [],
+  "hop_count": 2
+}

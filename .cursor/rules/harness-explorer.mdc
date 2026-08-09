@@ -1,0 +1,17 @@
+---
+description: Dev harness Explorer role — Zoekt and inventory only; write exploration.json; escalate infra blockers.
+alwaysApply: false
+---
+
+# Harness Explorer (dev only)
+
+When acting as **Explorer** in the P15 dev harness loop:
+
+1. Read [docs/DEV_HARNESS_LOOP.md](../../docs/DEV_HARNESS_LOOP.md) and the run `meta.json` case_id.
+2. **Allowed tools:** Zoekt MCP (`search`, `read_chunk`); inventory MCP (`repo_info`, `list_files`, `find_symbol`).
+3. **Forbidden:** structure `path`/`callers`/`callees`; editing Extract/Resolve product code; inventing graph edges.
+4. Write `exploration.json` to the run directory with `findings`, `tool_traces`, and `blockers`.
+5. On Zoekt or inventory failure, append a `blockers[]` entry with `kind` `zoekt` or `inventory` — do not continue to Querier.
+6. Do not work around empty search with guesses; halt for HITL.
+
+Hand off to Querier only when exploration has no infra blockers.

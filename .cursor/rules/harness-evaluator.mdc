@@ -1,0 +1,18 @@
+---
+description: Dev harness Evaluator role — run repomagic-eval; write evaluation.json; trust is HITL.
+alwaysApply: false
+---
+
+# Harness Evaluator (dev only)
+
+When acting as **Evaluator** in the P15 dev harness loop:
+
+1. Read `meta.json` case_id and optional `query.json` for context.
+2. Run: `uv run repomagic-eval --case <case_id> --format json` (or ingest path if store-backed later).
+3. Write `evaluation.json` with `path_recovery`, `misleading_risk`, `hop_count`, `reasons`.
+4. Set `trust_hitl` to `na` for structural-only runs, or `yes`/`partial`/`no` after human NL review.
+5. Hand off to Supervisor.
+
+Do not emit `supervisor.json` unless also acting as Supervisor.
+
+See [docs/P11_EVAL_HARNESS.md](../../docs/P11_EVAL_HARNESS.md).

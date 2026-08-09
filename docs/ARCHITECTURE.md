@@ -152,11 +152,14 @@ Same principle for Postgres: agents query inventory through MCP rather than a hi
 
 ## Specialist agents (harness only)
 
-Used while iterating on the system and scoring the evaluation suite:
+**P15 thin loop (shipped intent):** Cursor-native dev roles (Explorer → Querier → Evaluator → Supervisor) with typed JSON under `eval/harness/runs/`. See [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md). Supervisor **HITLs** Zoekt and inventory deficiencies before graph fixes.
 
-- Entry finder, sink finder, resolver experiments, path critic, etc.
-- They consume the same MCP surfaces (Zoekt, Postgres, graph) where practical.
-- They are **not** required at product runtime; product MCP stays tool-oriented with explicit confidence.
+Still deferred (not P15):
+
+- Entry finder, sink finder, path critic, automated Labeler agent
+- LLM auto-patch of Extract/Resolve
+
+They consume the same MCP surfaces (Zoekt, Postgres, graph) where practical. They are **not** required at product runtime; product MCP stays tool-oriented with explicit confidence.
 
 ---
 
@@ -228,7 +231,8 @@ Deferred to **later bets**:
 - Production Zoekt deploy (hardening)
 - ~~Config-sink pack~~ → [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) (P10 scopes 100–112)
 - ~~Eval harness local suite runner~~ → [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) (`uv run repomagic-eval`)
-- Eval harness specialist agents at scale
+- ~~Dev harness improve loop (Cursor roles + HITL)~~ → [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) (`uv run repomagic-harness`)
+- Eval harness specialist fleet / automated Labeler at scale
 - Incremental / multi-repo operator scale (~1000 repos)
 - Optional barium attachment model
 - ~~R3 Get/Read path if cut from P7 appetite~~ → P9
@@ -261,9 +265,18 @@ Shaped on **cycle-7-post-p7-backlog** (P11 pitch):
 - ~~P11 eval harness contract~~ → [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md)
 - ~~Local suite runner~~ → [`src/repomagic/eval/`](../src/repomagic/eval/), [`eval/suite.yaml`](../eval/suite.yaml), `uv run repomagic-eval`
 
+Shaped on **cycle-7-post-p7-backlog** (P15 pitch):
+
+- ~~Dev harness loop contract~~ → [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md)
+- ~~Harness artifacts + repomagic-harness~~ → [`src/repomagic/harness/`](../src/repomagic/harness/), [`eval/harness/examples/`](../eval/harness/examples/)
+
 ---
 
 ## Changelog
+
+### 0.1.24
+
+- P15: dev harness loop — Cursor roles, typed artifacts, supervisor HITL for Zoekt/inventory; Labeler agent cut.
 
 ### 0.1.23
 

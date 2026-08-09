@@ -1,0 +1,10 @@
+{
+  "ticket_id": "TEMPLATE-ZOEKT-001",
+  "kind": "zoekt",
+  "severity": "blocker",
+  "case_id": "<case_id>",
+  "symptom": "<e.g. search returns zero hits for known handler symbol>",
+  "tool": "search",
+  "repro": "<steps: ingest repo, query Zoekt, expected vs actual>",
+  "evidence_paths": ["exploration.json", "query.json"]
+}

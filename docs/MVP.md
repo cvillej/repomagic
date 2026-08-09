@@ -14,7 +14,8 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 | P7 chi-sqlx Create path (memory + Neo4j) | Production Zoekt hardening (**P12**) |
 | P9 R2 delete + R3 Get (memory + Neo4j) | Incremental index at scale (**P12**) |
 | P10 R1/R2 config paths (memory + Neo4j) | Production Zoekt hardening (**P12**) |
-| P11 eval harness (`repomagic-eval`) | Incremental index at scale (**P12**) |
+| P11 eval harness (`repomagic-eval`) | Production Zoekt hardening (**P12**, after P15) |
+| P15 dev harness loop (`repomagic-harness`) | Incremental index at scale (**P12**) |
 | Dual-store build (P5) + MCP handlers | R4/R5 (**P14**) |
 
 ## Dual-store artifacts
@@ -30,6 +31,7 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 | P9 remaining HTTP→DB paths | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) | Shipped R2 delete + R3 Get (93–97) |
 | P10 config-sink pack | [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) | Shipped R1 Settings + R2 config→DB open (100–112) |
 | P11 eval harness | [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) | Shipped — `uv run repomagic-eval` |
+| P15 dev harness loop | [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) | Shipped — `uv run repomagic-harness` |
 
 Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance; structure MCP reads Neo4j + Postgres provenance after ingest.
 

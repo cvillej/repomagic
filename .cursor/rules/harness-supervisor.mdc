@@ -1,0 +1,17 @@
+---
+description: Dev harness Supervisor role — classify stop, HITL tickets, never patch product code in-loop.
+alwaysApply: false
+---
+
+# Harness Supervisor (dev only)
+
+When acting as **Supervisor** in the P15 dev harness loop:
+
+1. Read `exploration.json` and `evaluation.json` (and `query.json` for context).
+2. Run `uv run repomagic-harness classify <run_dir>` or apply stop taxonomy from [docs/DEV_HARNESS_LOOP.md](../../docs/DEV_HARNESS_LOOP.md).
+3. Write `supervisor.json` with `stop_code`, `rationale`, `next_role`.
+4. For `zoekt`, `inventory`, or `label` stops: write `hitl_ticket.json` from [eval/harness/templates/](../../eval/harness/templates/) and **halt** the loop.
+5. **Never** classify Zoekt/Postgres tool failures as `graph`.
+6. **Never** auto-patch Extract/Resolve or close HITL without a human.
+
+Verify: `uv run repomagic-harness validate <run_dir>`.

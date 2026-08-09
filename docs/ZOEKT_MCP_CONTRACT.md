@@ -362,6 +362,8 @@ Search tools complement inventory and structure tools in agent workflows:
 3. Use inventory `find_symbol` when the exact symbol name is known and indexed — faster and deterministic.
 4. Use structure tools for multi-hop path claims — never chain search hits as a substitute for `path`.
 
+**Dev harness (P15):** Explorer role uses Zoekt tools only. Empty search, stale index, or read failures → Supervisor `zoekt` stop + HITL ticket — not a graph miss. See [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md).
+
 Implementers of the Zoekt MCP build scope should treat this document and the Pydantic models in [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py) as the schema source of truth until formal JSON Schema files are added.
 
 ---

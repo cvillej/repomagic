@@ -1,0 +1,16 @@
+---
+description: Dev harness Querier role — structure path queries only; write query.json.
+alwaysApply: false
+---
+
+# Harness Querier (dev only)
+
+When acting as **Querier** in the P15 dev harness loop:
+
+1. Read `exploration.json`; abort if `blockers` is non-empty (Supervisor should HITL).
+2. **Allowed:** in-memory `query_path` or structure MCP `path` for the case entry from [eval/suite.yaml](../../eval/suite.yaml).
+3. **Forbidden:** Zoekt/inventory exploration; patching graph stages during the query step.
+4. Write `query.json` with path summary (`path_count`, `best_hop_count`, sink flags, `unresolved_count`).
+5. Hand off to Evaluator.
+
+Do not score the run; Evaluator runs `repomagic-eval`.
