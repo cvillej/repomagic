@@ -15,6 +15,7 @@ High-fidelity program graph for path tracing — project docs.
 | [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md) | Engineering inventory: delivered surfaces, gaps, related files, defects |
 | [INGEST_CLI.md](./INGEST_CLI.md) | P6 ingest CLI contract (shipped) |
 | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | P7 Create path proof (shipped); Get cut to P9 |
+| [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) | P9 shaping: R2 delete + R3 Get path bars and fixture gaps |
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | v0 MCP inventory tools: `repo_info`, `list_files`, `find_symbol` request/response contract |
 | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | v0 MCP search tools: `search`, `read_chunk` request/response contract |

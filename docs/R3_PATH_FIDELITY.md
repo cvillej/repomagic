@@ -45,10 +45,11 @@ Wiring uses local interfaces (`BookCreator`, `BookWriter`) and `FieldBinding` re
 
 | Item | Disposition |
 |------|-------------|
-| Get/Read path (`r3-http-book-get-store`) | **Cut** — later bet **P9**; suite case remains hand-labeled, not product-proven |
+| Get/Read path (`r3-http-book-get-store`) | **Cut** — **P9**; contract in [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md); suite case remains hand-labeled until product-proven |
 | Config-sink pack | **Cut** — separate pitch **P10** |
 | Pinned full go8 smoke | **Cut** |
-| R2 delete/config path cases | **Cut** — **P9** / **P10** |
+| R2 delete path case | **Cut** — **P9**; see [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) |
+| R2 config path case | **Cut** — **P10** |
 
 Suite case `r3-http-resource-store` (pinned go8) is the labeled suite analogue for Create; product proof is on chi-sqlx-slice only. Full labeled-vs-proven matrix: [EVALUATION_CASES.md](./EVALUATION_CASES.md) § Labeled vs product-proven.
 
