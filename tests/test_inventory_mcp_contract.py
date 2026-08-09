@@ -8,10 +8,16 @@ from repomagic.mcp.inventory_contract import (
     FindSymbolResult,
     GeneratedField,
     GeneratedProvenance,
+    ImportEntry,
+    IndexRunEntry,
     IndexStatus,
     LanguageCount,
     ListFilesRequest,
     ListFilesResult,
+    ListImportsRequest,
+    ListImportsResult,
+    ListIndexRunsRequest,
+    ListIndexRunsResult,
     RepoInfoRequest,
     RepoInfoResult,
     SymbolMatch,
@@ -124,6 +130,49 @@ def _r2_find_symbol_result() -> dict:
     }
 
 
+def _cross_package_list_imports_request() -> dict:
+    return {
+        "repo": "eval/fixtures/cross-package-chain",
+        "path_prefix": "internal/handler/",
+        "limit": 50,
+    }
+
+
+def _cross_package_list_imports_result() -> dict:
+    return {
+        "found": True,
+        "imports": [
+            {
+                "file": "internal/handler/handler.go",
+                "imported_path": (
+                    "github.com/repomagic/eval/fixtures/cross-package-chain/internal/svc"
+                ),
+                "alias": None,
+                "is_dot": False,
+                "is_blank": False,
+                "start_line": 4,
+                "end_line": 4,
+            }
+        ],
+    }
+
+
+def _cross_package_list_index_runs_result() -> dict:
+    return {
+        "found": True,
+        "runs": [
+            {
+                "id": 10,
+                "status": "succeeded",
+                "started_at": "2026-08-08T10:00:00Z",
+                "finished_at": "2026-08-08T10:00:05Z",
+                "error_message": None,
+                "is_current": True,
+            }
+        ],
+    }
+
+
 def test_repo_info_request_defaults() -> None:
     req = RepoInfoRequest(repo="eval/fixtures/same-file-chain")
     assert req.repo == "eval/fixtures/same-file-chain"
@@ -143,6 +192,18 @@ def test_find_symbol_request_defaults() -> None:
         name="CreateTask",
     )
     assert req.kinds is None
+    assert req.limit == 50
+
+
+def test_list_imports_request_defaults() -> None:
+    req = ListImportsRequest(repo="eval/fixtures/cross-package-chain")
+    assert req.path_prefix == ""
+    assert req.limit == 200
+
+
+def test_list_index_runs_request_defaults() -> None:
+    req = ListIndexRunsRequest(repo="eval/fixtures/cross-package-chain")
+    assert req.status is None
     assert req.limit == 50
 
 
@@ -190,6 +251,35 @@ def test_control_find_symbol_round_trip() -> None:
     assert restored.matches[0].location.file == "chain.go"
 
 
+def test_cross_package_list_imports_round_trip() -> None:
+    req = ListImportsRequest.model_validate(_cross_package_list_imports_request())
+    assert req.path_prefix == "internal/handler/"
+    assert req.limit == 50
+
+    result = ListImportsResult.model_validate(_cross_package_list_imports_result())
+    restored = ListImportsResult.model_validate_json(result.model_dump_json())
+    assert restored.found is True
+    assert len(restored.imports) == 1
+    row = restored.imports[0]
+    assert row.file == "internal/handler/handler.go"
+    assert row.imported_path.endswith("/internal/svc")
+    assert row.is_dot is False
+    assert row.is_blank is False
+    assert row.start_line == 4
+
+
+def test_cross_package_list_index_runs_round_trip() -> None:
+    result = ListIndexRunsResult.model_validate(_cross_package_list_index_runs_result())
+    restored = ListIndexRunsResult.model_validate_json(result.model_dump_json())
+    assert restored.found is True
+    assert len(restored.runs) == 1
+    run = restored.runs[0]
+    assert run.id == 10
+    assert run.status == IndexStatus.SUCCEEDED
+    assert run.is_current is True
+    assert run.error_message is None
+
+
 def test_r2_repo_info_with_generated_summary() -> None:
     result = RepoInfoResult.model_validate(_r2_repo_info_result())
     assert result.summary is not None
@@ -222,6 +312,26 @@ def test_not_found_list_files() -> None:
     assert result.files == []
 
 
+def test_not_found_list_imports() -> None:
+    result = ListImportsResult(found=False)
+    assert result.imports == []
+
+
+def test_not_found_list_index_runs() -> None:
+    result = ListIndexRunsResult(found=False)
+    assert result.runs == []
+
+
+def test_empty_list_imports() -> None:
+    result = ListImportsResult(found=True, imports=[])
+    assert result.imports == []
+
+
+def test_empty_list_index_runs() -> None:
+    result = ListIndexRunsResult(found=True, runs=[])
+    assert result.runs == []
+
+
 def test_empty_find_symbol_matches() -> None:
     result = FindSymbolResult(found=True, matches=[])
     assert result.matches == []
@@ -247,6 +357,35 @@ def test_symbol_match_location_fields() -> None:
 def test_file_entry_model() -> None:
     entry = FileEntry(path="chain.go", language="go", size_bytes=512)
     assert entry.path == "chain.go"
+
+
+def test_import_entry_model() -> None:
+    entry = ImportEntry(
+        file="internal/handler/handler.go",
+        imported_path="github.com/repomagic/eval/fixtures/cross-package-chain/internal/svc",
+        alias=None,
+        is_dot=False,
+        is_blank=False,
+        start_line=4,
+        end_line=4,
+    )
+    payload = entry.model_dump(mode="json")
+    assert payload["file"] == "internal/handler/handler.go"
+    assert payload["start_line"] == 4
+
+
+def test_index_run_entry_model() -> None:
+    entry = IndexRunEntry(
+        id=10,
+        status=IndexStatus.SUCCEEDED,
+        started_at="2026-08-08T10:00:00Z",
+        finished_at="2026-08-08T10:00:05Z",
+        error_message=None,
+        is_current=True,
+    )
+    payload = entry.model_dump(mode="json")
+    assert payload["status"] == "succeeded"
+    assert payload["is_current"] is True
 
 
 def test_language_count_model() -> None:
