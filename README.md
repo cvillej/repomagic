@@ -38,8 +38,11 @@ Edit `.env` if you need non-default values (for example a different host port).
 | `NEO4J_HEAP_MAX_SIZE` | Neo4j JVM heap max size |
 | `NEO4J_PAGECACHE_SIZE` | Neo4j page cache for on-disk graph store |
 | `NEO4J_BOLT_URI` | Bolt URI for graph store clients (`bolt://localhost:…`) |
+| `ZOEKT_HTTP_PORT` | Host port mapped to Zoekt webserver (`6070` inside the container) |
+| `ZOEKT_URL` | Base URL for Zoekt JSON API (`http://localhost:…`) |
+| `ZOEKT_INDEX_DIR` | Bind-mounted directory for Zoekt index shards (relative to `docker/compose.yml`) |
 
-`DATABASE_URL` must match the other `POSTGRES_*` values. `NEO4J_BOLT_URI` must match `NEO4J_BOLT_PORT`. Defaults are in [`.env.example`](.env.example).
+`DATABASE_URL` must match the other `POSTGRES_*` values. `NEO4J_BOLT_URI` must match `NEO4J_BOLT_PORT`. `ZOEKT_URL` must match `ZOEKT_HTTP_PORT`. Defaults are in [`.env.example`](.env.example).
 
 ### 3. Start infrastructure
 

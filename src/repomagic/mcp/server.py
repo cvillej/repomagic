@@ -1,4 +1,4 @@
-"""MCP stdio server — structure tools (docs/MCP_TOOL_CONTRACT.md) and inventory tools (docs/INVENTORY_MCP_CONTRACT.md)."""
+"""MCP stdio server — structure, inventory, and Zoekt search tools."""
 
 from __future__ import annotations
 
@@ -20,10 +20,13 @@ from repomagic.mcp.inventory_contract import (
     ListFilesRequest,
     RepoInfoRequest,
 )
+from repomagic.mcp.zoekt_contract import ReadChunkRequest, SearchRequest
 from repomagic.query.context import RepoContextError
 from repomagic.query.errors import SymbolRefError
 from repomagic.query.store import query_callees_store, query_callers_store, query_path_store
 from repomagic.stages.ir import Confidence, SymbolKind
+from repomagic.zoekt.client import ZoektClient, create_zoekt_client
+from repomagic.zoekt.queries import query_read_chunk, query_search
 
 mcp = MCPServer("repomagic")
 
@@ -167,6 +170,54 @@ def handle_find_symbol(
     return result.model_dump(mode="json")
 
 
+def _run_zoekt_query(handler, request, *, zoekt_client: ZoektClient | None = None):
+    client = zoekt_client or create_zoekt_client()
+    return handler(client, request)
+
+
+def handle_search(
+    repo: str,
+    query: str,
+    limit: int = 50,
+    case_sensitive: bool = False,
+    *,
+    _zoekt_client: ZoektClient | None = None,
+) -> dict[str, Any]:
+    """Run the search Zoekt handler."""
+    request = SearchRequest(
+        repo=repo,
+        query=query,
+        limit=limit,
+        case_sensitive=case_sensitive,
+    )
+    result = _run_zoekt_query(query_search, request, zoekt_client=_zoekt_client)
+    return result.model_dump(mode="json")
+
+
+def handle_read_chunk(
+    repo: str,
+    file: str,
+    start_line: int,
+    end_line: int | None = None,
+    context_lines: int = 5,
+    max_bytes: int = 16384,
+    *,
+    _zoekt_client: ZoektClient | None = None,
+) -> dict[str, Any]:
+    """Run the read_chunk Zoekt handler."""
+    _ = _zoekt_client
+    request = ReadChunkRequest(
+        repo=repo,
+        file=file,
+        start_line=start_line,
+        end_line=end_line,
+        context_lines=context_lines,
+        max_bytes=max_bytes,
+    )
+    result = query_read_chunk(request)
+    return result.model_dump(mode="json")
+
+
 def _structure_tool_error_payload(exc: Exception, *, edges_key: str) -> dict[str, Any]:
     if isinstance(exc, SymbolRefError):
         empty: dict[str, Any] = {"paths": [], "unresolved": []} if edges_key == "paths" else {
@@ -271,6 +322,42 @@ def find_symbol(
 ) -> dict[str, Any]:
     """Find symbol locations by short name with optional kind filter."""
     return handle_find_symbol(repo=repo, name=name, kinds=kinds, limit=limit)
+
+
+@mcp.tool()
+def search(
+    repo: str,
+    query: str,
+    limit: int = 50,
+    case_sensitive: bool = False,
+) -> dict[str, Any]:
+    """Lexical search over an indexed repo via a Zoekt-style query string."""
+    return handle_search(
+        repo=repo,
+        query=query,
+        limit=limit,
+        case_sensitive=case_sensitive,
+    )
+
+
+@mcp.tool()
+def read_chunk(
+    repo: str,
+    file: str,
+    start_line: int,
+    end_line: int | None = None,
+    context_lines: int = 5,
+    max_bytes: int = 16384,
+) -> dict[str, Any]:
+    """Read a slice of source file content around a location."""
+    return handle_read_chunk(
+        repo=repo,
+        file=file,
+        start_line=start_line,
+        end_line=end_line,
+        context_lines=context_lines,
+        max_bytes=max_bytes,
+    )
 
 
 def main() -> None:

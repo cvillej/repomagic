@@ -49,6 +49,9 @@ For future production deploys, secrets should come from the platform (Docker/Kub
 | `NEO4J_HEAP_MAX_SIZE` | Docker | Neo4j JVM heap max size |
 | `NEO4J_PAGECACHE_SIZE` | Docker | Neo4j page cache (multi-repo graph store) |
 | `NEO4J_BOLT_URI` | Graph layer | Bolt URI for structure store clients |
+| `ZOEKT_HTTP_PORT` | Docker | Host port mapped to Zoekt webserver (`6070`) |
+| `ZOEKT_URL` | Zoekt client, MCP | Base URL for Zoekt JSON API (`/api/search`) |
+| `ZOEKT_INDEX_DIR` | Docker, index helper | Bind-mounted directory for Zoekt index shards |
 
 See [`.env.example`](../.env.example) for defaults and comments.
 

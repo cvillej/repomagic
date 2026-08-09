@@ -47,6 +47,20 @@ class Settings(BaseSettings):
     neo4j_password: str = Field(validation_alias="NEO4J_PASSWORD")
     neo4j_bolt_uri: str = Field(validation_alias="NEO4J_BOLT_URI")
 
+    zoekt_http_port: int = Field(validation_alias="ZOEKT_HTTP_PORT")
+    zoekt_url: str = Field(validation_alias="ZOEKT_URL")
+    zoekt_index_dir: str = Field(validation_alias="ZOEKT_INDEX_DIR")
+
+    def zoekt_index_dir_path(self) -> Path:
+        """Resolve Zoekt shard directory to an absolute path."""
+        configured = Path(self.zoekt_index_dir)
+        if configured.is_absolute():
+            return configured
+        root = find_repo_root()
+        if configured.parts and configured.parts[0] == "..":
+            return (root / "docker" / configured).resolve()
+        return (root / configured).resolve()
+
     @classmethod
     def settings_customise_sources(
         cls,

@@ -1,0 +1,223 @@
+"""Zoekt-backed MCP search queries — docs/ZOEKT_MCP_CONTRACT.md."""
+
+from __future__ import annotations
+
+import base64
+import re
+from typing import Any
+
+from repomagic.mcp.zoekt_contract import (
+    ReadChunkRequest,
+    ReadChunkResult,
+    SearchHit,
+    SearchRequest,
+    SearchResult,
+)
+from repomagic.repos.collect import repo_path
+from repomagic.stages.ir import Location
+from repomagic.zoekt.client import ZoektClient
+from repomagic.zoekt.index import resolve_repo_tree, zoekt_repo_name
+
+
+def _decode_zoekt_bytes(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        try:
+            decoded = base64.b64decode(value, validate=True)
+        except Exception:
+            return value
+        try:
+            return decoded.decode("utf-8")
+        except UnicodeDecodeError:
+            return decoded.decode("utf-8", errors="replace")
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).decode("utf-8", errors="replace")
+    return str(value)
+
+
+def _extract_symbol(snippet: str) -> str | None:
+    match = re.search(r"(?:func\s+(?:\([^)]*\)\s*)?(\w+)|(?:type|var|const)\s+(\w+))", snippet)
+    if match is None:
+        return None
+    return match.group(1) or match.group(2)
+
+
+def build_zoekt_query(request: SearchRequest, repo_name: str) -> str:
+    """Translate an MCP search request into a Zoekt query string."""
+    user_query = request.query.strip()
+    parts: list[str] = []
+
+    if request.case_sensitive:
+        parts.append("case:yes")
+
+    if user_query.startswith("regex:"):
+        parts.append(user_query)
+    else:
+        lowered = user_query.lower()
+        has_field = any(
+            token in lowered
+            for token in ("file:", "f:", "lang:", "regex:", "content:", "c:", "sym:")
+        )
+        if has_field:
+            parts.append(user_query)
+        elif user_query:
+            escaped = user_query.replace('"', '\\"')
+            parts.append(f'content:"{escaped}"')
+
+    parts.append(f"repo:{repo_name}$")
+    return " ".join(part for part in parts if part)
+
+
+def repo_is_indexed(client: ZoektClient, repo_name: str) -> bool:
+    response = client.list_repos(f"repo:{repo_name}$")
+    repo_list = response.get("List", {}).get("Repos")
+    if not isinstance(repo_list, list):
+        return False
+    return any(
+        isinstance(entry, dict)
+        and isinstance(entry.get("Repository"), dict)
+        and entry["Repository"].get("Name") == repo_name
+        for entry in repo_list
+    )
+
+
+def _line_snippet(line_match: dict[str, Any]) -> str:
+    line = _decode_zoekt_bytes(line_match.get("Line"))
+    return line.rstrip("\n")
+
+
+def _parse_search_hits(payload: dict[str, Any], *, limit: int) -> list[SearchHit]:
+    result = payload.get("Result")
+    files = result.get("Files") if isinstance(result, dict) else payload.get("Files")
+    if not isinstance(files, list):
+        return []
+
+    hits: list[SearchHit] = []
+    for file_match in files:
+        if not isinstance(file_match, dict):
+            continue
+        file_name = file_match.get("FileName") or file_match.get("File")
+        if not isinstance(file_name, str):
+            continue
+        file_score = file_match.get("Score")
+        line_matches = file_match.get("LineMatches")
+        if not isinstance(line_matches, list):
+            continue
+        for line_match in line_matches:
+            if not isinstance(line_match, dict):
+                continue
+            line_number = line_match.get("LineNumber")
+            if not isinstance(line_number, int):
+                continue
+            snippet = _line_snippet(line_match)
+            symbol = _extract_symbol(snippet)
+            line_score = line_match.get("Score")
+            score = line_score if isinstance(line_score, (int, float)) else file_score
+            hits.append(
+                SearchHit(
+                    location=Location(
+                        file=file_name,
+                        start_line=line_number,
+                        end_line=line_number,
+                        symbol=symbol,
+                    ),
+                    snippet=snippet,
+                    score=float(score) if isinstance(score, (int, float)) else None,
+                )
+            )
+    hits.sort(
+        key=lambda hit: (
+            -(hit.score or 0.0),
+            hit.location.file,
+            hit.location.start_line,
+        )
+    )
+    return hits[:limit]
+
+
+def query_search(client: ZoektClient, request: SearchRequest) -> SearchResult:
+    try:
+        repo_tree = resolve_repo_tree(request.repo)
+    except FileNotFoundError:
+        return SearchResult(found=False)
+
+    repo_name = zoekt_repo_name(request.repo)
+    if not repo_is_indexed(client, repo_name):
+        return SearchResult(found=False)
+
+    zoekt_query = build_zoekt_query(request, repo_name)
+    response = client.search(
+        zoekt_query,
+        opts={"TotalMaxMatchCount": request.limit},
+    )
+    hits = _parse_search_hits(response, limit=request.limit)
+    _ = repo_tree  # repo existence validated above
+    return SearchResult(found=True, hits=hits)
+
+
+def query_read_chunk(request: ReadChunkRequest) -> ReadChunkResult:
+    try:
+        repo_root = repo_path(request.repo)
+    except FileNotFoundError:
+        return ReadChunkResult(found=False)
+
+    if not repo_root.is_dir():
+        return ReadChunkResult(found=False)
+
+    file_path = repo_root / request.file
+    if not file_path.is_file():
+        return ReadChunkResult(found=False)
+
+    text = file_path.read_text(encoding="utf-8", errors="replace")
+    if text == "":
+        lines: list[str] = []
+    else:
+        lines = text.splitlines(keepends=True)
+
+    total_lines = len(lines)
+    if total_lines == 0:
+        return ReadChunkResult(
+            found=True,
+            location=Location(file=request.file, start_line=1, end_line=1),
+            content="",
+            truncated=False,
+        )
+
+    if request.end_line is not None:
+        start_line = request.start_line
+        end_line = request.end_line
+    else:
+        start_line = request.start_line - request.context_lines
+        end_line = request.start_line + request.context_lines
+
+    start_line = max(1, start_line)
+    end_line = min(total_lines, end_line)
+    if end_line < start_line:
+        end_line = start_line
+
+    chunk = "".join(lines[start_line - 1 : end_line])
+    truncated = False
+    encoded = chunk.encode("utf-8")
+    if len(encoded) > request.max_bytes:
+        chunk = encoded[: request.max_bytes].decode("utf-8", errors="ignore")
+        truncated = True
+
+    return ReadChunkResult(
+        found=True,
+        location=Location(
+            file=request.file,
+            start_line=start_line,
+            end_line=end_line,
+        ),
+        content=chunk,
+        truncated=truncated,
+    )
+
+
+__all__ = [
+    "build_zoekt_query",
+    "query_read_chunk",
+    "query_search",
+    "repo_is_indexed",
+]

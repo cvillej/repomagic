@@ -41,6 +41,23 @@ services:
       retries: 10
       start_period: 30s
 
+  zoekt:
+    image: ghcr.io/sourcegraph/zoekt
+    platform: linux/amd64
+    container_name: repomagic-zoekt
+    restart: unless-stopped
+    command: ["zoekt-webserver", "-index", "/data/index", "-rpc"]
+    ports:
+      - "${ZOEKT_HTTP_PORT}:6070"
+    volumes:
+      - ${ZOEKT_INDEX_DIR}:/data/index
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:6070/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 volumes:
   repomagic_pgdata:
   repomagic_neo4jdata:
