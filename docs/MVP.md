@@ -2,17 +2,19 @@
 
 **P7 Go R3 path-fidelity closeout is shipped** (cycle `cycle-6-r3-path-fidelity`, scopes 75–77). Living project plan: `uv run repomagic-shapeup next`.
 
+Post-P7 backlog (docs hygiene through R4/R5) is in Shape Up as **P8–P14** on `cycle-7-post-p7-backlog` (optional barium: **H3-barium**). Do not order deferred work from this table—use `next`. Evidence map: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
+
 ## Wedge summary
 
 Go HTTP→DB suite pressure for R3 is proven on the chi-sqlx fixture: handler → usecase → repository → sqlx insert, hit+clean in-memory and via Neo4j after ingest. P6 proved operability (ingest CLI) and R2/control store paths.
 
-| Shipped | Deferred / later |
+| Shipped | Deferred / later (Shape Up P8+) |
 |---------|------------------|
-| P6 ingest CLI + R2/control Neo4j path proof | Barium (cut) |
-| P7 chi-sqlx Create path (memory + Neo4j) | Production Zoekt hardening |
-| Dual-store build (P5) + MCP handlers | Incremental index at scale |
-| Go tracer R2 (P3); FastAPI pack (P4) | Config-sink pack |
-| H2 schema sketches + MCP contracts | R3 Get/Read (cut from P7); R4/R5; eval harness at scale |
+| P6 ingest CLI + R2/control Neo4j path proof | Barium (**H3-barium**) |
+| P7 chi-sqlx Create path (memory + Neo4j) | Production Zoekt hardening (**P12**) |
+| Dual-store build (P5) + MCP handlers | Incremental index at scale (**P12**) |
+| Go tracer R2 (P3); FastAPI pack (P4) | Config-sink pack (**P10**) |
+| H2 schema sketches + MCP contracts | R3 Get/Read (**P9**); R4/R5 (**P14**); eval harness (**P11**) |
 
 ## Dual-store artifacts
 
@@ -44,7 +46,7 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 
 **Foundation:** Go (R2 + R3 Create path proof on fixtures) + Python FastAPI (R1, P4 shipped on slices).
 
-**Later:** Express/RealWorld (R4/R5); eval harness specialist agents at scale; R3 Get on pinned go8.
+**Later (Shape Up):** R3 Get/delete paths (**P9**); config-sink (**P10**); eval harness (**P11**); Express/RealWorld R4/R5 (**P14**). See `uv run repomagic-shapeup next`.
 
 ## MCP tools
 

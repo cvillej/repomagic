@@ -12,6 +12,7 @@ High-fidelity program graph for path tracing — project docs.
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | System shape: dual store, agent consumer, confidence vs hypothesis, stages |
 | [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) | Where existing approaches fail; trap list and design implications |
 | [MVP.md](./MVP.md) | **Current H1 wedge:** P7 Go R3 path fidelity shipped |
+| [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md) | Engineering inventory: delivered surfaces, gaps, related files, defects |
 | [INGEST_CLI.md](./INGEST_CLI.md) | P6 ingest CLI contract (shipped) |
 | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | P7 R3 chi-sqlx path-proof contract + fixture deepen plan |
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |

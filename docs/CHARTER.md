@@ -25,7 +25,7 @@ The **long-term charter** above applies to the full system. **What we build now*
 - **Go R3 path fidelity** (pitch **P7**, shipped): chi-sqlx Create path proof in-memory + Neo4j — see [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md).
 - **Go path tracer foundation** (P3, shipped): parse → extract → import-aware resolve → structure MCP with confidence; eval suite R1–R3 ready-for-scoring.
 - **FastAPI framework pack** (P4, shipped): R1 login/create paths on fixture slices.
-- **Deferred:** barium; production Zoekt deploy; config-sink pack; R3 Get if cut from P7; incremental index at scale.
+- **Deferred (Shape Up P8+):** docs/hygiene (**P8**); R3 Get + R2 delete (**P9**); config-sink pack (**P10**); eval harness (**P11**); Zoekt hardening/scale (**P12**); inventory/graph extensions (**P13**); R4/R5 (**P14**); barium (**H3-barium**). Evidence: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
 
 Project plan and bets live in the Shape Up database (`uv run repomagic-shapeup next`), not in markdown roadmaps.
 
