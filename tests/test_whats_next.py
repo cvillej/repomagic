@@ -1,3 +1,5 @@
+# Tests start from committed Shape Up DB; helpers must isolate focus state per scenario.
+
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -10,10 +12,12 @@ from repomagic.shapeup.models import (
     Pitch,
     PitchDependency,
     PitchStatus,
-    Scope,
     ScopeStatus,
 )
 from repomagic.shapeup.service import ShapeUpService
+
+CYCLE2_NAME = "cycle-2-tracer-shaping"
+CYCLE4_NAME = "cycle-4-dual-store-build"
 
 
 def _ensure_plan(svc: ShapeUpService) -> None:
@@ -30,6 +34,42 @@ def _clear_in_progress_bets(session) -> None:
         for scope in bet.scopes:
             if scope.status not in (ScopeStatus.DONE, ScopeStatus.CUT):
                 scope.status = ScopeStatus.DONE
+
+
+def _prepare_cycle2_p3_scenario(
+    svc: ShapeUpService,
+    session,
+    *,
+    p3_circuit: CircuitBreaker,
+) -> Bet:
+    svc.close_ephemeral_test_cycles()
+    _clear_in_progress_bets(session)
+
+    cycle2 = session.scalar(select(Cycle).where(Cycle.name == CYCLE2_NAME))
+    assert cycle2 is not None
+    cycle2.phase = CyclePhase.SHAPING
+
+    for eid in ("P1", "P2"):
+        pitch = svc.get_pitch(eid)
+        assert pitch is not None
+        pitch.status = PitchStatus.DONE
+
+    p3 = svc.get_pitch("P3")
+    assert p3 is not None
+    p3.status = PitchStatus.SHAPED if p3_circuit == CircuitBreaker.STOPPED else PitchStatus.BET
+
+    bet = svc.ensure_bet_on_cycle(
+        pitch_external_id="P3",
+        cycle_name=CYCLE2_NAME,
+        circuit_breaker=p3_circuit,
+    )
+    for scope in bet.scopes:
+        if scope.status in (ScopeStatus.DONE, ScopeStatus.CUT):
+            scope.status = ScopeStatus.UNSTARTED
+        elif p3_circuit == CircuitBreaker.IN_PROGRESS:
+            scope.status = ScopeStatus.UNSTARTED
+    session.flush()
+    return bet
 
 
 def test_default_pitch_dependencies_seeded(shapeup_session) -> None:
@@ -51,26 +91,7 @@ def test_default_pitch_dependencies_seeded(shapeup_session) -> None:
 def test_whats_next_activate_p3_when_p1_p2_done(shapeup_session) -> None:
     svc = ShapeUpService(shapeup_session)
     _ensure_plan(svc)
-    svc.close_ephemeral_test_cycles()
-    _clear_in_progress_bets(shapeup_session)
-
-    for eid in ("P1", "P2"):
-        pitch = svc.get_pitch(eid)
-        assert pitch is not None
-        pitch.status = PitchStatus.DONE
-
-    p3 = svc.get_pitch("P3")
-    assert p3 is not None
-    p3.status = PitchStatus.SHAPED
-    bet = svc.ensure_bet_on_cycle(
-        pitch_external_id="P3",
-        cycle_name="cycle-2-tracer-shaping",
-        circuit_breaker=CircuitBreaker.STOPPED,
-    )
-    for scope in bet.scopes:
-        if scope.status in (ScopeStatus.DONE, ScopeStatus.CUT):
-            scope.status = ScopeStatus.UNSTARTED
-    shapeup_session.flush()
+    _prepare_cycle2_p3_scenario(svc, shapeup_session, p3_circuit=CircuitBreaker.STOPPED)
 
     rec = svc.whats_next()
     assert rec.mode == "activate_stopped"
@@ -78,25 +99,14 @@ def test_whats_next_activate_p3_when_p1_p2_done(shapeup_session) -> None:
     assert "MCP tool contract sketch" in rec.work
     assert rec.gate is not None
     assert "cycle activate" in rec.gate
-    assert "cycle-2-tracer-shaping" in rec.gate
+    assert CYCLE2_NAME in rec.gate
     assert "cycle activate" not in rec.work
 
 
 def test_whats_next_building_scopes_when_in_progress(shapeup_session) -> None:
     svc = ShapeUpService(shapeup_session)
     _ensure_plan(svc)
-
-    bet = svc.ensure_bet_on_cycle(
-        pitch_external_id="P3",
-        cycle_name="cycle-2-tracer-shaping",
-        circuit_breaker=CircuitBreaker.IN_PROGRESS,
-    )
-    p3 = svc.get_pitch("P3")
-    assert p3 is not None
-    p3.status = PitchStatus.BET
-    for scope in bet.scopes:
-        scope.status = ScopeStatus.UNSTARTED
-    shapeup_session.flush()
+    _prepare_cycle2_p3_scenario(svc, shapeup_session, p3_circuit=CircuitBreaker.IN_PROGRESS)
 
     rec = svc.whats_next()
     assert rec.mode == "building_scopes"
@@ -105,6 +115,31 @@ def test_whats_next_building_scopes_when_in_progress(shapeup_session) -> None:
     assert rec.scopes
     assert "MCP tool contract sketch" in rec.work
     assert rec.gate is None
+
+
+def test_whats_next_building_scopes_when_p5_in_progress(shapeup_session) -> None:
+    svc = ShapeUpService(shapeup_session)
+    _ensure_plan(svc)
+    svc.close_ephemeral_test_cycles()
+    _clear_in_progress_bets(shapeup_session)
+
+    p5 = svc.get_pitch("P5")
+    assert p5 is not None
+    p5.status = PitchStatus.BET
+    bet = svc.ensure_bet_on_cycle(
+        pitch_external_id="P5",
+        cycle_name=CYCLE4_NAME,
+        circuit_breaker=CircuitBreaker.IN_PROGRESS,
+    )
+    for scope in bet.scopes:
+        if scope.status in (ScopeStatus.DONE, ScopeStatus.CUT):
+            scope.status = ScopeStatus.UNSTARTED
+    shapeup_session.flush()
+
+    rec = svc.whats_next()
+    assert rec.mode == "building_scopes"
+    assert rec.pitch_external_id == "P5"
+    assert rec.scope_id is not None
 
 
 def test_whats_next_blocked_when_deps_unmet(shapeup_session) -> None:
@@ -124,7 +159,7 @@ def test_whats_next_blocked_when_deps_unmet(shapeup_session) -> None:
     p3.status = PitchStatus.SHAPED
     svc.ensure_bet_on_cycle(
         pitch_external_id="P3",
-        cycle_name="cycle-2-tracer-shaping",
+        cycle_name=CYCLE2_NAME,
         circuit_breaker=CircuitBreaker.STOPPED,
     )
     shapeup_session.flush()
@@ -145,7 +180,7 @@ def test_whats_next_blocked_when_deps_unmet(shapeup_session) -> None:
 def test_test_cycle_does_not_hide_p3(shapeup_session) -> None:
     svc = ShapeUpService(shapeup_session)
     _ensure_plan(svc)
-    _clear_in_progress_bets(shapeup_session)
+    _prepare_cycle2_p3_scenario(svc, shapeup_session, p3_circuit=CircuitBreaker.STOPPED)
 
     today = datetime.now(tz=UTC).date()
     name = "cycle-test-noise-focus"
@@ -161,28 +196,12 @@ def test_test_cycle_does_not_hide_p3(shapeup_session) -> None:
     else:
         existing.phase = CyclePhase.BUILDING
 
-    for eid in ("P1", "P2"):
-        pitch = svc.get_pitch(eid)
-        assert pitch is not None
-        pitch.status = PitchStatus.DONE
-
-    p3 = svc.get_pitch("P3")
-    assert p3 is not None
-    p3.status = PitchStatus.SHAPED
-    bet = svc.ensure_bet_on_cycle(
-        pitch_external_id="P3",
-        cycle_name="cycle-2-tracer-shaping",
-        circuit_breaker=CircuitBreaker.STOPPED,
-    )
-    for scope in bet.scopes:
-        if scope.status in (ScopeStatus.DONE, ScopeStatus.CUT):
-            scope.status = ScopeStatus.UNSTARTED
     shapeup_session.flush()
 
     rec = svc.whats_next()
     assert rec.mode == "activate_stopped"
     assert rec.pitch_external_id == "P3"
-    assert rec.focus_cycle_name == "cycle-2-tracer-shaping"
+    assert rec.focus_cycle_name == CYCLE2_NAME
 
     svc.close_ephemeral_test_cycles()
     closed = shapeup_session.scalar(select(Cycle).where(Cycle.name == name))
