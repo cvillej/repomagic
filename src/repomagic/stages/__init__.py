@@ -1,4 +1,4 @@
-"""Parse → Extract → Resolve stage contracts and stubs (P3 scope 23)."""
+"""Parse → Extract → Resolve stage contracts and pipelines (P3+)."""
 
 from repomagic.stages.extract import Extractor
 from repomagic.stages.ir import (
@@ -24,7 +24,6 @@ from repomagic.stages.parse import Parser
 from repomagic.stages.resolve import Resolver
 from repomagic.stages.go import GoExtractor, GoParser, GoResolver, SameFileResolver, run_go_pipeline, run_same_file_pipeline
 from repomagic.stages.python import PythonExtractor, PythonParser, PythonResolver, run_python_pipeline
-from repomagic.stages.stubs import StubExtractor, StubParser, StubResolver
 
 __all__ = [
     "CallSite",
@@ -51,9 +50,6 @@ __all__ = [
     "GoResolver",
     "SameFileResolver",
     "SinkCandidate",
-    "StubExtractor",
-    "StubParser",
-    "StubResolver",
     "Symbol",
     "UnresolvedCall",
     "UnresolvedReason",

@@ -593,6 +593,10 @@ Implementers of Parse, Extract, and Resolve stubs can:
 
 ## Changelog
 
+### 0.2.4
+
+- P8 scope 87: `StubParser` / `StubExtractor` / `StubResolver` remain in [`src/repomagic/stages/stubs.py`](../src/repomagic/stages/stubs.py) for fail-closed protocol checks; not re-exported from public [`repomagic.stages`](../src/repomagic/stages/__init__.py).
+
 ### 0.2.3
 
 - P3 scope 25: hypothesis `name_heuristic` edges in [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py); unwired interface calls stay in `unresolved` while name-only matches emit `confidence: hypothesis`.

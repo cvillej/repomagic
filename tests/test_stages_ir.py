@@ -11,12 +11,10 @@ from repomagic.stages import (
     ResolutionMethod,
     ResolvedEdge,
     ResolveResult,
-    StubExtractor,
-    StubParser,
-    StubResolver,
     Symbol,
     to_mcp_edge,
 )
+from repomagic.stages.stubs import StubExtractor, StubParser, StubResolver
 from repomagic.stages.ir import (
     CallSite,
     EdgeEvidence,
@@ -213,6 +211,13 @@ def test_mcp_edge_serializes_from_alias() -> None:
     assert "from" in payload
     assert payload["from"]["symbol"] == "Entry"
     assert "from_" not in payload
+
+
+def test_stubs_not_public_exports() -> None:
+    import repomagic.stages as stages
+
+    for name in ("StubParser", "StubExtractor", "StubResolver"):
+        assert name not in stages.__all__
 
 
 @pytest.mark.parametrize(
