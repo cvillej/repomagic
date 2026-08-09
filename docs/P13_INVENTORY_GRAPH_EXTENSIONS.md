@@ -319,7 +319,7 @@ The following break this extension contract:
 2. Use `list_index_runs` when `repo_info` shows stale or missing data — distinguish “never indexed” from “last run failed”.
 3. **Dev harness (P15):** Postgres/inventory failures still → Supervisor `inventory` stop + HITL; new tools do not bypass HITL.
 
-Implementers (scope **838**) should add Pydantic models to [`src/repomagic/mcp/inventory_contract.py`](../src/repomagic/mcp/inventory_contract.py) and queries to [`src/repomagic/inventory/queries.py`](../src/repomagic/inventory/queries.py), mirroring this document.
+Implementers: Pydantic models in [`src/repomagic/mcp/inventory_contract.py`](../src/repomagic/mcp/inventory_contract.py), queries in [`src/repomagic/inventory/queries.py`](../src/repomagic/inventory/queries.py), agent-facing contract in [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) (P13 scopes 838–840 shipped).
 
 ---
 
@@ -355,6 +355,10 @@ Implementers (scope **838**) should add Pydantic models to [`src/repomagic/mcp/i
 ---
 
 ## Changelog
+
+### 0.2.0
+
+- P13 scope 840: docs closeout — merged tools into [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md); deferred pointers updated; P13 shipped in MVP/CHARTER/ARCHITECTURE
 
 ### 0.1.0
 

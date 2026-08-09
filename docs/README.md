@@ -20,8 +20,9 @@ High-fidelity program graph for path tracing — project docs.
 | [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) | P11 local suite runner + scoring (`uv run repomagic-eval`) |
 | [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) | P15 dev improve loop (Cursor roles, HITL, `repomagic-harness`) |
 | [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) | P12 Zoekt operator hardening (runbook + HITL error codes); scale → P16/P17 |
+| [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md) | P13 inventory MCP extensions (`list_imports`, `list_index_runs`); graph/GDS cut |
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
-| [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | v0 MCP inventory tools: `repo_info`, `list_files`, `find_symbol` request/response contract |
+| [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | v0 MCP inventory tools: `repo_info`, `list_files`, `find_symbol`, `list_imports`, `list_index_runs` |
 | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | v0 MCP search tools: `search`, `read_chunk` request/response contract |
 | [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md) | v0 entry/sink kinds, Go heuristics, suite vs product discovery rules |
 | [STAGE_IR.md](./STAGE_IR.md) | v0 Parse/Extract/Resolve stage contracts and extract IR types |

@@ -160,7 +160,7 @@ Directed resolved call edge. Maps from IR `ResolvedEdge`.
 | `confidence` | yes | `confident` \| `hypothesis` |
 | `method` | yes | `same_file_ast` \| `import_resolved` \| `name_heuristic` |
 
-Reserved for later: `:IMPORTS`, `:CONTAINS`, `:ENTRY_REACHES` (ARCHITECTURE graph bullets). v0 sketch requires `:CALLS` only; add others when extract/resolve emits them.
+Reserved for later (cut from P13): `:IMPORTS`, `:CONTAINS`, `:ENTRY_REACHES` (ARCHITECTURE graph bullets). v0 sketch requires `:CALLS` only; add others when extract/resolve emits them.
 
 ### Indexes (Neo4j)
 
@@ -361,8 +361,8 @@ Path query Entry→sink returns two hops; MCP enriches each hop from Postgres by
 | ~~P5 scope 39~~ | ~~Neo4j constraints/indexes + structure writers~~ → `src/repomagic/graph/` |
 | ~~P5 scope 41~~ | ~~Dual-store ingest orchestration~~ → `src/repomagic/ingest/orchestrate.py` |
 | ~~P5 scope 45~~ | ~~Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) with Neo4j-backed MCP~~ → [`src/repomagic/query/store.py`](../src/repomagic/query/store.py), [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py) |
-| Later | `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` edges |
-| Later | Barium `payload` schema, GDS analytics |
+| Later | `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` edges (cut from P13) |
+| Later | Barium `payload` schema, GDS analytics (cut from P13) |
 | Out of scope | Benchmarking 1000-repo ingest (capacity target documented only) |
 
 ---

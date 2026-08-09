@@ -289,6 +289,7 @@ Control fixture [`eval/fixtures/same-file-chain/chain.go`](../eval/fixtures/same
 | ~~P5 scope 37~~ | ~~Alembic migration, SQLAlchemy models~~ → `alembic/versions/003_inventory_schema.py`, `src/repomagic/inventory/` |
 | ~~P5 scope 40~~ | ~~Ingest writers~~ → `src/repomagic/inventory/writers.py` |
 | ~~P5 scope 41~~ | ~~Dual-store ingest orchestration~~ → `src/repomagic/ingest/orchestrate.py` |
+| ~~P13~~ | ~~MCP `list_imports` / `list_index_runs`~~ → [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md) |
 | Later | Eval suite metadata tables, barium enrichment |
 | Out of scope | Call sites, resolve edges, entry/sink candidates in Postgres |
 

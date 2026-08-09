@@ -11,11 +11,12 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 | Shipped | Deferred / later (Shape Up) |
 |---------|------------------|
 | P6 ingest CLI + R2/control Neo4j path proof | Barium (**H3-barium**) |
-| P7 chi-sqlx Create path (memory + Neo4j) | Inventory/graph extensions (**P13**) |
-| P9 R2 delete + R3 Get (memory + Neo4j) | R4/R5 (**P14**) |
-| P10 R1/R2 config paths (memory + Neo4j) | Incremental Zoekt indexing (**P16**) |
-| P11 eval harness (`repomagic-eval`) | Cross-repo / commit-aware search (**P17**) |
+| P7 chi-sqlx Create path (memory + Neo4j) | R4/R5 (**P14**) |
+| P9 R2 delete + R3 Get (memory + Neo4j) | Incremental Zoekt indexing (**P16**) |
+| P10 R1/R2 config paths (memory + Neo4j) | Cross-repo / commit-aware search (**P17**) |
+| P11 eval harness (`repomagic-eval`) | — |
 | P12 Zoekt operator hardening | — |
+| P13 inventory MCP extensions (`list_imports`, `list_index_runs`) | — |
 | P15 dev harness loop (`repomagic-harness`) | — |
 | Dual-store build (P5) + MCP handlers | — |
 
@@ -25,7 +26,8 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 |----------|-----|--------------|
 | Postgres inventory (`inventory` schema) | [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | Shipped (P5 37, 40, 41) |
 | Neo4j structure + Postgres `provenance` | [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | Shipped (P5 38, 39, 41, 45) |
-| Inventory MCP contract | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Handlers shipped (42) |
+| Inventory MCP contract | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Handlers shipped (42); P13 extensions (837–839) |
+| P13 inventory MCP extensions | [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md) | `list_imports`, `list_index_runs` |
 | Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Local deploy + handlers (43); operator hardening [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
 | P12 Zoekt operator hardening | [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) | Runbook + HITL error codes |
 | Ingest CLI | [INGEST_CLI.md](./INGEST_CLI.md) | Shipped (59) — `uv run repomagic-ingest` |
@@ -54,14 +56,14 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 
 **Foundation:** Go (R2 create/delete + R3 Create/Get path proof on fixtures) + Python FastAPI (R1, P4 shipped on slices).
 
-**Later (Shape Up):** inventory extensions (**P13**); Express/RealWorld R4/R5 (**P14**); Zoekt incremental (**P16**) / cross-repo (**P17**). See `uv run repomagic-shapeup next`.
+**Later (Shape Up):** Express/RealWorld R4/R5 (**P14**); Zoekt incremental (**P16**) / cross-repo (**P17**). See `uv run repomagic-shapeup next`.
 
 ## MCP tools
 
 | Family | Tools | Status |
 |--------|-------|--------|
 | Structure | `path`, `callers`, `callees` | Neo4j + provenance; R2 create/delete + R3 Create/Get store proof |
-| Inventory | `repo_info`, `list_files`, `find_symbol` | Postgres query layer + MCP handlers shipped (P5 scope 42) |
+| Inventory | `repo_info`, `list_files`, `find_symbol`, `list_imports`, `list_index_runs` | Postgres query layer + MCP handlers shipped (P5 scope 42; P13 scopes 838–839) |
 | Search | `search`, `read_chunk` | Local Zoekt deploy + MCP handlers shipped (P5 scope 43) |
 
 Response contract: separate `confident` vs `hypothesis` on structure claims; inventory answers default to facts.

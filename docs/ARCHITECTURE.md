@@ -18,7 +18,7 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 |---------|----------------|
 | Postgres 3NF inventory | Shipped (P5 37, 40, 41) — [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
 | Graph + provenance | Shipped (P5 38, 39, 41, 45) — [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) |
-| Inventory MCP | Shipped (42) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) |
+| Inventory MCP | Shipped (42; P13 837–839) — [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md) |
 | Zoekt MCP | Shipped (43) — [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) |
 | Structure MCP (`path`, `callers`, `callees`) | Shipped (45); in-memory `GraphIndex` retained for eval/unit tests — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
 | Operator ingest CLI | Shipped (59) — [INGEST_CLI.md](./INGEST_CLI.md), `uv run repomagic-ingest` |
@@ -275,9 +275,17 @@ Shaped on **cycle-7-post-p7-backlog** (P12 pitch):
 - ~~Zoekt operator hardening~~ → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) (runbook, `error` codes on `search`/`read_chunk`)
 - Deferred scale: **P16** incremental indexing; **P17** cross-repo / commit-aware search
 
+Shaped on **cycle-7-post-p7-backlog** (P13 pitch):
+
+- ~~Inventory/graph MCP extensions~~ → [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md) (`list_imports`, `list_index_runs`; graph edges/GDS cut)
+
 ---
 
 ## Changelog
+
+### 0.1.25
+
+- P13: inventory MCP extensions — `list_imports`, `list_index_runs` shipped; [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md); graph/GDS/JSON Schema cuts recorded.
 
 ### 0.1.24
 

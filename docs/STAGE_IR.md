@@ -574,7 +574,7 @@ Name-only matches across packages without import proof must use `method: name_he
 | ~~P3 scope 25~~ | ~~Hypothesis `name_heuristic` edges~~ → [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) |
 | ~~P4~~ | ~~FastAPI / Python extract types~~ → [`src/repomagic/stages/python/`](../src/repomagic/stages/python/) |
 | ~~H2~~ | ~~Graph persistence schema, Postgres product inventory~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md), [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
-| Later | Barium enrichment, numeric confidence scores, JSON Schema files |
+| Later | Barium enrichment, numeric confidence scores, JSON Schema files (cut from P13) |
 
 ---
 

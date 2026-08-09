@@ -25,7 +25,7 @@ Related: [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) (structural Evaluator); [E
 
 | Role | Allowed tools | Output artifact |
 |------|---------------|-----------------|
-| **Explorer** | Zoekt `search`, `read_chunk`; inventory `repo_info`, `list_files`, `find_symbol` | `exploration.json` |
+| **Explorer** | Zoekt `search`, `read_chunk`; inventory `repo_info`, `list_files`, `find_symbol`, `list_imports`, `list_index_runs` | `exploration.json` |
 | **Querier** | Structure MCP / in-memory `query_path` only | `query.json` |
 | **Evaluator** | `uv run repomagic-eval --case <id>` | `evaluation.json` |
 | **Supervisor** | Read artifacts only; `repomagic-harness classify` / `validate` | `supervisor.json`, optional `hitl_ticket.json` |

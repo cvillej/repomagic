@@ -29,7 +29,8 @@ The **long-term charter** above applies to the full system. **What we build now*
 - **FastAPI framework pack** (P4, shipped): R1 login/create paths on fixture slices.
 - **Shipped (P11):** eval harness — `uv run repomagic-eval` ([P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md))
 - **Shipped (P15):** dev improve loop — Cursor harness roles + HITL ([DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md))
-- **Deferred (Shape Up):** inventory/graph extensions (**P13**); R4/R5 (**P14**); Zoekt incremental (**P16**) / cross-repo (**P17**); barium (**H3-barium**). Zoekt operator hardening (**P12**) → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md). Evidence: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
+- **Shipped (P13):** inventory MCP extensions — `list_imports`, `list_index_runs` ([P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md))
+- **Deferred (Shape Up):** R4/R5 (**P14**); Zoekt incremental (**P16**) / cross-repo (**P17**); barium (**H3-barium**). Zoekt operator hardening (**P12**) → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md). Evidence: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
 - **Config-sink pack (P10, shipped):** R1 Settings + R2 config→DB open — see [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md).
 
 Project plan and bets live in the Shape Up database (`uv run repomagic-shapeup next`), not in markdown roadmaps.
