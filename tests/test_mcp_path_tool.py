@@ -292,6 +292,50 @@ def test_r2_wired_create_path_hit_clean(r2_wired_index: GraphIndex) -> None:
     assert interface_unresolved == []
 
 
+def test_r2_wired_delete_path_hit_clean(r2_wired_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R2_REPO,
+        entry=SymbolRef(
+            qualified_name="rest.TaskHandler.DeleteTask",
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r2_wired_index, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 3
+    hop_targets = [hop.to.symbol for hop in best_path.hops]
+    assert "Delete" in (hop_targets[0] or "")
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "DeleteTask" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "elasticsearch" not in hop.to.symbol.lower()
+                assert "kafka" not in hop.to.symbol.lower()
+                assert "InsertTask" not in hop.to.symbol
+                assert "Create" not in hop.to.symbol
+        if path.sink is not None and path.sink.location.symbol is not None:
+            assert "InsertTask" not in path.sink.location.symbol
+            assert "Create" not in path.sink.location.symbol
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "TaskService" in (item.note or "") or "TaskRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []
+
+
 @pytest.fixture
 def chi_wired_index() -> GraphIndex:
     sources = [(path, (CHI_FIXTURE_ROOT / path).read_bytes()) for path in CHI_FILES]

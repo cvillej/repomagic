@@ -30,3 +30,8 @@ func NewTask(repo TaskRepository) *Task {
 func (t *Task) Create(ctx context.Context, params internal.CreateParams) (internal.Task, error) {
 	return t.repo.Create(ctx, params)
 }
+
+// Delete removes a record by id.
+func (t *Task) Delete(ctx context.Context, id string) error {
+	return t.repo.Delete(ctx, id)
+}
