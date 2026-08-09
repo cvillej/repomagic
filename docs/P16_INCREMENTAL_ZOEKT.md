@@ -133,7 +133,7 @@ Fixtures: reuse existing small fixtures (e.g. `same-file-chain` + another minima
 | Scope | Work |
 |-------|------|
 | **845** (this note) | Lock cheap reindex design + non-goals |
-| **846** | Implement fingerprint + skip + per-repo isolation in `index.py` / ingest |
+| **846** | Implement fingerprint + skip + per-repo isolation in `index.py` / ingest (shipped) |
 | **847** | Proof tests per table above |
 | **848** | Docs closeout: INGEST / ZOEKT_MCP_CONTRACT / ARCHITECTURE pointers; ship or cut with decision |
 

@@ -39,6 +39,7 @@ def test_cli_success(monkeypatch) -> None:
             edges=2,
             zoekt_repo_name=None,
             zoekt_index_dir=None,
+            zoekt_skipped=None,
         )
 
     monkeypatch.setattr("repomagic.ingest.cli.run_ingest", fake_run_ingest)

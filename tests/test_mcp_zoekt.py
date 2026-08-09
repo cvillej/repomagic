@@ -36,7 +36,7 @@ def zoekt_client() -> ZoektClient:
 
 @pytest.fixture(scope="session")
 def indexed_same_file_chain(zoekt_client: ZoektClient) -> str:
-    repo_name = index_repo(CONTROL_REPO)
+    repo_name = index_repo(CONTROL_REPO).repo_name
     deadline = time.time() + 30.0
     while time.time() < deadline:
         if repo_is_indexed(zoekt_client, repo_name):

@@ -31,6 +31,7 @@ class IngestSummary:
     edges: int
     zoekt_repo_name: str | None
     zoekt_index_dir: str | None
+    zoekt_skipped: bool | None
 
 
 def resolve_repo_inputs(repo: str, repo_root: Path | None) -> tuple[str, Path | None]:
@@ -75,6 +76,7 @@ def run_ingest(
 
     zoekt_name: str | None = None
     zoekt_dir: str | None = None
+    zoekt_skipped: bool | None = None
     result_repo_id = 0
     result_index_run_id = 0
     stats: dict[str, int] = {}
@@ -97,11 +99,13 @@ def run_ingest(
                 stats = {key: int(value) for key, value in raw_stats.items()}
 
         if not skip_zoekt:
-            zoekt_name = index_repo(
+            index_result = index_repo(
                 repo_key,
                 settings=settings,
                 repo_root=effective_root,
             )
+            zoekt_name = index_result.repo_name
+            zoekt_skipped = index_result.skipped
             zoekt_dir = str(resolve_index_dir(settings))
     finally:
         driver.close()
@@ -117,6 +121,7 @@ def run_ingest(
         edges=stats.get("edges", 0),
         zoekt_repo_name=zoekt_name,
         zoekt_index_dir=zoekt_dir,
+        zoekt_skipped=zoekt_skipped,
     )
 
 
@@ -127,7 +132,10 @@ def _print_summary(summary: IngestSummary) -> None:
     console.print(f"  local_path: {summary.local_path}")
     console.print(f"  files={summary.files}  symbols={summary.symbols}  edges={summary.edges}")
     if summary.zoekt_repo_name is not None:
-        console.print(f"  zoekt_repo: {summary.zoekt_repo_name}")
+        if summary.zoekt_skipped:
+            console.print(f"  zoekt: skipped (unchanged)  repo={summary.zoekt_repo_name}")
+        else:
+            console.print(f"  zoekt_repo: {summary.zoekt_repo_name}")
         console.print(f"  zoekt_index_dir: {summary.zoekt_index_dir}")
 
 
