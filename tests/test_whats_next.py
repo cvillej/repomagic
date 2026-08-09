@@ -40,7 +40,9 @@ def _clear_in_progress_bets(session) -> None:
 def _park_post_p7_backlog(session) -> None:
     """Keep P12–P17 from stealing focus in pre-P12 whats_next scenarios."""
     for pitch in session.scalars(
-        select(Pitch).where(Pitch.external_id.in_(("P12", "P13", "P14", "P16", "P17")))
+        select(Pitch).where(
+            Pitch.external_id.in_(("P12", "P13", "P14", "P18", "P19", "P16", "P17"))
+        )
     ).all():
         for bet in pitch.bets:
             if bet.decision != BetDecision.BET:

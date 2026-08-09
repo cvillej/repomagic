@@ -2,7 +2,7 @@
 
 **P7 Go R3 path-fidelity closeout is shipped** (cycle `cycle-6-r3-path-fidelity`, scopes 75–77). Living project plan: `uv run repomagic-shapeup next`.
 
-Post-P7 backlog is in Shape Up as **P8–P17** on `cycle-7-post-p7-backlog` (conveyor **P12→P13→P14→P16→P17**; optional barium: **H3-barium**). Do not order deferred work from this table—use `next`. Evidence map: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
+Post-P7 backlog is in Shape Up as **P8–P19** on `cycle-7-post-p7-backlog` (conveyor **P14→P18→P19→P16→P17**). Do not order deferred work from this table—use `next`. Evidence map: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
 
 ## Wedge summary
 
@@ -10,11 +10,11 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 
 | Shipped | Deferred / later (Shape Up) |
 |---------|------------------|
-| P6 ingest CLI + R2/control Neo4j path proof | Barium (**H3-barium**) |
-| P7 chi-sqlx Create path (memory + Neo4j) | R4/R5 (**P14**) |
-| P9 R2 delete + R3 Get (memory + Neo4j) | Incremental Zoekt indexing (**P16**) |
-| P10 R1/R2 config paths (memory + Neo4j) | Cross-repo / commit-aware search (**P17**) |
-| P11 eval harness (`repomagic-eval`) | — |
+| P6 ingest CLI + R2/control Neo4j path proof | Multi-lang endgame plan + R4–R6 lock (**P14**) |
+| P7 chi-sqlx Create path (memory + Neo4j) | Java pack + R4 suite (**P18**) |
+| P9 R2 delete + R3 Get (memory + Neo4j) | TS/JS pack + R5/R6 + name-collision (**P19**) |
+| P10 R1/R2 config paths (memory + Neo4j) | Incremental Zoekt indexing (**P16**) |
+| P11 eval harness (`repomagic-eval`) | Cross-repo / commit-aware search (**P17**) |
 | P12 Zoekt operator hardening | — |
 | P13 inventory MCP extensions (`list_imports`, `list_index_runs`) | — |
 | P15 dev harness loop (`repomagic-harness`) | — |
@@ -54,9 +54,9 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 
 ## Languages and frameworks
 
-**Foundation:** Go (R2 create/delete + R3 Create/Get path proof on fixtures) + Python FastAPI (R1, P4 shipped on slices).
+**Foundation:** Go (R2/R3) + Python FastAPI (R1) product-proven on fixtures.
 
-**Later (Shape Up):** Express/RealWorld R4/R5 (**P14**); Zoekt incremental (**P16**) / cross-repo (**P17**). See `uv run repomagic-shapeup next`.
+**H1 conveyor (Shape Up):** R4–R6 pinned in [EVALUATION_CASES.md](./EVALUATION_CASES.md); Java (**P18**), TS/JS (**P19**), then Zoekt **P16** / **P17**. See `uv run repomagic-shapeup next`.
 
 ## MCP tools
 

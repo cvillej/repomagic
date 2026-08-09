@@ -234,7 +234,7 @@ Deferred to **later bets**:
 - ~~Dev harness improve loop (Cursor roles + HITL)~~ → [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) (`uv run repomagic-harness`)
 - Eval harness specialist fleet / automated Labeler at scale
 - Incremental Zoekt indexing (**P16**); cross-repo / commit-aware search (**P17**)
-- Optional barium attachment model
+- ~~Optional barium attachment model~~ — **killed** (H3-barium); see [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md)
 - ~~R3 Get/Read path if cut from P7 appetite~~ → P9
 - ~~R2 delete path cases~~ → P9
 

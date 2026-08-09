@@ -1,4 +1,4 @@
-"""Post-P7 Zoekt track: P12 refine, P16/P17 seed, next conveyor."""
+"""Post-P7 track: P12 refine, P16–P19 seed, next conveyor."""
 
 from sqlalchemy import select
 
@@ -67,16 +67,34 @@ def test_ensure_post_p7_backlog_idempotent(shapeup_session) -> None:
     deps = _labeled_deps(shapeup_session)
     assert ("P13", "P12") in deps
     assert ("P14", "P13") in deps
-    assert ("P16", "P14") in deps
+    assert ("P18", "P14") in deps
+    assert ("P19", "P18") in deps
+    assert ("P16", "P19") in deps
     assert ("P17", "P16") in deps
     assert ("P16", "P12") not in deps
+    assert ("P16", "P14") not in deps
 
-    cycle7 = shapeup_session.scalar(select(Cycle).where(Cycle.name == CYCLE7_NAME))
-    assert cycle7 is not None
+    p18 = svc.get_pitch("P18")
+    p19 = svc.get_pitch("P19")
+    assert p18 is not None and p19 is not None
+    assert p18.status == PitchStatus.SHAPED
+    assert p19.status == PitchStatus.SHAPED
 
-    p12_scopes = svc.list_scopes_for_pitch("P12")
-    assert len(p12_scopes) >= 6
-    assert any("P12_ZOEKT_HARDENING" in s.name for s in p12_scopes)
+    barium = svc.get_pitch("H3-barium")
+    if barium is not None:
+        assert barium.status == PitchStatus.KILLED
+
+    p14 = svc.get_pitch("P14")
+    assert p14 is not None
+    assert "endgame" in p14.title.lower() or "multi-lang" in p14.title.lower()
+    p14_scopes = svc.list_scopes_for_pitch("P14")
+    assert any("Lock R4" in s.name for s in p14_scopes)
+    obsolete = [
+        s
+        for s in p14_scopes
+        if s.name == "Pin R4/R5/name-collision suite cases"
+    ]
+    assert not obsolete or all(s.status == ScopeStatus.CUT for s in obsolete)
 
 
 def test_whats_next_p12_after_place_bet(shapeup_session) -> None:
@@ -134,7 +152,7 @@ def test_activate_unlocks_only_next_ready_bet(shapeup_session) -> None:
 
     # Ensure later pitches have STOPPED bets with open scopes.
     svc.ensure_post_p7_backlog_plan()
-    for eid in ("P13", "P14", "P16", "P17"):
+    for eid in ("P13", "P14", "P18", "P19", "P16", "P17"):
         pitch = svc.get_pitch(eid)
         assert pitch is not None
         if pitch.status == PitchStatus.DONE:

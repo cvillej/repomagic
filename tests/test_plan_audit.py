@@ -29,6 +29,8 @@ def test_apply_plan_audit_idempotent(shapeup_session) -> None:
     assert p12.appetite == Appetite.SMALL_BATCH
     assert svc.get_pitch("P16") is not None
     assert svc.get_pitch("P17") is not None
+    assert svc.get_pitch("P18") is not None
+    assert svc.get_pitch("P19") is not None
 
     labeled: set[tuple[str, str]] = set()
     for dep in shapeup_session.scalars(select(PitchDependency)).all():
@@ -37,5 +39,8 @@ def test_apply_plan_audit_idempotent(shapeup_session) -> None:
         assert p is not None and d is not None
         labeled.add((p.external_id or "", d.external_id or ""))
     assert ("P13", "P12") in labeled
-    assert ("P16", "P14") in labeled
+    assert ("P18", "P14") in labeled
+    assert ("P19", "P18") in labeled
+    assert ("P16", "P19") in labeled
     assert ("P17", "P16") in labeled
+    assert ("P16", "P14") not in labeled

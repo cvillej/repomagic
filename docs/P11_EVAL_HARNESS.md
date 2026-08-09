@@ -17,7 +17,7 @@ Related: [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) (rubric + agent protocol);
 | Load 9 ready-for-scoring cases from `eval/suite.yaml` | Specialist multi-agent harness fleet |
 | In-memory `query_path` on product fixtures | Full R1–R3 pin clones (`.cache/eval-repos`) as primary target |
 | Deterministic path recovery + misleading checks | LLM / fixed-prompt transcript judging |
-| `uv run repomagic-eval` CLI + text/JSON report | R4/R5 scoring (P14), Zoekt hardening (P12), barium |
+| `uv run repomagic-eval` CLI + text/JSON report | R4/R5 scoring (**P18**/**P19**), Zoekt hardening (P12) |
 
 Trust (`yes` / `partial` / `no`) remains manual for agent NL runs per EVALUATION_SUITE.md.
 

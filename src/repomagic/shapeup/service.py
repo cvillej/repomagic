@@ -209,6 +209,25 @@ class ShapeUpService:
         self.session.flush()
         return bet
 
+    def kill_pitch(
+        self,
+        external_id: str,
+        *,
+        note: str | None = None,
+    ) -> Pitch | None:
+        """Mark pitch killed; cut open scopes. Idempotent."""
+        pitch = get_pitch_by_external_id(self.session, external_id)
+        if pitch is None:
+            return None
+        if pitch.status == PitchStatus.KILLED:
+            return pitch
+        pitch.status = PitchStatus.KILLED
+        for scope in self.list_scopes_for_pitch(external_id):
+            if scope.status not in (ScopeStatus.DONE, ScopeStatus.CUT):
+                self.cut_scope(scope.id, note=note or f"Killed pitch {external_id}")
+        self.session.flush()
+        return pitch
+
     def list_bets(self, cycle_name: str | None = None) -> list[Bet]:
         return list_bets(self.session, cycle_name)
 
@@ -889,11 +908,15 @@ class ShapeUpService:
         return existing
 
     def ensure_post_p7_backlog_plan(self) -> None:
-        """Idempotent P12–P17 Zoekt/inventory track: pitches, deps, seeded scopes."""
+        """Idempotent P12–P19 multi-lang + Zoekt track: pitches, deps, seeded scopes."""
         if get_pitch_by_external_id(self.session, "P0") is None:
             return
 
         self.ensure_cycle7_post_p7()
+        self.kill_pitch(
+            "H3-barium",
+            note="Barium removed from product plan; do not revive without new pitch.",
+        )
 
         self._ensure_pitch_spec(
             external_id="P12",
@@ -914,12 +937,12 @@ class ShapeUpService:
                 "by harness HITL; scale/incremental/cross-repo explicitly cut to P16/P17."
             ),
             rabbit_holes_md=(
-                "Replacing Zoekt; building a second search stack; barium attachment; "
+                "Replacing Zoekt; building a second search stack; "
                 "incremental/~1000-repo scale in this bet."
             ),
             no_gos_md=(
                 "Incremental indexing (P16); cross-repo/commit-aware search (P17); "
-                "barium; R4/R5 language packs; changing path-tracer core heuristics."
+                "R4/R5 language packs; changing path-tracer core heuristics."
             ),
             refine_if_exists=True,
         )
@@ -947,27 +970,71 @@ class ShapeUpService:
                 "without consumers."
             ),
             no_gos_md=(
-                "Barium runtime enrichment; R4/R5 pinning; Zoekt scale work (P16/P17)."
+                "Runtime enrichment without suite consumers; R4/R5 pinning; "
+                "Zoekt scale work (P16/P17)."
             ),
         )
         self._ensure_pitch_spec(
             external_id="P14",
-            title="R4 / R5 / name-collision suite",
+            title="Multi-lang H1 endgame plan + suite lock-in",
             problem=(
-                "EVALUATION_CASES lists R4/R5 and name-collision only as candidates; "
-                "no pins, hand-labels, fixtures, or language/framework packs."
+                "EVALUATION_CASES deferred R4/R5 without SHAs; old P14 scopes pinned "
+                "cases without Java/TS/JS language packs on the conveyor; barium "
+                "lingered as optional deferred work."
+            ),
+            appetite=Appetite.SMALL_BATCH,
+            solution_md=(
+                "Lock R4–R6 repos; reshape conveyor P14→P18→P19→P16→P17; kill "
+                "H3-barium; seed P18/P19 scopes. Language implementation → P18/P19."
+            ),
+            done_when_md=(
+                "R4–R6 pinned in EVALUATION_CASES; P18/P19 seeded; conveyor verified; "
+                "H3-barium killed; DELIVERY_AND_GAPS and P14_MULTILANG_ENDGAME updated."
+            ),
+            rabbit_holes_md="Implementing language packs inside P14 planning bet.",
+            no_gos_md=(
+                "Java/TS/JS stage implementation (P18/P19); Zoekt scale (P16/P17); barium."
+            ),
+            refine_if_exists=True,
+        )
+        self._ensure_pitch_spec(
+            external_id="P18",
+            title="Java language pack + Spring RealWorld (R4)",
+            problem=(
+                "No Java tracer stages or eval dispatch; R4 Spring RealWorld is pinned "
+                "but not suite-ready."
             ),
             appetite=Appetite.BIG_BATCH,
             solution_md=(
-                "Expand suite instrument: pin cases, fixtures, scoring hooks; "
-                "path-tracer changes only as needed for suite pressure."
+                "Ship stages/java (parse/extract/resolve), Spring entry/sink heuristics, "
+                "R4 hand-labels, fixture slice, suite.yaml + repomagic-eval proof."
             ),
             done_when_md=(
-                "Chosen R4/R5/name-collision cases are suite-ready with fixtures and "
-                "scoring, or explicitly cut with decision."
+                "R4 cases ready-for-scoring with fixtures and honest product proof path, "
+                "or explicit cut with decision."
             ),
-            rabbit_holes_md="Full multi-language packs without suite consumers.",
-            no_gos_md="Barium; Zoekt incremental/cross-repo (P16/P17).",
+            rabbit_holes_md="Full Gradle/build dependency; every Spring variant.",
+            no_gos_md="Barium; NestJS; TS/JS (P19); Zoekt scale (P16/P17).",
+        )
+        self._ensure_pitch_spec(
+            external_id="P19",
+            title="TypeScript/JavaScript pack + Express RealWorld (R5/R6)",
+            problem=(
+                "No TS/JS tracer stages; R5 TS and R6 classic JS pins exist but no "
+                "hand-labels, fixtures, or name-collision case."
+            ),
+            appetite=Appetite.BIG_BATCH,
+            solution_md=(
+                "One TS/JS pipeline (tree-sitter-typescript for .ts/.js); Express/Prisma "
+                "and classic Express heuristics; R5/R6 labels; name-collision case; "
+                "fixtures + repomagic-eval proof."
+            ),
+            done_when_md=(
+                "R5/R6 cases ready-for-scoring including name-collision pressure, with "
+                "fixtures and scoring, or explicit cut with decision."
+            ),
+            rabbit_holes_md="NestJS RealWorld; separate grammars per file extension without need.",
+            no_gos_md="Barium; Java (P18); Zoekt scale (P16/P17).",
         )
         self._ensure_pitch_spec(
             external_id="P16",
@@ -988,8 +1055,7 @@ class ShapeUpService:
             ),
             rabbit_holes_md="Replacing Zoekt; second search stack; ~1000-repo benchmark theater.",
             no_gos_md=(
-                "Cross-repo/commit-aware product features (P17); barium; "
-                "path-tracer heuristics."
+                "Cross-repo/commit-aware product features (P17); path-tracer heuristics."
             ),
             refine_if_exists=True,
         )
@@ -1010,24 +1076,30 @@ class ShapeUpService:
                 "Cross-repo and/or commit-aware search shipped with tests and "
                 "contract docs, or explicitly cut."
             ),
-            rabbit_holes_md="Replacing Zoekt; barium attachment.",
-            no_gos_md="Incremental indexing (P16); barium; path-tracer heuristics.",
+            rabbit_holes_md="Replacing Zoekt.",
+            no_gos_md="Incremental indexing (P16); path-tracer heuristics.",
             refine_if_exists=True,
         )
 
-        # Single-next conveyor: P12 → P13 → P14 → P16 → P17
+        # Single-next conveyor: P12 → P13 → P14 → P18 → P19 → P16 → P17
         desired_edges = (
             ("P13", "P12"),
             ("P14", "P13"),
-            ("P16", "P14"),
+            ("P18", "P14"),
+            ("P19", "P18"),
+            ("P16", "P19"),
             ("P17", "P16"),
         )
-        # Drop obsolete edges that would fork next (e.g. P12←P11/P15 stay;
-        # remove P16←P12 if ever added; P13 must not also depend only on skipped edges).
+        # Drop obsolete edges that would fork next.
         obsolete = (
             ("P16", "P12"),
             ("P17", "P12"),
             ("P17", "P14"),
+            ("P16", "P14"),
+            ("P18", "P13"),
+            ("P19", "P14"),
+            ("P19", "P13"),
+            ("P16", "P18"),
         )
         for pitch_id, depends_on in obsolete:
             self.remove_pitch_dependency(pitch_id, depends_on)
@@ -1042,10 +1114,28 @@ class ShapeUpService:
         self._ensure_post_p7_scopes()
 
     def _ensure_post_p7_scopes(self) -> None:
-        """Seed STOPPED (or preserve IN_PROGRESS) scopes for P12–P17 on cycle-7."""
+        """Seed STOPPED (or preserve IN_PROGRESS) scopes for P12–P19 on cycle-7."""
         cycle_name = CYCLE7_NAME
         if self.session.scalar(select(Cycle).where(Cycle.name == cycle_name)) is None:
             return
+
+        obsolete_p14_scope_names = (
+            "Pin R4/R5/name-collision suite cases",
+            "Fixtures and scoring hooks for chosen cases",
+            "Prove suite-ready scores",
+            "Docs closeout for P14",
+        )
+        p14 = get_pitch_by_external_id(self.session, "P14")
+        if p14 is not None and p14.status != PitchStatus.DONE:
+            for scope in self.list_scopes_for_pitch("P14"):
+                if scope.name in obsolete_p14_scope_names and scope.status not in (
+                    ScopeStatus.DONE,
+                    ScopeStatus.CUT,
+                ):
+                    self.cut_scope(
+                        scope.id,
+                        note="Superseded by multi-lang endgame planning scopes (P14 reshape).",
+                    )
 
         scope_sets: dict[str, list[tuple[str, int, str]]] = {
             "P12": [
@@ -1108,24 +1198,68 @@ class ShapeUpService:
             ],
             "P14": [
                 (
-                    "Pin R4/R5/name-collision suite cases",
+                    "Lock R4–R6 repos in EVALUATION_CASES",
                     1,
-                    "Cases + fixture map; cut what appetite cannot hold.",
+                    "Pin SHAs for Java R4, TS R5, JS R6; candidate case IDs; suite 0.3.0.",
                 ),
                 (
-                    "Fixtures and scoring hooks for chosen cases",
+                    "Reshape Shape Up conveyor (P18/P19 + edges)",
                     2,
-                    "Eval harness integration; path-tracer only as needed.",
+                    "Seed P18/P19 pitches and scopes; P14→P18→P19→P16→P17 deps.",
                 ),
                 (
-                    "Prove suite-ready scores",
+                    "Kill H3-barium and strip planned references",
                     3,
-                    "repomagic-eval (or equivalent) green/honest for chosen cases.",
+                    "Kill pitch; remove barium from MVP/CHARTER deferred tables.",
                 ),
                 (
-                    "Docs closeout for P14",
+                    "Docs closeout for P14 endgame plan",
                     4,
-                    "EVALUATION_CASES / suite docs updated; cuts recorded.",
+                    "DELIVERY_AND_GAPS, P14_MULTILANG_ENDGAME, AGENT_NOTES/SHAPEUP conveyor.",
+                ),
+            ],
+            "P18": [
+                (
+                    "Java parse/extract/resolve pipeline + dispatch",
+                    1,
+                    "stages/java; LanguageId; collect/loader/ingest/eval dispatch.",
+                ),
+                (
+                    "Spring entry/sink heuristics + R4 hand-labels",
+                    2,
+                    "labels.py; hand-walk r4-http-create-article-db and r4-http-login-db at pin.",
+                ),
+                (
+                    "R4 fixture slice + suite.yaml + READY_CASE_IDS",
+                    3,
+                    "eval/fixtures; harness wiring for R4 cases.",
+                ),
+                (
+                    "Product proof + docs for P18",
+                    4,
+                    "repomagic-eval / path tests; ENTRY_SINK, EVALUATION_CASES, STAGE_IR.",
+                ),
+            ],
+            "P19": [
+                (
+                    "TS/JS pipeline + dispatch",
+                    1,
+                    "stages/typescript; .ts/.js; collect/loader/ingest/eval dispatch.",
+                ),
+                (
+                    "Express heuristics + R5/R6 hand-labels",
+                    2,
+                    "Express/Prisma + classic Express; r5-name-collision-guard case.",
+                ),
+                (
+                    "R5/R6 fixtures + suite wiring",
+                    3,
+                    "eval/fixtures; suite.yaml; READY_CASE_IDS for R5/R6.",
+                ),
+                (
+                    "Product proof + docs closeout for P19",
+                    4,
+                    "repomagic-eval; EVALUATION_CASES coverage matrix name-collision column.",
                 ),
             ],
             "P16": [

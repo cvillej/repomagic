@@ -18,7 +18,7 @@ Implementation scopes: **838** (models/tools), **839** (tests), **840** (docs cl
 | MCP `list_index_runs` over existing `inventory.index_run` | Formal JSON Schema files for every IR/MCP type |
 | Contract types + worked examples aligned with v0 inventory MCP style | Eval suite metadata tables/tools |
 | Pydantic models + query layer in scope **838** | Neo4j `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` |
-| | Numeric confidence; barium; R4/R5 pinning (**P14**); Zoekt scale (**P12** shipped, **P16**/**P17** deferred) |
+| | Numeric confidence; barium (killed); R4/R5 pinning (**P18**/**P19**); Zoekt scale (**P12** shipped, **P16**/**P17** deferred) |
 
 **Why this cut:** `ImportDecl` and `IndexRun` rows are already written by ingest ([`src/repomagic/inventory/writers.py`](../src/repomagic/inventory/writers.py)). Inventory HITL ([`DEV_HARNESS_LOOP.md`](./DEV_HARNESS_LOOP.md)) pressures Postgres/MCP facts, not new graph edge kinds. Reserved Neo4j edges and eval metadata need extract/schema work beyond `small_batch`; pitch rabbit holes name GDS and JSON Schema sprawl as cut targets.
 
@@ -332,7 +332,7 @@ Implementers: Pydantic models in [`src/repomagic/mcp/inventory_contract.py`](../
 | Eval suite metadata tables/tools | Schema “Later” only; no ingest writer |
 | Formal JSON Schema files | Pydantic + markdown SoT; pitch rabbit hole |
 | Numeric confidence / barium | STAGE_IR / structure scope; not inventory facts |
-| R4/R5 name-collision pinning | **P14** |
+| R4/R5 name-collision pinning | **P18** / **P19** |
 | Zoekt incremental / cross-repo | **P16** / **P17** |
 | `index_run_id` argument on fact tools | Re-index audit via `list_index_runs` + SQL; explicit run pinning cut for P13 |
 

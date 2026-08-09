@@ -1,0 +1,66 @@
+# Delivery and gaps
+
+Single map of **shipped** vs **H1 conveyor** vs **killed** work. Authoritative ordering: `uv run repomagic-shapeup next`.
+
+## H1 finish line
+
+Multi-language product complete on the H1 conveyor:
+
+1. **P14** — multi-lang endgame plan + suite lock-in (R4–R6 pins, conveyor reshape)
+2. **P18** — Java language pack + Spring RealWorld (R4)
+3. **P19** — TypeScript/JavaScript pack (R5 TS + R6 classic JS; name-collision)
+4. **P16** — incremental Zoekt indexing
+5. **P17** — cross-repo / commit-aware Zoekt search
+
+Then **`next` → idle**. H3-vision remains strategic north star (not on conveyor).
+
+## Language matrix
+
+| Language | Tracer / eval | Suite repo | Status |
+|----------|---------------|------------|--------|
+| Go | Shipped (P3, P7, P9) | R2, R3 | **Product-proven** on fixtures |
+| Python | Shipped (P4, P10) | R1 | **Product-proven** on fixtures |
+| Java | Not yet | R4 (pinned) | **Planned — P18** |
+| TypeScript | Not yet | R5 (pinned) | **Planned — P19** |
+| JavaScript | Not yet | R6 (pinned, classic Express era) | **Planned — P19** |
+
+## Shipped (H1, not reopened)
+
+| Pitch | Deliverable |
+|-------|-------------|
+| P0–P4 | Substrate, eval suite R1–R3, Go tracer, FastAPI pack |
+| P5–P7 | Dual store, ingest CLI, R3 Create path proof |
+| P8–P11 | Docs hygiene, R2 delete/R3 Get, config pack, eval harness |
+| P12 | Zoekt operator hardening — [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
+| P13 | Inventory MCP extensions — [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md) |
+| P15 | Dev harness loop — [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) |
+
+## H1 conveyor (remaining)
+
+| Pitch | Work |
+|-------|------|
+| **P14** | Lock R4–R6; reshape pitches P18/P19; kill barium; docs — [P14_MULTILANG_ENDGAME.md](./P14_MULTILANG_ENDGAME.md) |
+| **P18** | Java stages + Spring pack + R4 suite-ready |
+| **P19** | TS/JS stages + Express pack + R5/R6 + name-collision |
+| **P16** | Incremental Zoekt |
+| **P17** | Cross-repo / commit-aware Zoekt |
+
+Conveyor: **P14 → P18 → P19 → P16 → P17**.
+
+## Killed / out of plan
+
+| Item | Decision |
+|------|----------|
+| **H3-barium** | Runtime barium enrichment removed from product plan. Do not revive without a new explicit pitch. Reserved `method=barium_confirmed` in contracts stays documentary only. |
+
+## Intentionally unpitched (post-H1)
+
+- H3-vision (“trusted senior-engineer path tracer”) — quality bar, not a scoped build
+- Specialist Labeler fleet / automated Labeler at scale
+- Graph edge types cut from P13 (`:IMPORTS`, GDS, numeric confidence)
+- NestJS or additional RealWorld variants beyond locked R4–R6
+
+## Suite instrument
+
+- R1–R3: ready-for-scoring + product-proven on fixtures — [EVALUATION_CASES.md](./EVALUATION_CASES.md)
+- R4–R6: **pinned** (suite 0.3.0); hand-labels and harness cases ship in P18/P19

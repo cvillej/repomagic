@@ -95,6 +95,10 @@ Aggregate suite scores are tracked over time (e.g., counts of hit/partial/miss, 
 4. **Failures are first-class data.** Misses and misleading results become the backlog of next iteration targets.
 5. **Keep the suite runnable.** If a case becomes too costly or environment-dependent to run, fix the case definition or replace it; do not let the suite rot.
 
+### Language targets (H1 conveyor)
+
+Suite repos R1–R6 cover **Go, Python, Java, TypeScript, JavaScript** — see [EVALUATION_CASES.md](./EVALUATION_CASES.md). R1–R3 are ready-for-scoring; R4–R6 pins are locked with hand-labels in pitches **P18** / **P19**.
+
 ## Initial Scope (first version)
 
 Aim for a minimal viable suite:

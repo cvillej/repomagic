@@ -67,17 +67,15 @@ Repos are chosen when they:
 
 ---
 
-## Name-collision deferral (P1)
+## Name-collision (scheduled P19)
 
-**Deferred** until after R1–R3 scoring instrument ships.
+P1 deferred name-collision until R1–R3 shipped. **R5/R6 are now pinned** (suite 0.3.0); hand-labels and `r5-name-collision-guard` ship under pitch **P19** (TypeScript/JavaScript pack).
 
 | Item | Decision |
 |------|----------|
-| `r5-name-collision-guard` | Remains a candidate; R5 not pinned in 0.2.0 |
-| Synthetic Express collision | Not invented for P1 |
-| Natural collision in R2/R3 | Not found as a clean labeled pair during hand-walk |
-
-**Reason:** P1 appetite is pin + hand-label R1–R3 and control. Name-collision pressure stays on the suite design (coverage goal) but does not block ready-for-scoring. Revisit when R5 is pinned or a synthetic Go fixture is justified by P3 false-edge failures.
+| `r5-name-collision-guard` | Scheduled P19; R5 pinned at TS tip |
+| Synthetic Express collision | Not invented; use RealWorld Express layers |
+| Natural collision in R2/R3 | R2 elasticsearch stub remains partial pressure only; dedicated case under P19 |
 
 ---
 
@@ -114,23 +112,35 @@ Repos are chosen when they:
 | **Failure pressures** | Cross-package resolution, HTTP entry, DB store sinks, config |
 | **Revision** | `e603f5572d62a3b53cbc7e3bb5bdd63a3dffa203` (2026-01-31; tip at pin — Codeberg module move; book HTTP→DB path intact) |
 
-### R4 — RealWorld backend (deferred)
+### R4 — Spring Boot RealWorld (Java)
 
 | Field | Value |
 |-------|--------|
-| **Identity** | One RealWorld-compliant backend — **not chosen in 0.2.0** |
-| **Languages** | TBD |
-| **Why included** | Framework-heavy same-domain API |
-| **Revision** | *Deferred — not required for P1 R1–R3 scoring* |
+| **Identity** | [raeperd/realworld-springboot-java](https://github.com/raeperd/realworld-springboot-java) |
+| **Languages** | Java |
+| **Why included** | RealWorld API; Spring RestController → domain Service → Repository; active maintenance; analyzable without full Gradle success for labeling |
+| **Failure pressures** | Framework routing, cross-layer calls, JPA/repository DB sinks |
+| **Revision** | `07e3d0c2229ce931b067a6f835e9b1419d096dcd` (2026-08-04; default-branch HEAD at pin) |
 
-### R5 — Express layered API (deferred)
+### R5 — Node Express RealWorld (TypeScript)
 
 | Field | Value |
 |-------|--------|
-| **Identity** | Express + repository pattern — **not chosen in 0.2.0** |
-| **Languages** | JavaScript / TypeScript |
-| **Why included** | Dynamic language + name-collision pressure |
-| **Revision** | *Deferred — pairs with name-collision deferral* |
+| **Identity** | [gothinkster/node-express-realworld-example-app](https://github.com/gothinkster/node-express-realworld-example-app) |
+| **Languages** | TypeScript (Express + Prisma) |
+| **Why included** | Canonical RealWorld Node stack; controller/service layers; name-collision pressure vs same-named services |
+| **Failure pressures** | Dynamic dispatch, cross-file Express routes, ORM sinks, name collision |
+| **Revision** | `30b68e1e881462b2f4164ea09ab4c4f5699c7b0b` (2024-01-04; TS/Prisma tip at pin) |
+
+### R6 — Node Express RealWorld (classic JavaScript)
+
+| Field | Value |
+|-------|--------|
+| **Identity** | Same repo as R5 — pre-TypeScript rewrite |
+| **Languages** | JavaScript |
+| **Why included** | Pure `.js` Express + Mongoose routes→models; JS analysis target separate from TS tip |
+| **Failure pressures** | Dynamic language, callback/async patterns, route→model DB path |
+| **Revision** | `2ee9337b777677b9bab841cad8172ff54ada373c` (2017-09-20; last classic Express+Mongoose tree before later rewrites) |
 
 ---
 
@@ -162,7 +172,7 @@ Repos are chosen when they:
 | HTTP entry → service → DB | yes (R1–R3) |
 | Config read on path | yes |
 | Framework routing / middleware | yes (R1 FastAPI deps) |
-| Tempting wrong edge (name collision) | **deferred** (see above) |
+| Tempting wrong edge (name collision) | **scheduled P19** (R5/R6 pinned) |
 | Pure search insufficient | yes |
 
 ---
@@ -396,12 +406,13 @@ notes: |
 
 ---
 
-## Candidate cases (not scored in 0.2.0)
+## Candidate cases (R4–R6 pinned; labels in P18/P19)
 
-R4/R5 case stubs remain design intent only until those repos are pinned:
+Repos pinned in 0.3.0; hand-labels and harness wiring ship in language pitches:
 
-- `r4-http-create-article-db`, `r4-http-login-db`
-- `r5-http-create-resource-db`, `r5-name-collision-guard`
+- `r4-http-create-article-db`, `r4-http-login-db` (**P18**)
+- `r5-http-create-article-db`, `r5-name-collision-guard` (**P19**)
+- `r6-http-create-article-db` (**P19**, JS parity)
 
 ---
 
@@ -419,7 +430,7 @@ R4/R5 case stubs remain design intent only until those repos are pinned:
 | r3-http-book-get-store | ✓ | ✓ | | ✓ | | | ✓ |
 | ctrl-same-file-chain | | ✓ | | | | | |
 
-Name-collision column intentionally empty — deferred (see above).
+Name-collision column empty for R1–R3 scored set — dedicated case scheduled under P19 (`r5-name-collision-guard`).
 
 ---
 
@@ -460,11 +471,17 @@ Agent runs must follow the **Agent-behavior evaluation protocol** in `EVALUATION
 ## Suite version
 
 ```text
-suite_version: 0.2.3
-status: ready-for-scoring — R1–R3 pinned and hand-labeled; control fixture present; R4/R5 and name-collision deferred; R2 delete + R3 Get product-proven (P9); R1/R2 config cases product-proven (P10)
+suite_version: 0.3.0
+status: R1–R3 ready-for-scoring (unchanged); R4–R6 repos pinned (SHAs locked); hand-labels and harness cases deferred to P18/P19; not yet ready-for-scoring for R4–R6
 ```
 
 ## Changelog
+
+### 0.3.0
+
+- Locked R4 (Java Spring RealWorld), R5 (TS Express RealWorld tip), R6 (classic JS era of same repo)
+- Rescheduled name-collision to P19; expanded candidate case IDs
+- H1 conveyor: P14 plan → P18 → P19 → P16 → P17 — see [P14_MULTILANG_ENDGAME.md](./P14_MULTILANG_ENDGAME.md)
 
 ### 0.2.3
 

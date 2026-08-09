@@ -61,7 +61,7 @@ Selection priority:
 
 `cycle activate` moves the cycle to **building** and activates **only the next** deps-satisfied STOPPED bet on that cycle (same ordering as `next`), so pre-seeded backlog bets do not all unlock at once.
 
-Pitch sequencing is stored in `shapeup.pitch_dependency` (seeded: P3←P1/P2, P4←P3; post-P7 conveyor P12→P13→P14→P16→P17 via `ensure_post_p7_backlog_plan`). Add edges with `pitch depend --pitch P3 --on P1`.
+Pitch sequencing is stored in `shapeup.pitch_dependency` (seeded: P3←P1/P2, P4←P3; post-P7 conveyor **P14→P18→P19→P16→P17** via `ensure_post_p7_backlog_plan`). Add edges with `pitch depend --pitch P3 --on P1`.
 
 `status` uses the same **focus cycle** helper as `next` (actionable work preferred over empty BUILDING/test cycles).
 

@@ -147,11 +147,13 @@ Record iterations per [CHARTER.md](./CHARTER.md) § Required record for each ite
 | **P11** | Evaluator structural half (`repomagic-eval`) |
 | **P12** | Zoekt operator hardening (runbook + MCP `error` codes) — [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
 | **P13** | Inventory/graph extensions (after P12 in Shape Up conveyor) |
-| **P14** | Suite expansion (Labeler automation later) |
+| **P14** | Multi-lang endgame plan + R4–R6 lock |
+| **P18** | Java language pack + R4 suite |
+| **P19** | TS/JS pack + name-collision |
 | **P16** | Incremental Zoekt indexing |
 | **P17** | Cross-repo / commit-aware search |
 
-**Cuts (P15):** Labeler agent, LLM auto-patch of Extract/Resolve, product multi-agent answers, barium, P12 implementation inside this bet.
+**Cuts (P15):** Labeler agent, LLM auto-patch of Extract/Resolve, product multi-agent answers, barium (killed), P12 implementation inside this bet.
 
 ---
 
