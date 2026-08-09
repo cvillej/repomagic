@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from neo4j import Session
 from sqlalchemy.orm import Session as OrmSession
 
-from repomagic.graph.queries import StructureSnapshot, resolve_symbol_ref
+from repomagic.graph.queries import ImportRelRecord, StructureSnapshot, query_import_rels, resolve_symbol_ref
 from repomagic.mcp.contract import (
     CalleesRequest,
     CallersRequest,
@@ -24,6 +26,88 @@ from repomagic.query.enrich import (
     unresolved_items_for_symbols,
 )
 from repomagic.stages.ir import Confidence, SinkKind
+
+
+def _normalize_path_prefix(path_prefix: str) -> str:
+    return path_prefix.strip().strip("/")
+
+
+def _file_path_matches_prefix(stored_path: str, path_prefix: str) -> bool:
+    normalized = _normalize_path_prefix(path_prefix)
+    if not normalized:
+        return True
+    return stored_path == normalized or stored_path.startswith(f"{normalized}/")
+
+
+@dataclass(frozen=True)
+class ImportsStoreRequest:
+    repo: str
+    file_path: str | None = None
+    path_prefix: str = ""
+    limit: int = 200
+
+
+@dataclass(frozen=True)
+class GraphImportEntry:
+    file: str
+    module_path: str
+    import_id: str
+    edge_id: str
+    alias: str | None
+    is_dot: bool
+    is_blank: bool
+    confidence: str
+    method: str
+
+
+@dataclass(frozen=True)
+class ImportsStoreResult:
+    found: bool
+    imports: tuple[GraphImportEntry, ...] = ()
+
+
+def _graph_import_entry(rel: ImportRelRecord) -> GraphImportEntry:
+    return GraphImportEntry(
+        file=rel.file_path,
+        module_path=rel.module_path,
+        import_id=rel.import_id,
+        edge_id=rel.edge_id,
+        alias=rel.alias,
+        is_dot=rel.is_dot,
+        is_blank=rel.is_blank,
+        confidence=rel.confidence,
+        method=rel.method,
+    )
+
+
+def query_imports_store(
+    neo4j_session: Session,
+    pg_session: OrmSession,
+    request: ImportsStoreRequest,
+) -> ImportsStoreResult:
+    """List Neo4j :IMPORTS edges for the repo's last successful index run."""
+    try:
+        context = resolve_query_context(pg_session, request.repo)
+    except FileNotFoundError:
+        return ImportsStoreResult(found=False)
+
+    rels = query_import_rels(
+        neo4j_session,
+        repo_id=context.repo_id,
+        index_run_id=context.index_run_id,
+        file_path=request.file_path,
+    )
+
+    normalized_prefix = _normalize_path_prefix(request.path_prefix)
+    imports: list[GraphImportEntry] = []
+    for rel in rels:
+        if not _file_path_matches_prefix(rel.file_path, normalized_prefix):
+            continue
+        imports.append(_graph_import_entry(rel))
+        if len(imports) >= request.limit:
+            break
+
+    return ImportsStoreResult(found=True, imports=tuple(imports))
 
 
 def _load_context(
@@ -192,7 +276,11 @@ def query_path_store(
 
 
 __all__ = [
+    "GraphImportEntry",
+    "ImportsStoreRequest",
+    "ImportsStoreResult",
     "query_callees_store",
     "query_callers_store",
+    "query_imports_store",
     "query_path_store",
 ]

@@ -158,6 +158,16 @@ RETURN p.module_path, r.import_id, r.alias, r.is_dot, r.is_blank;
 
 Expected result (after ingest, scope 976): one row with `module_path` = `github.com/repomagic/eval/fixtures/cross-package-chain/internal/svc`, matching P13 `list_imports` output for the same file.
 
+### Scope 977 query-store proof (shipped)
+
+Scope 977 ships a **Query-stage read API** — not a new MCP tool:
+
+- Neo4j read helper: [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py) (`query_import_rels`)
+- Store query: [`src/repomagic/query/store.py`](../src/repomagic/query/store.py) (`query_imports_store`)
+- Integration proof: [`tests/test_imports_store_proof.py`](../tests/test_imports_store_proof.py) (full ingest → graph query + Postgres `list_imports` parity)
+
+A structure-family MCP tool over the same store API is **deferred** until an agent or harness consumer needs graph-backed import traversal. Postgres `list_imports` remains the inventory SoT for import facts.
+
 **Join back to inventory (line span)**
 
 ```sql
@@ -176,7 +186,7 @@ WHERE d.extract_import_id = :import_id;
 |-------|------|
 | **975** | Design note + GRAPH_SCHEMA delta (this doc + [`GRAPH_SCHEMA.md`](./GRAPH_SCHEMA.md) + [`schema/graph/`](../schema/graph/)) |
 | **976** | Neo4j `:IMPORTS` writers from ingest facts; extend `delete_repo_structure`; writer tests |
-| **977** | Graph query + MCP proof (Cypher above on `cross-package-chain`; integration tests) |
+| **977** | Graph query proof — `query_imports_store` + integration tests on `cross-package-chain` (MCP tool deferred) |
 | **978** | Docs closeout — DELIVERY_AND_GAPS, ARCHITECTURE, CHARTER pointers |
 
 ---

@@ -35,6 +35,20 @@ class CallRelRecord:
     evidence_id: str | None
 
 
+@dataclass(frozen=True)
+class ImportRelRecord:
+    file_path: str
+    module_path: str
+    edge_id: str
+    import_id: str
+    alias: str | None
+    is_dot: bool
+    is_blank: bool
+    confidence: str
+    method: str
+    language: str | None = None
+
+
 @dataclass
 class StructureSnapshot:
     symbols_by_id: dict[str, SymbolRecord]
@@ -165,6 +179,61 @@ def resolve_symbol_ref(snapshot: StructureSnapshot, ref: SymbolRef) -> str:
     raise SymbolRefError(msg)
 
 
+def query_import_rels(
+    session: Session,
+    *,
+    repo_id: int,
+    index_run_id: int,
+    file_path: str | None = None,
+) -> list[ImportRelRecord]:
+    """Return :IMPORTS edges for a repo snapshot, optionally filtered to one file."""
+    if file_path is not None:
+        match_clause = "MATCH (f:File {repo_id: $repo_id, path: $file_path})"
+        params: dict[str, object] = {
+            "repo_id": repo_id,
+            "index_run_id": index_run_id,
+            "file_path": file_path,
+        }
+    else:
+        match_clause = "MATCH (f:File {repo_id: $repo_id})"
+        params = {"repo_id": repo_id, "index_run_id": index_run_id}
+
+    rows = session.run(
+        f"""
+        {match_clause}-[r:IMPORTS]->(p:Package)
+        WHERE r.repo_id = $repo_id AND r.index_run_id = $index_run_id
+        RETURN f.path AS file_path,
+               f.language AS language,
+               p.module_path AS module_path,
+               r.edge_id AS edge_id,
+               r.import_id AS import_id,
+               r.alias AS alias,
+               r.is_dot AS is_dot,
+               r.is_blank AS is_blank,
+               r.confidence AS confidence,
+               r.method AS method
+        ORDER BY f.path, p.module_path
+        """,
+        **params,
+    ).data()
+
+    return [
+        ImportRelRecord(
+            file_path=row["file_path"],
+            module_path=row["module_path"],
+            edge_id=row["edge_id"],
+            import_id=row["import_id"],
+            alias=row["alias"],
+            is_dot=bool(row["is_dot"]),
+            is_blank=bool(row["is_blank"]),
+            confidence=row["confidence"],
+            method=row["method"],
+            language=row["language"],
+        )
+        for row in rows
+    ]
+
+
 def find_enclosing_symbol_id(snapshot: StructureSnapshot, *, file_path: str, line: int) -> str | None:
     """Return the symbol id whose span contains ``file_path:line``."""
     matches: list[SymbolRecord] = []
@@ -183,8 +252,10 @@ def find_enclosing_symbol_id(snapshot: StructureSnapshot, *, file_path: str, lin
 
 __all__ = [
     "CallRelRecord",
+    "ImportRelRecord",
     "StructureSnapshot",
     "SymbolRecord",
     "find_enclosing_symbol_id",
+    "query_import_rels",
     "resolve_symbol_ref",
 ]
