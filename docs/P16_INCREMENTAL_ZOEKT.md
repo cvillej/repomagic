@@ -1,8 +1,8 @@
-# Incremental Zoekt indexing (P16)
+# Incremental Zoekt indexing (P16 shipped)
 
 ## Purpose
 
-Shape pitch **P16** — design and ship a **cheap reindex** path so ordinary file changes update Zoekt without a full multi-repo rebuild. This note locks the approach for scopes 846–848; implementation and proof tests follow in those scopes.
+Shape pitch **P16** — design and ship a **cheap reindex** path so ordinary file changes update Zoekt without a full multi-repo rebuild. **Shipped** on cycle `cycle-7-post-p7-backlog` (scopes 845–848).
 
 Related: [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md), [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md), [INGEST_CLI.md](./INGEST_CLI.md), [CONFIGURATION.md](./CONFIGURATION.md).
 
@@ -19,6 +19,8 @@ Related: [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md), [ZOEKT_MCP_CONTRACT
 | Rabbit holes | Replacing Zoekt; second search stack; ~1000-repo benchmark theater. |
 | No-gos | Cross-repo / commit-aware product features (**P17**); path-tracer heuristics. |
 
+**Shipped:** per-repo fingerprint + skip-if-unchanged in [`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py); ingest summary skip line; live proof [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py).
+
 ---
 
 ## Appetite (locked)
@@ -34,22 +36,19 @@ Related: [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md), [ZOEKT_MCP_CONTRACT
 
 ---
 
-## Current baseline (v0)
+## Implementation (shipped)
 
-Today [`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py) `index_repo()`:
+[`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py) `index_repo()`:
 
 1. Resolves checkout tree and stable Zoekt repo name (`zoekt_repo_name`).
-2. Writes ephemeral repo meta JSON (`Name`, `file://` URL).
-3. Runs one-shot docker `zoekt-index` with checkout mounted read-only and `ZOEKT_INDEX_DIR` mounted as `/data/index`.
-4. Replaces that repo's shard(s) in the shared index dir.
+2. Computes tree fingerprint (SHA-256 over sorted paths + contents; skips `.git/`, `.DS_Store`).
+3. Compares to stored fingerprint at `{ZOEKT_INDEX_DIR}/.repomagic/{repo_name}.fingerprint.json`.
+4. If unchanged → returns `IndexResult(skipped=True)` without docker.
+5. Else runs docker `zoekt-index`, persists fingerprint, returns `IndexResult(skipped=False)`.
 
-Operator trigger: `uv run repomagic-ingest <repo>` (or direct `index_repo` call). See [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) runbook — v0 is full shard replace per repo on every call; no skip-if-unchanged; no documented multi-repo isolation contract.
+Operator trigger: `uv run repomagic-ingest <repo>` (or direct `index_repo` call). Summary prints `zoekt: skipped (unchanged)` when applicable.
 
 Config (unchanged): `ZOEKT_HTTP_PORT`, `ZOEKT_URL`, `ZOEKT_INDEX_DIR` via `.env` / `get_settings()`.
-
----
-
-## Chosen approach
 
 ```mermaid
 flowchart LR
@@ -65,65 +64,24 @@ flowchart LR
   shards -.->|repo B shards untouched| B[repo B search OK]
 ```
 
-### 1. Per-repo shard refresh
-
-- Reindex **one** `repo_key` at a time; never delete or rebuild the entire index dir.
-- Zoekt already replaces shards for the indexed repo name; scope 846 must preserve sibling-repo shards and document that guarantee.
-- Multi-repo operability: index repos A, B, C independently; updating A must not require re-running ingest on B or C.
-
-### 2. Skip-if-unchanged
-
-Before launching docker `zoekt-index`, compute a **tree fingerprint** of the checkout (content hash over indexed file paths + contents, respecting sensible ignore rules consistent with Zoekt's view).
-
-- Store fingerprint per repo under `ZOEKT_INDEX_DIR` (e.g. `.repomagic/<repo_name>.fingerprint.json` — exact path is an 846 implementation detail).
-- If fingerprint matches last successful index for that repo → skip docker (return same repo name; ingest summary should indicate skipped).
-- If fingerprint differs or no prior record → run `zoekt-index` as today, then persist new fingerprint.
-
-No new `.env` keys for 846; fingerprint state lives under the configured index dir.
-
-### 3. Operator surface
-
-- **Ingest remains the trigger** ([INGEST_CLI.md](./INGEST_CLI.md)): `repomagic-ingest <repo>` calls `index_repo` after dual-store ingest.
-- Re-ingest of one repo after a file edit refreshes only that repo's Zoekt shard.
-- `--skip-zoekt` unchanged (dual-store only).
-
 ---
 
-## Target surfaces for scope 846 (design only)
+## Proof (shipped)
 
-| Surface | Change |
-|---------|--------|
-| [`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py) | Fingerprint compute + compare; skip docker when unchanged; persist fingerprint after successful index. Keep `ZOEKT_IMAGE`, existing meta write, docker invocation. |
-| [`src/repomagic/ingest/cli.py`](../src/repomagic/ingest/cli.py) | Surface skip vs indexed in summary output (if not already visible). |
-| Tests (847) | See proof plan below — not in 846 design note scope. |
+Live Zoekt integration test [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py): index temp copies of `same-file-chain` (A) and `cross-package-chain` (B); mutate A; reindex A only; B search stable; unchanged reindex skips docker.
 
-MCP contracts (`search`, `read_chunk`) unchanged for P16; no new tools.
+Unit tests (mocked docker): [`tests/test_zoekt_index.py`](../tests/test_zoekt_index.py).
 
----
-
-## Proof plan for scope 847
-
-Automated proof of update-without-full-rebuild (or honest cut):
-
-| Step | Assert |
-|------|--------|
-| 1 | Index fixture repos **A** and **B** (two distinct `eval/fixtures/*` checkouts). |
-| 2 | MCP `search` returns expected hits for symbols in both A and B. |
-| 3 | Mutate a searchable string in repo A only (test fixture or temp copy). |
-| 4 | Re-run `index_repo` / ingest for A only. |
-| 5 | A search reflects the mutation; B search unchanged (same hits, `repo_is_indexed` still true). |
-| 6 | Re-run ingest for A **without** further edits → skip path (no docker / fingerprint match); B still stable. |
-
-Fixtures: reuse existing small fixtures (e.g. `same-file-chain` + another minimal fixture) or add a dedicated two-repo test harness — 847 chooses concrete paths.
+MCP contracts (`search`, `read_chunk`) unchanged; no new tools.
 
 ---
 
 ## Cuts (recorded)
 
-- **Zoekt `-delta` / `zoekt-git-index`** — git-only, delta preconditions (branch set, shard count, submodule limits) do not match Repomagic's path-based checkouts; rabbit hole for `small_batch`.
+- **Zoekt `-delta` / `zoekt-git-index`** — git-only, delta preconditions do not match path-based checkouts.
 - **Second search stack** — out of appetite.
 - **P17** — cross-repo / commit-aware search; separate pitch.
-- **~1000-repo benchmarks** — theater; not required for done-when.
+- **~1000-repo benchmarks** — theater.
 - **Path-tracer heuristics** — pitch no-go.
 
 ---
@@ -132,14 +90,15 @@ Fixtures: reuse existing small fixtures (e.g. `same-file-chain` + another minima
 
 | Scope | Work |
 |-------|------|
-| **845** (this note) | Lock cheap reindex design + non-goals |
+| **845** | Lock cheap reindex design + non-goals (shipped) |
 | **846** | Implement fingerprint + skip + per-repo isolation in `index.py` / ingest (shipped) |
-| **847** | Proof tests per table above (shipped: [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py)) |
-| **848** | Docs closeout: INGEST / ZOEKT_MCP_CONTRACT / ARCHITECTURE pointers; ship or cut with decision |
+| **847** | Proof tests (shipped: [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py)) |
+| **848** | Docs closeout: INGEST / ZOEKT / ARCHITECTURE pointers (shipped) |
 
 ---
 
-## Done when (845)
+## Done when (P16)
 
-- This design note exists and locks the approach for 846–848.
-- Linked from [docs/README.md](./README.md) product table.
+- Ordinary file changes update Zoekt without full multi-repo rebuild (per-repo refresh + skip-if-unchanged).
+- Proof tests green; docs aligned (INGEST, ZOEKT_MCP_CONTRACT, ARCHITECTURE, DELIVERY, MVP, CHARTER).
+- Shape Up: P16 bet shipped; `next` advances to **P17**.

@@ -21,8 +21,8 @@ uv run repomagic-ingest <repo>
 1. Load settings from `.env` via `get_settings()`.
 2. Open Postgres + Neo4j sessions (same pattern as integration tests).
 3. Call `ingest_repo(repo_key, repo_root=…, pg_session=…, neo4j_session=…)` — persists inventory + structure/provenance.
-4. Call `zoekt.index.index_repo(repo_key, repo_root=…)` — indexes search corpus for MCP `search` / `read_chunk`.
-5. Print summary (repo id, index run id, file/symbol counts, Zoekt index path) on success.
+4. Call `zoekt.index.index_repo(repo_key, repo_root=…)` — indexes search corpus for MCP `search` / `read_chunk`. Skips docker when the checkout fingerprint is unchanged (summary: `zoekt: skipped (unchanged)`).
+5. Print summary (repo id, index run id, file/symbol counts, Zoekt index path or skip status) on success.
 6. Exit **0** on success; non-zero on validation, ingest, or Zoekt failure.
 
 ## Flags (v0)
@@ -59,13 +59,14 @@ Automated tests must prove Neo4j-backed MCP matches in-memory expectations:
 
 Barium; production Zoekt hardening; incremental/1000-repo; name-collision suite; R4/R5; config-sink pack; FastAPI reopen.
 
-**Follow-on:** Zoekt operator hardening — [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md). Incremental indexing → **P16**; cross-repo/commit-aware → **P17**.
+**Follow-on:** Zoekt operator hardening — [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) (shipped). Cheap reindex / skip-if-unchanged — [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) (shipped). Cross-repo/commit-aware → **P17**.
 
 ## Related
 
 - [`src/repomagic/ingest/orchestrate.py`](../src/repomagic/ingest/orchestrate.py) — dual-store ingest
 - [`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py) — Zoekt indexer
 - [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) — operator runbook + HITL error codes
+- [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) — cheap reindex + skip-if-unchanged (shipped)
 - [MVP.md](./MVP.md) — current H1 wedge (P7 R3 path fidelity shipped)
 - [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) — P7 path-proof plan
 - [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) — suite scoring protocol

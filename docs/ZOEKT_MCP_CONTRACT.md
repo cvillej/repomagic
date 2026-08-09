@@ -209,7 +209,7 @@ Read a slice of source file content around a location so agents can inspect a se
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Postgres symbol/file facts |
 | ~~P5 scope 43~~ | ~~Zoekt index deploy, MCP server handlers, query client, Docker service~~ → [`src/repomagic/zoekt/`](../src/repomagic/zoekt/), [`docker/compose.yml`](../docker/compose.yml); tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py) |
 | ~~P12~~ | ~~Operator hardening + HITL error codes~~ → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
-| P16 | Incremental Zoekt indexing |
+| ~~P16~~ | ~~Incremental Zoekt indexing~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) |
 | P17 | Cross-repo search, commit-aware search |
 | Later | Symbol-definition-only mode |
 | Out of scope | Call edges, confidence tiers, graph traversal, barium evidence in search responses |

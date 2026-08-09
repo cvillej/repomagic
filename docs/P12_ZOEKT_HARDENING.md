@@ -12,7 +12,7 @@ Related: [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md), [INGEST_CLI.md](./ING
 
 | In | Out |
 |----|-----|
-| Operator runbook (compose, index dir, ingest, health, rebuild) | Incremental indexing (**P16**) |
+| Operator runbook (compose, index dir, ingest, health, rebuild) | ~~Incremental indexing (P16)~~ → shipped [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) |
 | MCP `search` / `read_chunk` error codes for HITL | Cross-repo / commit-aware search (**P17**) |
 | Light code for failure surfaces only | ~1000-repo scale benchmarks |
 | Docs closeout: P12 vs P16/P17 | Barium; R4/R5; path-tracer heuristics |
@@ -50,7 +50,7 @@ uv run repomagic-ingest eval/fixtures/same-file-chain
 
 - Shards land in `ZOEKT_INDEX_DIR` (shared with the webserver volume).
 - Skip Zoekt: `uv run repomagic-ingest <repo> --skip-zoekt` (dual-store only).
-- Full rebuild of one repo: re-run ingest (or `index_repo`) for that repo key — v0 is one-shot full shard replace (**P16** owns incremental).
+- Per-repo refresh: re-run ingest (or `index_repo`) for that repo key after file changes — see [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) (skip-if-unchanged when unchanged).
 
 ### Query
 
@@ -88,7 +88,7 @@ Template: [`eval/harness/templates/hitl_zoekt.json`](../eval/harness/templates/h
 
 ## Cuts (recorded)
 
-- **P16** — Incremental Zoekt indexing / multi-repo operability
+- **P16** — ~~Incremental Zoekt indexing / multi-repo operability~~ → shipped [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md)
 - **P17** — Cross-repo and commit-aware search
 
 ---
@@ -97,5 +97,5 @@ Template: [`eval/harness/templates/hitl_zoekt.json`](../eval/harness/templates/h
 
 - This doc + operator runbook exist and are linked from README / CONFIGURATION / INGEST
 - MCP exposes distinguishable Zoekt failure codes with tests
-- ARCHITECTURE / MVP / ZOEKT_MCP_CONTRACT point at P12 shipped and P16/P17 deferred
+- ARCHITECTURE / MVP / ZOEKT_MCP_CONTRACT point at P12 and P16 shipped; P17 deferred
 - Shape Up: P12 scopes done; `next` leaves P12

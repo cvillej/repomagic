@@ -10,10 +10,13 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 
 | Shipped | Deferred / later (Shape Up) |
 |---------|------------------|
-| P6 ingest CLI + R2/control Neo4j path proof | Multi-lang endgame plan + R4–R6 lock (**P14**) |
-| P7 chi-sqlx Create path (memory + Neo4j) | TS/JS pack + R5/R6 + name-collision (**P19**) |
-| P18 Java R4 create/login (memory + Neo4j) | Incremental Zoekt indexing (**P16**) |
-| P9 R2 delete + R3 Get (memory + Neo4j) | Cross-repo / commit-aware search (**P17**) |
+| P6 ingest CLI + R2/control Neo4j path proof | Cross-repo / commit-aware search (**P17**) |
+| P7 chi-sqlx Create path (memory + Neo4j) | — |
+| P14 multi-lang endgame plan + R4–R6 lock | — |
+| P18 Java R4 create/login (memory + Neo4j) | — |
+| P9 R2 delete + R3 Get (memory + Neo4j) | — |
+| P19 TS/JS R5/R6 path proof (memory + Neo4j) | — |
+| P16 incremental Zoekt (cheap reindex + skip) | — |
 | P10 R1/R2 config paths (memory + Neo4j) | — |
 | P11 eval harness (`repomagic-eval`) | — |
 | P12 Zoekt operator hardening | — |
@@ -31,6 +34,7 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 | P13 inventory MCP extensions | [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md) | `list_imports`, `list_index_runs` |
 | Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Local deploy + handlers (43); operator hardening [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
 | P12 Zoekt operator hardening | [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) | Runbook + HITL error codes |
+| P16 incremental Zoekt | [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) | Cheap reindex + skip-if-unchanged (845–848) |
 | Ingest CLI | [INGEST_CLI.md](./INGEST_CLI.md) | Shipped (59) — `uv run repomagic-ingest` |
 | R3 path fidelity | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | Shipped Create (75–77); Get via P9 |
 | P9 remaining HTTP→DB paths | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) | Shipped R2 delete + R3 Get (93–97) |
@@ -58,7 +62,7 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 
 **Foundation:** Go (R2/R3) + Python FastAPI (R1) + Java Spring (R4) product-proven on fixtures.
 
-**H1 conveyor (Shape Up):** R5/R6 pinned in [EVALUATION_CASES.md](./EVALUATION_CASES.md); TS/JS (**P19**), then Zoekt **P16** / **P17**. See `uv run repomagic-shapeup next`.
+**H1 conveyor (Shape Up):** R5/R6 pinned in [EVALUATION_CASES.md](./EVALUATION_CASES.md); Zoekt **P16** shipped; **P17** cross-repo/commit-aware remains. See `uv run repomagic-shapeup next`.
 
 ## MCP tools
 
@@ -66,7 +70,7 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 |--------|-------|--------|
 | Structure | `path`, `callers`, `callees` | Neo4j + provenance; R2/R3 Go + R4 Java store proof |
 | Inventory | `repo_info`, `list_files`, `find_symbol`, `list_imports`, `list_index_runs` | Postgres query layer + MCP handlers shipped (P5 scope 42; P13 scopes 838–839) |
-| Search | `search`, `read_chunk` | Local Zoekt deploy + MCP handlers shipped (P5 scope 43) |
+| Search | `search`, `read_chunk` | Local Zoekt deploy + MCP handlers shipped (P5 scope 43); cheap reindex [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) |
 
 Response contract: separate `confident` vs `hypothesis` on structure claims; inventory answers default to facts.
 

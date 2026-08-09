@@ -234,7 +234,7 @@ Deferred to **later bets**:
 - ~~Eval harness local suite runner~~ → [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) (`uv run repomagic-eval`)
 - ~~Dev harness improve loop (Cursor roles + HITL)~~ → [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) (`uv run repomagic-harness`)
 - Eval harness specialist fleet / automated Labeler at scale
-- Incremental Zoekt indexing (**P16**); cross-repo / commit-aware search (**P17**)
+- ~~Incremental Zoekt indexing~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) (cheap reindex + skip-if-unchanged); cross-repo / commit-aware search (**P17**)
 - ~~Optional barium attachment model~~ — **killed** (H3-barium); see [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md)
 - ~~R3 Get/Read path if cut from P7 appetite~~ → P9
 - ~~R2 delete path cases~~ → P9
@@ -283,7 +283,15 @@ Shaped on **cycle-7-post-p7-backlog** (P18 pitch):
 Shaped on **cycle-7-post-p7-backlog** (P12 pitch):
 
 - ~~Zoekt operator hardening~~ → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) (runbook, `error` codes on `search`/`read_chunk`)
-- Deferred scale: **P16** incremental indexing; **P17** cross-repo / commit-aware search
+- ~~Incremental Zoekt indexing~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) ([`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py); proof [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py))
+- Deferred scale: **P17** cross-repo / commit-aware search
+
+Shaped on **cycle-7-post-p7-backlog** (P16 pitch):
+
+- ~~Cheap reindex design note~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) (scope 845)
+- ~~Fingerprint + skip-if-unchanged in indexer~~ → [`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py), [`src/repomagic/ingest/cli.py`](../src/repomagic/ingest/cli.py) (scope 846)
+- ~~Live two-repo incremental proof~~ → [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py) (scope 847)
+- ~~Docs closeout~~ → INGEST / ZOEKT / ARCHITECTURE pointers (scope 848)
 
 Shaped on **cycle-7-post-p7-backlog** (P13 pitch):
 
@@ -292,6 +300,10 @@ Shaped on **cycle-7-post-p7-backlog** (P13 pitch):
 ---
 
 ## Changelog
+
+### 0.1.26
+
+- P16: incremental Zoekt indexing shipped — cheap per-repo reindex + skip-if-unchanged; [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md), proof [`tests/test_zoekt_incremental_proof.py`](../tests/test_zoekt_incremental_proof.py); P17 cross-repo still deferred.
 
 ### 0.1.25
 

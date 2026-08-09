@@ -8,8 +8,8 @@ Multi-language product complete on the H1 conveyor:
 
 1. ~~**P14** — multi-lang endgame plan + suite lock-in (R4–R6 pins, conveyor reshape)~~ **Shipped**
 2. ~~**P18** — Java language pack + Spring RealWorld (R4)~~ **Shipped**
-3. **P19** — TypeScript/JavaScript pack (R5 TS + R6 classic JS; name-collision)
-4. **P16** — incremental Zoekt indexing
+3. ~~**P19** — TypeScript/JavaScript pack (R5 TS + R6 classic JS; name-collision)~~ **Shipped**
+4. ~~**P16** — incremental Zoekt indexing~~ **Shipped**
 5. **P17** — cross-repo / commit-aware Zoekt search
 
 Then **`next` → idle**. H3-vision remains strategic north star (not on conveyor).
@@ -36,16 +36,16 @@ Then **`next` → idle**. H3-vision remains strategic north star (not on conveyo
 | P14 | Multi-lang endgame plan + R4–R6 lock — [P14_MULTILANG_ENDGAME.md](./P14_MULTILANG_ENDGAME.md) |
 | P15 | Dev harness loop — [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) |
 | P18 | Java stages + Spring pack + R4 suite-ready — [P18_PATH_FIDELITY.md](./P18_PATH_FIDELITY.md) |
+| P19 | TS/JS stages + Express pack + R5/R6 — [P19_PATH_FIDELITY.md](./P19_PATH_FIDELITY.md) |
+| P16 | Incremental Zoekt (cheap reindex + skip) — [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) |
 
 ## H1 conveyor (remaining)
 
 | Pitch | Work |
 |-------|------|
-| **P19** | TS/JS stages + Express pack + R5/R6 + name-collision |
-| **P16** | Incremental Zoekt |
 | **P17** | Cross-repo / commit-aware Zoekt |
 
-Conveyor: **P14 → P18 → P19 → P16 → P17** (P14, P18, and P19 complete).
+Conveyor: **P14 → P18 → P19 → P16 → P17** (P14, P18, P19, and P16 complete).
 
 ## Killed / out of plan
 
