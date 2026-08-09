@@ -205,7 +205,7 @@ Per MCP `SinkLabel`: `db` | `config`.
 | Heuristic id | Pattern | Discovery confidence | Notes |
 |--------------|---------|----------------------|-------|
 | `generated_query_func` | Method on generated `Queries` struct (sqlc pattern) | confident | R2 `InsertTask` / `DeleteTask` |
-| `sql_exec_method` | Call to `.Exec`, `.ExecContext`, `.Query`, `.QueryContext`, `.QueryRow`, `.QueryRowContext` on sqlx/database/sql/pgx receivers | confident | R2/R3 primary |
+| `sql_exec_method` | Call to `.Exec`, `.ExecContext`, `.Get`, `.GetContext`, `.Query`, `.QueryContext`, `.QueryRow`, `.QueryRowContext`, `.Select`, `.SelectContext` on sqlx/database/sql/pgx receivers | confident | R2/R3 primary |
 | `db_sink_by_name` | Func named exactly `SinkDB` | hypothesis | Control fixture only |
 
 ### Go sink heuristics — `db` — planned-not-v0
@@ -295,6 +295,15 @@ Expected path: Entry → Mid → SinkDB (same file). If discovery misses `Entry`
 | sqlx `QueryRowContext` with INSERT | sink, kind `db` | `sql_exec_method` |
 
 `must_not`: high-confidence path that only hits ent-generated `BookCreate` when handler uses sqlx repository.
+
+### R3 — Chi handler → sqlx store read (`r3-http-book-get-store`)
+
+| Symbol | Classification | Heuristic (product Extract) |
+|--------|----------------|----------------------------|
+| `Handler.Get` | entry, kind `http_handler` | `chi_route_method` |
+| sqlx `GetContext` with SELECT | sink, kind `db` | `sql_exec_method` |
+
+`must_not`: high-confidence path that uses `InsertBook` / Create for this read handler.
 
 ### R1 — FastAPI login → DB (`r1-http-login-db`)
 

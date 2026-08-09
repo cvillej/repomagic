@@ -24,10 +24,14 @@ SQL_EXEC_METHODS = frozenset(
     {
         "Exec",
         "ExecContext",
+        "Get",
+        "GetContext",
         "Query",
         "QueryContext",
         "QueryRow",
         "QueryRowContext",
+        "Select",
+        "SelectContext",
     }
 )
 

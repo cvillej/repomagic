@@ -9,4 +9,5 @@ import (
 func RegisterRoutes(router chi.Router, uc usecase.BookUseCase) {
 	h := NewHandler(uc)
 	router.Post("/api/v1/book", h.Create)
+	router.Get("/api/v1/book/{bookID}", h.Get)
 }

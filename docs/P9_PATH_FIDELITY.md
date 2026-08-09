@@ -72,18 +72,18 @@ Suite analogue: `r3-http-book-get-store` (pinned go8). Product proof on chi-sqlx
 | In-memory MCP `path` | `test_chi_get_path_hit_clean` in [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py) | chi-sqlx-slice |
 | Neo4j after ingest | `test_store_chi_get_path_hit_clean` in [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) | same via `ingest_repo` |
 
-### Fixture gap (as of shaping)
+### Fixture gap (scope 95 — Get/Read shipped)
 
 | Layer | Status |
 |-------|--------|
 | HTTP `Handler.Create` + Chi POST | Shipped (P7) |
 | Usecase/repo Create → `InsertBook` | Shipped (P7) |
-| `Handler.Get` | **Absent** |
-| Usecase / repo `Read` | **Absent** |
-| Store read sink | **Absent** |
-| Chi `GET /api/v1/book/{bookID}` registration | **Absent** |
+| `Handler.Get` | Shipped (P9 scope 95) |
+| Usecase / repo `Read` | Shipped (P9 scope 95) |
+| Store read sink (`SelectBookByID` / `GetContext`) | Shipped (P9 scope 95) |
+| Chi `GET /api/v1/book/{bookID}` registration | Shipped (P9 scope 95) |
 
-**Build action:** deepen chi-sqlx with Get/Read interfaces + store read; register GET route; preserve Create hit+clean and `entBookCreate` must_not pressure.
+**Remaining:** MCP `path` hit+clean proofs (scopes 96–97); suite matrix updates (scope 98).
 
 ---
 

@@ -45,8 +45,10 @@ CHI_FILES = [
     "internal/handler/service.go",
     "internal/handler/register.go",
     "internal/store/store.go",
+    "internal/domain/book/usecase/book.go",
     "internal/domain/book/usecase/usecase.go",
     "internal/domain/book/usecase/writer.go",
+    "internal/domain/book/usecase/reader.go",
     "internal/domain/book/repository/repository.go",
     "cmd/server/main.go",
 ]
