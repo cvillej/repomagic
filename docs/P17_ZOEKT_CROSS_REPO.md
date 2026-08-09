@@ -65,14 +65,16 @@ Related: [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md), [ZOEKT_MCP_CONT
 | Scope (name) | Work |
 |--------------|------|
 | **Zoekt contract delta…** (done) | Contract: Pydantic + `ZOEKT_MCP_CONTRACT.md` + exported schemas |
-| **Multi-repo query layer + MCP wiring** | `(repo:a$ or repo:b$)`, strict resolve/indexed checks, Zoekt `Repository` → `SearchHit.repo`, MCP `search` accepts `repos` |
-| **Integration proofs for multi-repo search** | Live two-fixture proof; single-repo unchanged; bad `repos` members → strict errors |
+| **Multi-repo query layer + MCP wiring** (done) | `(repo:a$ or repo:b$)`, strict resolve/indexed checks, Zoekt `Repository` → `SearchHit.repo`, MCP `search` accepts `repos` |
+| **Integration proofs for multi-repo search** (done) | Live two-fixture proof in [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py); single-repo unchanged; bad `repos` members → strict errors |
 | **Docs closeout for P17 cross-repo** | ARCHITECTURE / MVP / CHARTER / DELIVERY_AND_GAPS / ZOEKT; commit-aware → **P20** |
 
 **Cut from P17:** commit/revision meta, `zoekt-git-index`, git-backed `read_chunk` → deferred pitch **P20** (H2, not on H1 conveyor until betting table).
 
 ---
 
-## Query-layer note (next build scope)
+## Query layer (shipped)
 
 Zoekt natively supports `(repo:a$ or repo:b$)`. P16 already indexes multiple shards in one `ZOEKT_INDEX_DIR`; P17 removes the product-level single-repo pin in [`queries.py`](../src/repomagic/zoekt/queries.py) `build_zoekt_query`.
+
+Live integration proof: [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py) (soft-skips when Zoekt is unavailable; same two-fixture pattern as P16).
