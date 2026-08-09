@@ -10,7 +10,7 @@ Multi-language product complete on the H1 conveyor:
 2. ~~**P18** — Java language pack + Spring RealWorld (R4)~~ **Shipped**
 3. ~~**P19** — TypeScript/JavaScript pack (R5 TS + R6 classic JS; name-collision)~~ **Shipped**
 4. ~~**P16** — incremental Zoekt indexing~~ **Shipped**
-5. **P17** — cross-repo Zoekt search ([P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md)); commit-aware cut → **P20** (H2)
+5. ~~**P17** — cross-repo Zoekt search~~ **Shipped** ([P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md); commit-aware cut → **P20** H2)
 
 Then **`next` → idle**. H3-vision remains strategic north star (not on conveyor). **P20** (commit-aware Zoekt) is shaped on H2 — not on the H1 conveyor until the betting table places it.
 
@@ -38,14 +38,11 @@ Then **`next` → idle**. H3-vision remains strategic north star (not on conveyo
 | P18 | Java stages + Spring pack + R4 suite-ready — [P18_PATH_FIDELITY.md](./P18_PATH_FIDELITY.md) |
 | P19 | TS/JS stages + Express pack + R5/R6 — [P19_PATH_FIDELITY.md](./P19_PATH_FIDELITY.md) |
 | P16 | Incremental Zoekt (cheap reindex + skip) — [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) |
+| P17 | Cross-repo Zoekt search — [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) |
 
 ## H1 conveyor (remaining)
 
-| Pitch | Work |
-|-------|------|
-| **P17** | Cross-repo Zoekt search (commit-aware → P20) |
-
-Conveyor: **P14 → P18 → P19 → P16 → P17** (P14, P18, P19, and P16 complete).
+**Idle** — conveyor **P14 → P18 → P19 → P16 → P17** complete. Commit-aware Zoekt remains **P20** (H2 shaped; not on H1 conveyor until betting table).
 
 ## Killed / out of plan
 

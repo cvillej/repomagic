@@ -229,8 +229,8 @@ Read a slice of source file content around a location so agents can inspect a se
 | ~~P12~~ | ~~Operator hardening + HITL error codes~~ → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
 | ~~P16~~ | ~~Incremental Zoekt indexing~~ → [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md) |
 | ~~P17 scope 849~~ | ~~Cross-repo search contract~~ → [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md) |
-| P17 scope 850+ | Cross-repo query layer implementation |
-| Later / cut | Commit-aware search (requires git indexer + git-backed `read_chunk`) |
+| ~~P17 scope 967–968~~ | ~~Cross-repo query layer + live proof~~ → [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md), [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py) |
+| **P20** / Later | Commit-aware search (requires git indexer + git-backed `read_chunk`) |
 | Later | Symbol-definition-only mode |
 | Out of scope | Call edges, confidence tiers, graph traversal, barium evidence in search responses |
 
@@ -411,6 +411,10 @@ Implementers should treat **Pydantic models in [`src/repomagic/mcp/zoekt_contrac
 ---
 
 ## Changelog
+
+### 0.4.0
+
+- P17 scopes 967–968 shipped: multi-repo query layer + MCP `repos=` wiring; live proof [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py) — [P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md)
 
 ### 0.3.0
 

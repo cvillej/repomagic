@@ -1,8 +1,8 @@
-# Zoekt cross-repo search (P17 — scope 849+)
+# Zoekt cross-repo search (P17 shipped)
 
 ## Purpose
 
-Shape pitch **P17** — extend Zoekt MCP search so agents can query **multiple indexed repos in one call**. Scope **849** locks the contract; **850–852** implement query layer, proofs, and docs closeout.
+Shape pitch **P17** — extend Zoekt MCP search so agents can query **multiple indexed repos in one call**. **Shipped** on cycle `cycle-7-post-p7-backlog` (scopes 849, 967–969).
 
 Related: [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md), [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md), [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md).
 
@@ -19,6 +19,8 @@ Related: [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md), [ZOEKT_MCP_CONT
 | Rabbit holes | Replacing Zoekt. |
 | No-gos | Incremental indexing (P16); path-tracer heuristics. |
 
+**Shipped:** `SearchRequest.repos` + `SearchHit.repo` in [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py); multi-repo query layer in [`src/repomagic/zoekt/queries.py`](../src/repomagic/zoekt/queries.py); MCP `search` accepts `repos`; live proof [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py).
+
 ---
 
 ## Surface locked in scope 849
@@ -31,7 +33,7 @@ Related: [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md), [ZOEKT_MCP_CONT
 | Strict errors: any unresolved or unindexed repo in `repos` → fail whole call | “Search all indexed” with no repo list |
 | `read_chunk` unchanged (single `repo`; use `SearchHit.repo`) | Git-backed `read_chunk` at historical revision |
 
-**Why commit-aware is cut:** indexing uses tree `zoekt-index` on working checkouts (P16); no searchable commit history without a new indexer path and git-backed reads — separate pitch.
+**Why commit-aware is cut:** indexing uses tree `zoekt-index` on working checkouts (P16); no searchable commit history without a new indexer path and git-backed reads — deferred pitch **P20** (H2).
 
 ---
 
@@ -62,12 +64,12 @@ Related: [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md), [ZOEKT_MCP_CONT
 
 ## Scope handoff (Shape Up)
 
-| Scope (name) | Work |
-|--------------|------|
-| **Zoekt contract delta…** (done) | Contract: Pydantic + `ZOEKT_MCP_CONTRACT.md` + exported schemas |
-| **Multi-repo query layer + MCP wiring** (done) | `(repo:a$ or repo:b$)`, strict resolve/indexed checks, Zoekt `Repository` → `SearchHit.repo`, MCP `search` accepts `repos` |
-| **Integration proofs for multi-repo search** (done) | Live two-fixture proof in [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py); single-repo unchanged; bad `repos` members → strict errors |
-| **Docs closeout for P17 cross-repo** | ARCHITECTURE / MVP / CHARTER / DELIVERY_AND_GAPS / ZOEKT; commit-aware → **P20** |
+| Scope | Work |
+|-------|------|
+| **849** | Zoekt contract delta for cross-repo/commit-aware (shipped) |
+| **967** | Multi-repo query layer + MCP wiring (shipped) |
+| **968** | Integration proofs (shipped: [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py)) |
+| **969** | Docs closeout: ARCHITECTURE / MVP / CHARTER / DELIVERY_AND_GAPS / ZOEKT (shipped) |
 
 **Cut from P17:** commit/revision meta, `zoekt-git-index`, git-backed `read_chunk` → deferred pitch **P20** (H2, not on H1 conveyor until betting table).
 
@@ -78,3 +80,11 @@ Related: [P16_INCREMENTAL_ZOEKT.md](./P16_INCREMENTAL_ZOEKT.md), [ZOEKT_MCP_CONT
 Zoekt natively supports `(repo:a$ or repo:b$)`. P16 already indexes multiple shards in one `ZOEKT_INDEX_DIR`; P17 removes the product-level single-repo pin in [`queries.py`](../src/repomagic/zoekt/queries.py) `build_zoekt_query`.
 
 Live integration proof: [`tests/test_zoekt_cross_repo_proof.py`](../tests/test_zoekt_cross_repo_proof.py) (soft-skips when Zoekt is unavailable; same two-fixture pattern as P16).
+
+---
+
+## Done when (P17)
+
+- Cross-repo search shipped: contract + query layer + MCP wiring + live two-fixture proof.
+- Docs aligned (P17 shaping doc, ARCHITECTURE, MVP, CHARTER, DELIVERY_AND_GAPS, ZOEKT_MCP_CONTRACT, INGEST_CLI pointer).
+- Shape Up: P17 bet shipped; H1 conveyor complete; `next` → idle. Commit-aware search remains **P20** (H2).
