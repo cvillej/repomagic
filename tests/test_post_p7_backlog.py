@@ -35,6 +35,21 @@ def _clear_in_progress_bets(session) -> None:
     session.flush()
 
 
+def _reset_cycle7_to_shaped_stopped(session, pitch_external_ids: tuple[str, ...]) -> None:
+    """Undo committed IN_PROGRESS leakage so idempotency tests start from shaped/STOPPED."""
+    for eid in pitch_external_ids:
+        pitch = session.scalar(select(Pitch).where(Pitch.external_id == eid))
+        if pitch is None or pitch.status == PitchStatus.DONE:
+            continue
+        pitch.status = PitchStatus.SHAPED
+        for bet in session.scalars(
+            select(Bet).where(Bet.pitch_id == pitch.id, Bet.decision == BetDecision.BET)
+        ).all():
+            if bet.cycle.name == CYCLE7_NAME:
+                bet.circuit_breaker = CircuitBreaker.STOPPED
+    session.flush()
+
+
 def _labeled_deps(session) -> set[tuple[str, str]]:
     labeled: set[tuple[str, str]] = set()
     for dep in session.scalars(select(PitchDependency)).all():
@@ -48,6 +63,10 @@ def _labeled_deps(session) -> set[tuple[str, str]]:
 def test_ensure_post_p7_backlog_idempotent(shapeup_session) -> None:
     svc = ShapeUpService(shapeup_session)
     _ensure_plan(svc)
+    _reset_cycle7_to_shaped_stopped(
+        shapeup_session,
+        ("P12", "P13", "P14", "P18", "P19", "P16", "P17"),
+    )
     svc.ensure_post_p7_backlog_plan()
     svc.ensure_post_p7_backlog_plan()
 
