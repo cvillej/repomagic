@@ -2,21 +2,22 @@
 
 **P7 Go R3 path-fidelity closeout is shipped** (cycle `cycle-6-r3-path-fidelity`, scopes 75–77). Living project plan: `uv run repomagic-shapeup next`.
 
-Post-P7 backlog (docs hygiene through R4/R5) is in Shape Up as **P8–P14** on `cycle-7-post-p7-backlog` (optional barium: **H3-barium**). Do not order deferred work from this table—use `next`. Evidence map: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
+Post-P7 backlog is in Shape Up as **P8–P17** on `cycle-7-post-p7-backlog` (conveyor **P12→P13→P14→P16→P17**; optional barium: **H3-barium**). Do not order deferred work from this table—use `next`. Evidence map: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
 
 ## Wedge summary
 
 Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and Get/Read paths hit+clean in-memory and via Neo4j after ingest. P6 proved operability (ingest CLI) and R2/control store paths.
 
-| Shipped | Deferred / later (Shape Up P11+) |
+| Shipped | Deferred / later (Shape Up) |
 |---------|------------------|
 | P6 ingest CLI + R2/control Neo4j path proof | Barium (**H3-barium**) |
-| P7 chi-sqlx Create path (memory + Neo4j) | Production Zoekt hardening (**P12**) |
-| P9 R2 delete + R3 Get (memory + Neo4j) | Incremental index at scale (**P12**) |
-| P10 R1/R2 config paths (memory + Neo4j) | Production Zoekt hardening (**P12**) |
-| P11 eval harness (`repomagic-eval`) | Production Zoekt hardening (**P12**, after P15) |
-| P15 dev harness loop (`repomagic-harness`) | Incremental index at scale (**P12**) |
-| Dual-store build (P5) + MCP handlers | R4/R5 (**P14**) |
+| P7 chi-sqlx Create path (memory + Neo4j) | Inventory/graph extensions (**P13**) |
+| P9 R2 delete + R3 Get (memory + Neo4j) | R4/R5 (**P14**) |
+| P10 R1/R2 config paths (memory + Neo4j) | Incremental Zoekt indexing (**P16**) |
+| P11 eval harness (`repomagic-eval`) | Cross-repo / commit-aware search (**P17**) |
+| P12 Zoekt operator hardening | — |
+| P15 dev harness loop (`repomagic-harness`) | — |
+| Dual-store build (P5) + MCP handlers | — |
 
 ## Dual-store artifacts
 
@@ -25,7 +26,8 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 | Postgres inventory (`inventory` schema) | [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | Shipped (P5 37, 40, 41) |
 | Neo4j structure + Postgres `provenance` | [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md) | Shipped (P5 38, 39, 41, 45) |
 | Inventory MCP contract | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Handlers shipped (42) |
-| Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Local deploy + handlers shipped (43) |
+| Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Local deploy + handlers (43); operator hardening [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
+| P12 Zoekt operator hardening | [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) | Runbook + HITL error codes |
 | Ingest CLI | [INGEST_CLI.md](./INGEST_CLI.md) | Shipped (59) — `uv run repomagic-ingest` |
 | R3 path fidelity | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | Shipped Create (75–77); Get via P9 |
 | P9 remaining HTTP→DB paths | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) | Shipped R2 delete + R3 Get (93–97) |
@@ -52,7 +54,7 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 
 **Foundation:** Go (R2 create/delete + R3 Create/Get path proof on fixtures) + Python FastAPI (R1, P4 shipped on slices).
 
-**Later (Shape Up):** production Zoekt hardening (**P12**); Express/RealWorld R4/R5 (**P14**). See `uv run repomagic-shapeup next`.
+**Later (Shape Up):** inventory extensions (**P13**); Express/RealWorld R4/R5 (**P14**); Zoekt incremental (**P16**) / cross-repo (**P17**). See `uv run repomagic-shapeup next`.
 
 ## MCP tools
 

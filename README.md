@@ -77,7 +77,7 @@ uv run repomagic-ingest eval/fixtures/same-file-chain
 uv run repomagic-mcp
 ```
 
-Use MCP tools `path`, `callers`, `callees`, `repo_info`, `list_files`, `find_symbol`, `search`, and `read_chunk` against the ingested checkout. See [docs/INGEST_CLI.md](docs/INGEST_CLI.md).
+Use MCP tools `path`, `callers`, `callees`, `repo_info`, `list_files`, `find_symbol`, `search`, and `read_chunk` against the ingested checkout. See [docs/INGEST_CLI.md](docs/INGEST_CLI.md). Zoekt operator runbook (health, rebuild, HITL errors): [docs/P12_ZOEKT_HARDENING.md](docs/P12_ZOEKT_HARDENING.md).
 
 ### 7. Run evaluation suite
 

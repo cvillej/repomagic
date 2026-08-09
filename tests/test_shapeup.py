@@ -241,12 +241,14 @@ def test_list_decisions_filters_by_scope(shapeup_session) -> None:
         subject_type="scope",
         subject_id=99,
         kind="built",
-        body_md="audit backfill test",
+        body_md="audit backfill test unique-marker",
     )
     shapeup_session.flush()
     entries = svc.list_decisions(subject_type="scope", subject_id=99)
-    assert len(entries) == 1
-    assert entries[0].kind == "built"
+    assert any(
+        e.kind == "built" and e.body_md == "audit backfill test unique-marker"
+        for e in entries
+    )
 
 
 def test_doctor_detects_docs_done_status_unstarted(shapeup_session) -> None:

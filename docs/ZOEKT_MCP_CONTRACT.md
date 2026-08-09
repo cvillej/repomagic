@@ -140,13 +140,14 @@ Maps to ARCHITECTURE product requirement: *MCP tools for live search over indexe
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `found` | yes | `false` when repo is not indexed for search; other fields omitted or empty |
+| `found` | yes | `false` when search cannot run (see `error`); other fields omitted or empty |
 | `hits` | when found | Sorted by relevance descending (then file, then line); empty when query matches nothing |
+| `error` | when not found | HITL codes: `repo_not_found`, `not_indexed`, `zoekt_unavailable`, `zoekt_request_failed` |
 
 **Semantics:**
 
-- `found=false`: repo string did not match any searchable index. Do not invent hits.
-- `found=true` with `hits=[]`: repo is searchable but query matched nothing — honest empty.
+- `found=false` + `error`: do not invent hits; Supervisor opens Zoekt HITL when appropriate ([P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md)).
+- `found=true` with `hits=[]`: repo is searchable but query matched nothing — honest empty (`error` omitted/null).
 - Hits are **lexical matches**, not resolved call targets — use structure tools for callers/callees/path.
 - Multiple hits for the same symbol name across files are valid (name collisions, generated code).
 - Do not upgrade hits to structural edges or confidence tiers in the response.
@@ -189,10 +190,11 @@ Read a slice of source file content around a location so agents can inspect a se
 | `location` | when found | Span actually read (may differ from request when clamped to file bounds) |
 | `content` | when found | Raw file text for the span; newline-preserving |
 | `truncated` | when found | `true` when `max_bytes` cap cut content short |
+| `error` | when not found | `repo_not_found` or `file_not_found` |
 
 **Semantics:**
 
-- `found=false` when repo unknown or file path does not exist in the indexed tree.
+- `found=false` when repo unknown or file path does not exist in the indexed tree (`error` set).
 - When `end_line` is omitted, read `[start_line - context_lines, start_line + context_lines]` clamped to file bounds (minimum line 1).
 - Content is read from the indexed checkout on disk, not from Zoekt index bytes alone.
 - Does not parse or resolve symbols — use inventory `find_symbol` or structure tools for symbol facts.
@@ -206,7 +208,10 @@ Read a slice of source file content around a location so agents can inspect a se
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | Structure/path tools with confidence |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Postgres symbol/file facts |
 | ~~P5 scope 43~~ | ~~Zoekt index deploy, MCP server handlers, query client, Docker service~~ → [`src/repomagic/zoekt/`](../src/repomagic/zoekt/), [`docker/compose.yml`](../docker/compose.yml); tests in [`tests/test_mcp_zoekt.py`](../tests/test_mcp_zoekt.py) |
-| Later | Production Zoekt hardening; cross-repo search, commit-aware search, symbol-definition-only mode |
+| ~~P12~~ | ~~Operator hardening + HITL error codes~~ → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
+| P16 | Incremental Zoekt indexing |
+| P17 | Cross-repo search, commit-aware search |
+| Later | Symbol-definition-only mode |
 | Out of scope | Call edges, confidence tiers, graph traversal, barium evidence in search responses |
 
 ---

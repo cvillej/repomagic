@@ -11,7 +11,15 @@ from repomagic.mcp.server import handle_read_chunk, handle_search
 from repomagic.mcp.zoekt_contract import ReadChunkRequest, SearchRequest
 from repomagic.zoekt.client import ZoektClient, create_zoekt_client
 from repomagic.zoekt.index import index_repo, zoekt_repo_name
-from repomagic.zoekt.queries import query_read_chunk, query_search, repo_is_indexed
+from repomagic.zoekt.queries import (
+    ERROR_FILE_NOT_FOUND,
+    ERROR_NOT_INDEXED,
+    ERROR_REPO_NOT_FOUND,
+    ERROR_ZOEKT_UNAVAILABLE,
+    query_read_chunk,
+    query_search,
+    repo_is_indexed,
+)
 
 CONTROL_REPO = "eval/fixtures/same-file-chain"
 UNKNOWN_REPO = "eval/fixtures/does-not-exist"
@@ -57,6 +65,31 @@ def test_search_unknown_repo(
     )
     assert result.found is False
     assert result.hits == []
+    assert result.error == ERROR_REPO_NOT_FOUND
+
+
+def test_search_zoekt_unavailable_error() -> None:
+    client = ZoektClient("http://127.0.0.1:1")
+    result = query_search(
+        client,
+        SearchRequest(repo=CONTROL_REPO, query="func Entry"),
+    )
+    assert result.found is False
+    assert result.error == ERROR_ZOEKT_UNAVAILABLE
+
+
+def test_search_not_indexed_error(zoekt_client: ZoektClient) -> None:
+    # Checkout exists but was never indexed into this Zoekt instance.
+    unindexed = "eval/fixtures/r1-fastapi-slice"
+    repo_name = zoekt_repo_name(unindexed)
+    if repo_is_indexed(zoekt_client, repo_name):
+        pytest.skip(f"{unindexed} already indexed in shared Zoekt")
+    result = query_search(
+        zoekt_client,
+        SearchRequest(repo=unindexed, query="def "),
+    )
+    assert result.found is False
+    assert result.error == ERROR_NOT_INDEXED
 
 
 def test_search_empty_hits(
@@ -73,6 +106,7 @@ def test_search_empty_hits(
     )
     assert result.found is True
     assert result.hits == []
+    assert result.error is None
 
 
 def test_search_same_file_chain_contract(
@@ -127,6 +161,23 @@ def test_read_chunk_unknown_repo(
         )
     )
     assert result.found is False
+    assert result.error == ERROR_REPO_NOT_FOUND
+
+
+def test_read_chunk_missing_file(
+    zoekt_client: ZoektClient,
+    indexed_same_file_chain: str,
+) -> None:
+    _ = indexed_same_file_chain
+    result = query_read_chunk(
+        ReadChunkRequest(
+            repo=CONTROL_REPO,
+            file="does-not-exist.go",
+            start_line=1,
+        )
+    )
+    assert result.found is False
+    assert result.error == ERROR_FILE_NOT_FOUND
 
 
 def test_handlers_use_injected_client(

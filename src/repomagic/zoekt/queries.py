@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import re
+import urllib.error
 from typing import Any
 
 from repomagic.mcp.zoekt_contract import (
@@ -17,6 +18,13 @@ from repomagic.repos.collect import repo_path
 from repomagic.stages.ir import Location
 from repomagic.zoekt.client import ZoektClient
 from repomagic.zoekt.index import resolve_repo_tree, zoekt_repo_name
+
+# MCP / harness HITL codes (docs/P12_ZOEKT_HARDENING.md)
+ERROR_REPO_NOT_FOUND = "repo_not_found"
+ERROR_NOT_INDEXED = "not_indexed"
+ERROR_ZOEKT_UNAVAILABLE = "zoekt_unavailable"
+ERROR_ZOEKT_REQUEST_FAILED = "zoekt_request_failed"
+ERROR_FILE_NOT_FOUND = "file_not_found"
 
 
 def _decode_zoekt_bytes(value: Any) -> str:
@@ -82,6 +90,12 @@ def repo_is_indexed(client: ZoektClient, repo_name: str) -> bool:
     )
 
 
+def _zoekt_transport_error(exc: BaseException) -> str:
+    if isinstance(exc, (urllib.error.URLError, TimeoutError, OSError, ConnectionError)):
+        return ERROR_ZOEKT_UNAVAILABLE
+    return ERROR_ZOEKT_REQUEST_FAILED
+
+
 def _line_snippet(line_match: dict[str, Any]) -> str:
     line = _decode_zoekt_bytes(line_match.get("Line"))
     return line.rstrip("\n")
@@ -138,21 +152,32 @@ def _parse_search_hits(payload: dict[str, Any], *, limit: int) -> list[SearchHit
 
 def query_search(client: ZoektClient, request: SearchRequest) -> SearchResult:
     try:
-        repo_tree = resolve_repo_tree(request.repo)
+        resolve_repo_tree(request.repo)
     except FileNotFoundError:
-        return SearchResult(found=False)
+        return SearchResult(found=False, error=ERROR_REPO_NOT_FOUND)
+
+    if not client.is_available():
+        return SearchResult(found=False, error=ERROR_ZOEKT_UNAVAILABLE)
 
     repo_name = zoekt_repo_name(request.repo)
-    if not repo_is_indexed(client, repo_name):
-        return SearchResult(found=False)
+    try:
+        indexed = repo_is_indexed(client, repo_name)
+    except Exception as exc:  # noqa: BLE001 — surface as HITL code
+        return SearchResult(found=False, error=_zoekt_transport_error(exc))
+
+    if not indexed:
+        return SearchResult(found=False, error=ERROR_NOT_INDEXED)
 
     zoekt_query = build_zoekt_query(request, repo_name)
-    response = client.search(
-        zoekt_query,
-        opts={"TotalMaxMatchCount": request.limit},
-    )
+    try:
+        response = client.search(
+            zoekt_query,
+            opts={"TotalMaxMatchCount": request.limit},
+        )
+    except Exception as exc:  # noqa: BLE001 — surface as HITL code
+        return SearchResult(found=False, error=_zoekt_transport_error(exc))
+
     hits = _parse_search_hits(response, limit=request.limit)
-    _ = repo_tree  # repo existence validated above
     return SearchResult(found=True, hits=hits)
 
 
@@ -160,14 +185,14 @@ def query_read_chunk(request: ReadChunkRequest) -> ReadChunkResult:
     try:
         repo_root = repo_path(request.repo)
     except FileNotFoundError:
-        return ReadChunkResult(found=False)
+        return ReadChunkResult(found=False, error=ERROR_REPO_NOT_FOUND)
 
     if not repo_root.is_dir():
-        return ReadChunkResult(found=False)
+        return ReadChunkResult(found=False, error=ERROR_REPO_NOT_FOUND)
 
     file_path = repo_root / request.file
     if not file_path.is_file():
-        return ReadChunkResult(found=False)
+        return ReadChunkResult(found=False, error=ERROR_FILE_NOT_FOUND)
 
     text = file_path.read_text(encoding="utf-8", errors="replace")
     if text == "":
@@ -216,6 +241,11 @@ def query_read_chunk(request: ReadChunkRequest) -> ReadChunkResult:
 
 
 __all__ = [
+    "ERROR_FILE_NOT_FOUND",
+    "ERROR_NOT_INDEXED",
+    "ERROR_REPO_NOT_FOUND",
+    "ERROR_ZOEKT_REQUEST_FAILED",
+    "ERROR_ZOEKT_UNAVAILABLE",
     "build_zoekt_query",
     "query_read_chunk",
     "query_search",

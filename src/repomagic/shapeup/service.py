@@ -33,6 +33,8 @@ from repomagic.shapeup.models import (
     ScopeStatus,
 )
 from repomagic.shapeup.queries import (
+    collect_stopped_ready_bets,
+    deps_satisfied,
     get_current_cycle,
     get_horizon_by_code,
     get_next_scopes,
@@ -43,6 +45,8 @@ from repomagic.shapeup.queries import (
     list_cycles,
     list_pitches,
 )
+
+CYCLE7_NAME = "cycle-7-post-p7-backlog"
 
 
 @dataclass(frozen=True)
@@ -150,6 +154,21 @@ class ShapeUpService:
         cycle = self.session.scalar(select(Cycle).where(Cycle.name == cycle_name))
         if cycle is None:
             raise ValueError(f"Unknown cycle: {cycle_name}")
+
+        existing = self.session.scalar(
+            select(Bet).where(
+                Bet.pitch_id == pitch.id,
+                Bet.cycle_id == cycle.id,
+                Bet.decision == BetDecision.BET,
+            )
+        )
+        if existing is not None:
+            existing.circuit_breaker = CircuitBreaker.IN_PROGRESS
+            if notes:
+                existing.notes = notes
+            pitch.status = PitchStatus.BET
+            self.session.flush()
+            return existing
 
         bet = Bet(
             pitch_id=pitch.id,
@@ -436,8 +455,22 @@ class ShapeUpService:
         self.session.flush()
         return dep
 
+    def remove_pitch_dependency(
+        self, pitch_external_id: str, depends_on_external_id: str
+    ) -> None:
+        pitch = get_pitch_by_external_id(self.session, pitch_external_id)
+        depends_on = get_pitch_by_external_id(self.session, depends_on_external_id)
+        if pitch is None or depends_on is None:
+            return
+        existing = self.session.get(
+            PitchDependency, {"pitch_id": pitch.id, "depends_on_pitch_id": depends_on.id}
+        )
+        if existing is not None:
+            self.session.delete(existing)
+            self.session.flush()
+
     def ensure_default_pitch_dependencies(self) -> None:
-        """Idempotent sequencing edges: P3←P1/P2, P4←P3."""
+        """Idempotent sequencing edges: P3←P1/P2, P4←P3, plus post-P7 backlog."""
         edges = (("P3", "P1"), ("P3", "P2"), ("P4", "P3"))
         for pitch_id, depends_on in edges:
             if get_pitch_by_external_id(self.session, pitch_id) is None:
@@ -447,6 +480,7 @@ class ShapeUpService:
             self.add_pitch_dependency(pitch_id, depends_on)
         self.ensure_p3_tracer_scopes()
         self.ensure_p4_fastapi_scopes()
+        self.ensure_post_p7_backlog_plan()
 
     def ensure_p4_fastapi_scopes(self) -> None:
         """Idempotent P4 scope list for cycle-2-tracer-shaping."""
@@ -588,6 +622,8 @@ class ShapeUpService:
         external_id: str,
         *,
         title: str | None = None,
+        problem: str | None = None,
+        appetite: Appetite | None = None,
         solution_md: str | None = None,
         done_when_md: str | None = None,
         rabbit_holes_md: str | None = None,
@@ -600,6 +636,10 @@ class ShapeUpService:
             raise ValueError(f"Unknown pitch: {external_id}")
         if title is not None:
             pitch.title = title
+        if problem is not None:
+            pitch.problem = problem
+        if appetite is not None:
+            pitch.appetite = appetite
         if solution_md is not None:
             pitch.solution_md = solution_md
         if done_when_md is not None:
@@ -706,9 +746,16 @@ class ShapeUpService:
             if circuit_breaker == CircuitBreaker.IN_PROGRESS:
                 pitch.status = PitchStatus.BET
         else:
-            bet.circuit_breaker = circuit_breaker
-            if notes:
+            # Never downgrade an active build bet when re-seeding scopes.
+            if not (
+                bet.circuit_breaker == CircuitBreaker.IN_PROGRESS
+                and circuit_breaker == CircuitBreaker.STOPPED
+            ):
+                bet.circuit_breaker = circuit_breaker
+            if notes and bet.circuit_breaker == CircuitBreaker.STOPPED:
                 bet.notes = notes
+            if bet.circuit_breaker == CircuitBreaker.IN_PROGRESS:
+                pitch.status = PitchStatus.BET
         self.session.flush()
         return bet
 
@@ -746,20 +793,408 @@ class ShapeUpService:
         return scope
 
     def activate_cycle_bets(self, cycle_name: str) -> None:
-        """Move cycle to building and activate STOPPED bets on that cycle."""
+        """Move cycle to building; activate only the next deps-satisfied STOPPED bet."""
         cycle = self.set_cycle_phase(cycle_name, CyclePhase.BUILDING)
-        bets = self.session.scalars(
-            select(Bet)
-            .join(Pitch)
-            .where(
-                Bet.cycle_id == cycle.id,
-                Bet.decision == BetDecision.BET,
-                Bet.circuit_breaker == CircuitBreaker.STOPPED,
+        ready = [
+            bet
+            for bet in collect_stopped_ready_bets(self.session)
+            if bet.cycle_id == cycle.id
+        ]
+        if not ready:
+            candidates = list(
+                self.session.scalars(
+                    select(Bet)
+                    .join(Pitch)
+                    .where(
+                        Bet.cycle_id == cycle.id,
+                        Bet.decision == BetDecision.BET,
+                        Bet.circuit_breaker == CircuitBreaker.STOPPED,
+                    )
+                ).all()
             )
-        ).all()
-        for bet in bets:
-            bet.circuit_breaker = CircuitBreaker.IN_PROGRESS
-            bet.pitch.status = PitchStatus.BET
+            ready = sorted(
+                [
+                    bet
+                    for bet in candidates
+                    if deps_satisfied(self.session, bet.pitch_id)
+                ],
+                key=lambda b: b.pitch.external_id or b.pitch.title,
+            )
+        if not ready:
+            return
+        bet = ready[0]
+        bet.circuit_breaker = CircuitBreaker.IN_PROGRESS
+        bet.pitch.status = PitchStatus.BET
+        self.session.flush()
+
+    def ensure_cycle7_post_p7(self) -> Cycle:
+        """Idempotent cycle-7 for post-P7 backlog bets."""
+        cycle = self.session.scalar(select(Cycle).where(Cycle.name == CYCLE7_NAME))
+        if cycle is not None:
+            return cycle
+        today = datetime.now(tz=UTC).date()
+        return self.create_cycle(
+            name=CYCLE7_NAME,
+            starts_on=today,
+            ends_on=today + timedelta(days=42),
+            phase=CyclePhase.BUILDING,
+            notes=(
+                "Shape post-P7 backlog from DELIVERY_AND_GAPS (P8–P17); "
+                "bet pitches in dependency order."
+            ),
+        )
+
+    def _ensure_pitch_spec(
+        self,
+        *,
+        external_id: str,
+        title: str,
+        problem: str,
+        appetite: Appetite,
+        solution_md: str,
+        done_when_md: str,
+        rabbit_holes_md: str | None = None,
+        no_gos_md: str | None = None,
+        refine_if_exists: bool = False,
+    ) -> Pitch:
+        existing = get_pitch_by_external_id(self.session, external_id)
+        if existing is None:
+            return self.create_pitch(
+                external_id=external_id,
+                title=title,
+                problem=problem,
+                appetite=appetite,
+                horizon_code="H1",
+                solution_md=solution_md,
+                rabbit_holes_md=rabbit_holes_md,
+                no_gos_md=no_gos_md,
+                done_when_md=done_when_md,
+                status=PitchStatus.SHAPED,
+            )
+        if refine_if_exists and existing.status in (
+            PitchStatus.SHAPED,
+            PitchStatus.BET,
+        ):
+            return self.update_pitch(
+                external_id,
+                title=title,
+                problem=problem,
+                appetite=appetite,
+                solution_md=solution_md,
+                done_when_md=done_when_md,
+                rabbit_holes_md=rabbit_holes_md,
+                no_gos_md=no_gos_md,
+                horizon_code="H1",
+            )
+        return existing
+
+    def ensure_post_p7_backlog_plan(self) -> None:
+        """Idempotent P12–P17 Zoekt/inventory track: pitches, deps, seeded scopes."""
+        if get_pitch_by_external_id(self.session, "P0") is None:
+            return
+
+        self.ensure_cycle7_post_p7()
+
+        self._ensure_pitch_spec(
+            external_id="P12",
+            title="Zoekt operator hardening",
+            problem=(
+                "Zoekt MCP search/read_chunk works for local deploy but lacks a "
+                "documented production-ish operator path and honest failure surfaces "
+                "for missing/stale/unavailable index (harness HITL)."
+            ),
+            appetite=Appetite.SMALL_BATCH,
+            solution_md=(
+                "Harden Zoekt deploy and operator paths beyond local demo: runbook, "
+                "health/rebuild, clearer not-indexed/Zoekt-down errors. "
+                "Incremental indexing → P16; cross-repo/commit-aware search → P17."
+            ),
+            done_when_md=(
+                "Documented operator path beyond local demo; failure surfaces usable "
+                "by harness HITL; scale/incremental/cross-repo explicitly cut to P16/P17."
+            ),
+            rabbit_holes_md=(
+                "Replacing Zoekt; building a second search stack; barium attachment; "
+                "incremental/~1000-repo scale in this bet."
+            ),
+            no_gos_md=(
+                "Incremental indexing (P16); cross-repo/commit-aware search (P17); "
+                "barium; R4/R5 language packs; changing path-tracer core heuristics."
+            ),
+            refine_if_exists=True,
+        )
+        self._ensure_pitch_spec(
+            external_id="P13",
+            title="Inventory / graph contract extensions",
+            problem=(
+                "INVENTORY_MCP, GRAPH_SCHEMA, INVENTORY_SCHEMA, and STAGE_IR defer "
+                "list_imports, index-run history, eval metadata tools, "
+                "IMPORTS/CONTAINS/ENTRY_REACHES, GDS, eval tables, numeric confidence, "
+                "and JSON Schema files."
+            ),
+            appetite=Appetite.SMALL_BATCH,
+            solution_md=(
+                "Ship deferred contract extensions under suite/operator pressure: "
+                "inventory tools/models, graph edge types as needed, schema/docs "
+                "alignment; cut what appetite cannot hold."
+            ),
+            done_when_md=(
+                "Deferred tools/edges chosen for this bet are implemented with tests "
+                "and contract docs updated; remainder explicitly cut or left for later."
+            ),
+            rabbit_holes_md=(
+                "Neo4j GDS enterprise features; full JSON Schema for every IR type "
+                "without consumers."
+            ),
+            no_gos_md=(
+                "Barium runtime enrichment; R4/R5 pinning; Zoekt scale work (P16/P17)."
+            ),
+        )
+        self._ensure_pitch_spec(
+            external_id="P14",
+            title="R4 / R5 / name-collision suite",
+            problem=(
+                "EVALUATION_CASES lists R4/R5 and name-collision only as candidates; "
+                "no pins, hand-labels, fixtures, or language/framework packs."
+            ),
+            appetite=Appetite.BIG_BATCH,
+            solution_md=(
+                "Expand suite instrument: pin cases, fixtures, scoring hooks; "
+                "path-tracer changes only as needed for suite pressure."
+            ),
+            done_when_md=(
+                "Chosen R4/R5/name-collision cases are suite-ready with fixtures and "
+                "scoring, or explicitly cut with decision."
+            ),
+            rabbit_holes_md="Full multi-language packs without suite consumers.",
+            no_gos_md="Barium; Zoekt incremental/cross-repo (P16/P17).",
+        )
+        self._ensure_pitch_spec(
+            external_id="P16",
+            title="Incremental Zoekt indexing",
+            problem=(
+                "Operator Zoekt path fully rebuilds shards via one-shot zoekt-index; "
+                "no incremental update on ordinary file changes toward multi-repo "
+                "operability."
+            ),
+            appetite=Appetite.SMALL_BATCH,
+            solution_md=(
+                "Design and ship a cheap reindex/incremental path so ordinary file "
+                "changes update Zoekt without full multi-repo rebuild."
+            ),
+            done_when_md=(
+                "Ordinary file changes update Zoekt without full multi-repo rebuild, "
+                "or explicit cut with decision."
+            ),
+            rabbit_holes_md="Replacing Zoekt; second search stack; ~1000-repo benchmark theater.",
+            no_gos_md=(
+                "Cross-repo/commit-aware product features (P17); barium; "
+                "path-tracer heuristics."
+            ),
+            refine_if_exists=True,
+        )
+        self._ensure_pitch_spec(
+            external_id="P17",
+            title="Zoekt cross-repo and commit-aware search",
+            problem=(
+                "MCP search is single-repo (repo:…$ pin) and index meta has no "
+                "revision/commit; suite/operator pressure will need cross-repo and "
+                "commit-aware search."
+            ),
+            appetite=Appetite.SMALL_BATCH,
+            solution_md=(
+                "Extend Zoekt MCP contract, index meta, and query layer for "
+                "cross-repo and/or commit-aware search when pressure demands."
+            ),
+            done_when_md=(
+                "Cross-repo and/or commit-aware search shipped with tests and "
+                "contract docs, or explicitly cut."
+            ),
+            rabbit_holes_md="Replacing Zoekt; barium attachment.",
+            no_gos_md="Incremental indexing (P16); barium; path-tracer heuristics.",
+            refine_if_exists=True,
+        )
+
+        # Single-next conveyor: P12 → P13 → P14 → P16 → P17
+        desired_edges = (
+            ("P13", "P12"),
+            ("P14", "P13"),
+            ("P16", "P14"),
+            ("P17", "P16"),
+        )
+        # Drop obsolete edges that would fork next (e.g. P12←P11/P15 stay;
+        # remove P16←P12 if ever added; P13 must not also depend only on skipped edges).
+        obsolete = (
+            ("P16", "P12"),
+            ("P17", "P12"),
+            ("P17", "P14"),
+        )
+        for pitch_id, depends_on in obsolete:
+            self.remove_pitch_dependency(pitch_id, depends_on)
+        for pitch_id, depends_on in desired_edges:
+            self.add_pitch_dependency(pitch_id, depends_on)
+
+        # Keep P12 ← P11/P15 if those pitches exist (evidence/harness maturity).
+        for depends_on in ("P11", "P15"):
+            if get_pitch_by_external_id(self.session, depends_on) is not None:
+                self.add_pitch_dependency("P12", depends_on)
+
+        self._ensure_post_p7_scopes()
+
+    def _ensure_post_p7_scopes(self) -> None:
+        """Seed STOPPED (or preserve IN_PROGRESS) scopes for P12–P17 on cycle-7."""
+        cycle_name = CYCLE7_NAME
+        if self.session.scalar(select(Cycle).where(Cycle.name == cycle_name)) is None:
+            return
+
+        scope_sets: dict[str, list[tuple[str, int, str]]] = {
+            "P12": [
+                (
+                    "Write P12_ZOEKT_HARDENING contract",
+                    1,
+                    "docs/P12_ZOEKT_HARDENING.md: problem, appetite, cuts to P16/P17, done-when.",
+                ),
+                (
+                    "Operator runbook for Zoekt",
+                    2,
+                    "Document compose/index/ingest/health/rebuild; align README, "
+                    "CONFIGURATION.md, INGEST_CLI.md.",
+                ),
+                (
+                    "Zoekt failure surfaces for HITL",
+                    3,
+                    "Clear not-indexed / Zoekt-down / index-error behavior with tests; "
+                    "usable by harness zoekt HITL.",
+                ),
+                (
+                    "Light hardening code only as needed",
+                    4,
+                    "Only code required for operator path + failure surfaces; "
+                    "no incremental/cross-repo.",
+                ),
+                (
+                    "Docs closeout P12 vs P16/P17",
+                    5,
+                    "ARCHITECTURE, MVP, ZOEKT_MCP_CONTRACT Later → P12 shipped; "
+                    "scale → P16/P17.",
+                ),
+                (
+                    "Decision record + ship P12",
+                    6,
+                    "Record scale re-cut; verify scope list done and next leaves P12.",
+                ),
+            ],
+            "P13": [
+                (
+                    "Write inventory/graph extension contract",
+                    1,
+                    "Choose deferred tools/edges for this bet; document cuts (GDS, JSON Schema sprawl).",
+                ),
+                (
+                    "Implement chosen inventory/graph extensions",
+                    2,
+                    "Models/tools/schema as specified in contract.",
+                ),
+                (
+                    "Tests for P13 extensions",
+                    3,
+                    "Unit/integration proofs for shipped extensions.",
+                ),
+                (
+                    "Docs closeout for P13",
+                    4,
+                    "Update INVENTORY_*/GRAPH_SCHEMA/STAGE_IR pointers; remainder cut.",
+                ),
+            ],
+            "P14": [
+                (
+                    "Pin R4/R5/name-collision suite cases",
+                    1,
+                    "Cases + fixture map; cut what appetite cannot hold.",
+                ),
+                (
+                    "Fixtures and scoring hooks for chosen cases",
+                    2,
+                    "Eval harness integration; path-tracer only as needed.",
+                ),
+                (
+                    "Prove suite-ready scores",
+                    3,
+                    "repomagic-eval (or equivalent) green/honest for chosen cases.",
+                ),
+                (
+                    "Docs closeout for P14",
+                    4,
+                    "EVALUATION_CASES / suite docs updated; cuts recorded.",
+                ),
+            ],
+            "P16": [
+                (
+                    "Incremental Zoekt design note",
+                    1,
+                    "Document cheap reindex/incremental approach and non-goals.",
+                ),
+                (
+                    "Implement incremental/cheap reindex path",
+                    2,
+                    "Ordinary file changes update Zoekt without full multi-repo rebuild.",
+                ),
+                (
+                    "Proof tests for incremental index",
+                    3,
+                    "Automated proof of update-without-full-rebuild (or honest cut).",
+                ),
+                (
+                    "Docs closeout for P16",
+                    4,
+                    "INGEST/ZOEKT/ARCHITECTURE pointers; ship or cut with decision.",
+                ),
+            ],
+            "P17": [
+                (
+                    "Zoekt contract delta for cross-repo/commit-aware",
+                    1,
+                    "Update ZOEKT_MCP_CONTRACT + Pydantic models for chosen surface.",
+                ),
+                (
+                    "Index meta + query layer changes",
+                    2,
+                    "Revision/commit meta and/or multi-repo search as contracted.",
+                ),
+                (
+                    "Tests for P17 search features",
+                    3,
+                    "Contract + integration proofs.",
+                ),
+                (
+                    "Docs closeout for P17",
+                    4,
+                    "Contract/docs alignment; cuts recorded.",
+                ),
+            ],
+        }
+
+        for pitch_id, scopes in scope_sets.items():
+            if get_pitch_by_external_id(self.session, pitch_id) is None:
+                continue
+            pitch = get_pitch_by_external_id(self.session, pitch_id)
+            assert pitch is not None
+            # Do not re-seed scopes onto shipped/done pitches.
+            if pitch.status == PitchStatus.DONE:
+                continue
+            for name, order, description in scopes:
+                scope = self.add_scope_on_cycle(
+                    pitch_external_id=pitch_id,
+                    cycle_name=cycle_name,
+                    name=name,
+                    description=description,
+                    sort_order=order,
+                    circuit_breaker=CircuitBreaker.STOPPED,
+                )
+                if scope.description != description:
+                    scope.description = description
+                if scope.sort_order != order:
+                    scope.sort_order = order
         self.session.flush()
 
     def apply_plan_audit(self) -> None:

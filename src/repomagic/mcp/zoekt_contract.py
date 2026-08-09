@@ -35,6 +35,8 @@ class SearchResult(BaseModel):
 
     found: bool
     hits: list[SearchHit] = Field(default_factory=list)
+    error: str | None = None
+    """Machine-readable failure: repo_not_found, not_indexed, zoekt_unavailable, zoekt_request_failed."""
 
 
 class ReadChunkRequest(BaseModel):
@@ -59,3 +61,5 @@ class ReadChunkResult(BaseModel):
     location: Location | None = None
     content: str | None = None
     truncated: bool | None = None
+    error: str | None = None
+    """Machine-readable failure: repo_not_found, file_not_found."""

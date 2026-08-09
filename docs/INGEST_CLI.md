@@ -59,10 +59,13 @@ Automated tests must prove Neo4j-backed MCP matches in-memory expectations:
 
 Barium; production Zoekt hardening; incremental/1000-repo; name-collision suite; R4/R5; config-sink pack; FastAPI reopen.
 
+**Follow-on:** Zoekt operator hardening — [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md). Incremental indexing → **P16**; cross-repo/commit-aware → **P17**.
+
 ## Related
 
 - [`src/repomagic/ingest/orchestrate.py`](../src/repomagic/ingest/orchestrate.py) — dual-store ingest
 - [`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py) — Zoekt indexer
+- [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) — operator runbook + HITL error codes
 - [MVP.md](./MVP.md) — current H1 wedge (P7 R3 path fidelity shipped)
 - [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) — P7 path-proof plan
 - [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) — suite scoring protocol

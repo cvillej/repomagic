@@ -53,6 +53,8 @@ For future production deploys, secrets should come from the platform (Docker/Kub
 | `ZOEKT_URL` | Zoekt client, MCP | Base URL for Zoekt JSON API (`/api/search`) |
 | `ZOEKT_INDEX_DIR` | Docker, index helper | Bind-mounted directory for Zoekt index shards |
 
+Zoekt operator path (start, index, health, rebuild, HITL errors): [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md).
+
 See [`.env.example`](../.env.example) for defaults and comments.
 
 ## Setup

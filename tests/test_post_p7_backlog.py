@@ -1,0 +1,175 @@
+"""Post-P7 Zoekt track: P12 refine, P16/P17 seed, next conveyor."""
+
+from sqlalchemy import select
+
+from repomagic.shapeup.models import (
+    Appetite,
+    Bet,
+    BetDecision,
+    CircuitBreaker,
+    Cycle,
+    CyclePhase,
+    Pitch,
+    PitchDependency,
+    PitchStatus,
+    ScopeStatus,
+)
+from repomagic.shapeup.service import CYCLE7_NAME, ShapeUpService
+
+
+def _ensure_plan(svc: ShapeUpService) -> None:
+    svc.seed_repomagic_plan()
+    svc.apply_plan_audit()
+    svc.ensure_default_pitch_dependencies()
+
+
+def _clear_in_progress_bets(session) -> None:
+    for bet in session.scalars(
+        select(Bet).where(Bet.circuit_breaker == CircuitBreaker.IN_PROGRESS)
+    ).all():
+        bet.circuit_breaker = CircuitBreaker.SHIPPED
+        for scope in bet.scopes:
+            if scope.status not in (ScopeStatus.DONE, ScopeStatus.CUT):
+                scope.status = ScopeStatus.DONE
+        bet.pitch.status = PitchStatus.DONE
+    session.flush()
+
+
+def _labeled_deps(session) -> set[tuple[str, str]]:
+    labeled: set[tuple[str, str]] = set()
+    for dep in session.scalars(select(PitchDependency)).all():
+        p = session.get(Pitch, dep.pitch_id)
+        d = session.get(Pitch, dep.depends_on_pitch_id)
+        assert p is not None and d is not None
+        labeled.add((p.external_id or "", d.external_id or ""))
+    return labeled
+
+
+def test_ensure_post_p7_backlog_idempotent(shapeup_session) -> None:
+    svc = ShapeUpService(shapeup_session)
+    _ensure_plan(svc)
+    svc.ensure_post_p7_backlog_plan()
+    svc.ensure_post_p7_backlog_plan()
+
+    p12 = svc.get_pitch("P12")
+    assert p12 is not None
+    assert p12.appetite == Appetite.SMALL_BATCH
+    assert "operator" in p12.title.lower()
+    assert "P16" in (p12.no_gos_md or "")
+    assert "P17" in (p12.no_gos_md or "")
+
+    p16 = svc.get_pitch("P16")
+    p17 = svc.get_pitch("P17")
+    assert p16 is not None and p17 is not None
+    assert p16.status == PitchStatus.SHAPED
+    assert p17.status == PitchStatus.SHAPED
+
+    deps = _labeled_deps(shapeup_session)
+    assert ("P13", "P12") in deps
+    assert ("P14", "P13") in deps
+    assert ("P16", "P14") in deps
+    assert ("P17", "P16") in deps
+    assert ("P16", "P12") not in deps
+
+    cycle7 = shapeup_session.scalar(select(Cycle).where(Cycle.name == CYCLE7_NAME))
+    assert cycle7 is not None
+
+    p12_scopes = svc.list_scopes_for_pitch("P12")
+    assert len(p12_scopes) >= 6
+    assert any("P12_ZOEKT_HARDENING" in s.name for s in p12_scopes)
+
+
+def test_whats_next_p12_after_place_bet(shapeup_session) -> None:
+    svc = ShapeUpService(shapeup_session)
+    _ensure_plan(svc)
+    _clear_in_progress_bets(shapeup_session)
+
+    # Dependencies for P12 must be done when present.
+    for eid in ("P11", "P15"):
+        pitch = svc.get_pitch(eid)
+        if pitch is not None:
+            pitch.status = PitchStatus.DONE
+
+    p12 = svc.get_pitch("P12")
+    assert p12 is not None
+    p12.status = PitchStatus.SHAPED
+    svc.ensure_post_p7_backlog_plan()
+
+    bet = svc.place_bet(
+        pitch_external_id="P12",
+        cycle_name=CYCLE7_NAME,
+        notes="Operator hardening only; scale cut to P16/P17",
+    )
+    for scope in bet.scopes:
+        if scope.status in (ScopeStatus.DONE, ScopeStatus.CUT):
+            scope.status = ScopeStatus.UNSTARTED
+    shapeup_session.flush()
+
+    rec = svc.whats_next()
+    assert rec.mode == "building_scopes"
+    assert rec.pitch_external_id == "P12"
+    assert "P12_ZOEKT_HARDENING" in rec.work
+
+
+def test_activate_unlocks_only_next_ready_bet(shapeup_session) -> None:
+    svc = ShapeUpService(shapeup_session)
+    _ensure_plan(svc)
+    _clear_in_progress_bets(shapeup_session)
+
+    for eid in ("P11", "P15", "P12"):
+        pitch = svc.get_pitch(eid)
+        if pitch is not None:
+            pitch.status = PitchStatus.DONE
+
+    # P12 shipped: mark its cycle-7 bet shipped and scopes done.
+    p12 = svc.get_pitch("P12")
+    assert p12 is not None
+    for bet in shapeup_session.scalars(
+        select(Bet).where(Bet.pitch_id == p12.id, Bet.decision == BetDecision.BET)
+    ).all():
+        bet.circuit_breaker = CircuitBreaker.SHIPPED
+        for scope in bet.scopes:
+            scope.status = ScopeStatus.DONE
+    p12.status = PitchStatus.DONE
+
+    # Ensure later pitches have STOPPED bets with open scopes.
+    svc.ensure_post_p7_backlog_plan()
+    for eid in ("P13", "P14", "P16", "P17"):
+        pitch = svc.get_pitch(eid)
+        assert pitch is not None
+        if pitch.status == PitchStatus.DONE:
+            pitch.status = PitchStatus.SHAPED
+        bet = svc.ensure_bet_on_cycle(
+            pitch_external_id=eid,
+            cycle_name=CYCLE7_NAME,
+            circuit_breaker=CircuitBreaker.STOPPED,
+        )
+        for scope in bet.scopes:
+            if scope.status in (ScopeStatus.DONE, ScopeStatus.CUT):
+                scope.status = ScopeStatus.UNSTARTED
+    shapeup_session.flush()
+
+    cycle7 = shapeup_session.scalar(select(Cycle).where(Cycle.name == CYCLE7_NAME))
+    assert cycle7 is not None
+    cycle7.phase = CyclePhase.BUILDING
+
+    rec = svc.whats_next()
+    assert rec.mode == "activate_stopped"
+    assert rec.pitch_external_id == "P13"
+
+    svc.activate_cycle_bets(CYCLE7_NAME)
+    shapeup_session.flush()
+
+    in_progress = [
+        b
+        for b in shapeup_session.scalars(
+            select(Bet).where(Bet.circuit_breaker == CircuitBreaker.IN_PROGRESS)
+        ).all()
+        if b.cycle.name == CYCLE7_NAME
+    ]
+    assert len(in_progress) == 1
+    assert in_progress[0].pitch.external_id == "P13"
+
+    rec2 = svc.whats_next()
+    assert rec2.mode == "building_scopes"
+    assert rec2.pitch_external_id == "P13"

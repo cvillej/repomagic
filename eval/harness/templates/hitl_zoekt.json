@@ -3,8 +3,8 @@
   "kind": "zoekt",
   "severity": "blocker",
   "case_id": "<case_id>",
-  "symptom": "<e.g. search returns zero hits for known handler symbol>",
+  "symptom": "<e.g. search error=not_indexed|zoekt_unavailable, or zero hits for known symbol>",
   "tool": "search",
-  "repro": "<steps: ingest repo, query Zoekt, expected vs actual>",
+  "repro": "<steps: compose up zoekt, ingest repo, MCP search; note found/error vs expected>",
   "evidence_paths": ["exploration.json", "query.json"]
 }

@@ -228,12 +228,12 @@ Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 
 Deferred to **later bets**:
 
-- Production Zoekt deploy (hardening)
+- ~~Production Zoekt deploy (hardening)~~ → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) (operator path + HITL error codes)
 - ~~Config-sink pack~~ → [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) (P10 scopes 100–112)
 - ~~Eval harness local suite runner~~ → [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) (`uv run repomagic-eval`)
 - ~~Dev harness improve loop (Cursor roles + HITL)~~ → [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) (`uv run repomagic-harness`)
 - Eval harness specialist fleet / automated Labeler at scale
-- Incremental / multi-repo operator scale (~1000 repos)
+- Incremental Zoekt indexing (**P16**); cross-repo / commit-aware search (**P17**)
 - Optional barium attachment model
 - ~~R3 Get/Read path if cut from P7 appetite~~ → P9
 - ~~R2 delete path cases~~ → P9
@@ -269,6 +269,11 @@ Shaped on **cycle-7-post-p7-backlog** (P15 pitch):
 
 - ~~Dev harness loop contract~~ → [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md)
 - ~~Harness artifacts + repomagic-harness~~ → [`src/repomagic/harness/`](../src/repomagic/harness/), [`eval/harness/examples/`](../eval/harness/examples/)
+
+Shaped on **cycle-7-post-p7-backlog** (P12 pitch):
+
+- ~~Zoekt operator hardening~~ → [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) (runbook, `error` codes on `search`/`read_chunk`)
+- Deferred scale: **P16** incremental indexing; **P17** cross-repo / commit-aware search
 
 ---
 

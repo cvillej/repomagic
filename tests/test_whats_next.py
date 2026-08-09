@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from repomagic.shapeup.models import (
     Bet,
+    BetDecision,
     CircuitBreaker,
     Cycle,
     CyclePhase,
@@ -36,6 +37,26 @@ def _clear_in_progress_bets(session) -> None:
                 scope.status = ScopeStatus.DONE
 
 
+def _park_post_p7_backlog(session) -> None:
+    """Keep P12–P17 from stealing focus in pre-P12 whats_next scenarios."""
+    for pitch in session.scalars(
+        select(Pitch).where(Pitch.external_id.in_(("P12", "P13", "P14", "P16", "P17")))
+    ).all():
+        for bet in pitch.bets:
+            if bet.decision != BetDecision.BET:
+                continue
+            if bet.circuit_breaker in (
+                CircuitBreaker.STOPPED,
+                CircuitBreaker.IN_PROGRESS,
+            ):
+                bet.circuit_breaker = CircuitBreaker.SHIPPED
+            for scope in bet.scopes:
+                if scope.status not in (ScopeStatus.DONE, ScopeStatus.CUT):
+                    scope.status = ScopeStatus.DONE
+        pitch.status = PitchStatus.DONE
+    session.flush()
+
+
 def _prepare_cycle2_p3_scenario(
     svc: ShapeUpService,
     session,
@@ -44,6 +65,7 @@ def _prepare_cycle2_p3_scenario(
 ) -> Bet:
     svc.close_ephemeral_test_cycles()
     _clear_in_progress_bets(session)
+    _park_post_p7_backlog(session)
 
     cycle2 = session.scalar(select(Cycle).where(Cycle.name == CYCLE2_NAME))
     assert cycle2 is not None
@@ -122,6 +144,7 @@ def test_whats_next_building_scopes_when_p5_in_progress(shapeup_session) -> None
     _ensure_plan(svc)
     svc.close_ephemeral_test_cycles()
     _clear_in_progress_bets(shapeup_session)
+    _park_post_p7_backlog(shapeup_session)
 
     p5 = svc.get_pitch("P5")
     assert p5 is not None
@@ -150,6 +173,7 @@ def test_whats_next_blocked_when_deps_unmet(shapeup_session) -> None:
     _ensure_plan(svc)
     svc.close_ephemeral_test_cycles()
     _clear_in_progress_bets(shapeup_session)
+    _park_post_p7_backlog(shapeup_session)
 
     p1 = svc.get_pitch("P1")
     p2 = svc.get_pitch("P2")
