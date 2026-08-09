@@ -28,7 +28,7 @@ Work through these steps when changing the suite. Do not mark ready-for-scoring 
 ### Checklist (0.2.0)
 
 ```text
-[x] R1–R3 confirmed; R4/R5 deferred (candidates only)
+[x] R1–R3 confirmed; R4 hand-labeled (P18 scope 954); R5/R6 deferred (candidates only)
 [x] Each accepted repo (R1–R3) has commit SHA pin
 [x] Each scored case has entry_point.location + identity filled
 [x] Each scored case has expected[] and must_not[] filled from hand walk
@@ -383,6 +383,61 @@ notes: |
 
 ---
 
+### Cases for R4 (Spring Boot RealWorld)
+
+```yaml
+id: r4-http-create-article-db
+repo: raeperd/realworld-springboot-java@07e3d0c2229ce931b067a6f835e9b1419d096dcd
+entry_point:
+  kind: http_handler
+  location: src/main/java/io/github/raeperd/realworld/application/article/ArticleRestController.java:25-30 (postArticle)
+  identity: POST /articles → ArticleRestController.postArticle
+question: |
+  From the HTTP handler that creates an article, trace through domain/service
+  to the repository persistence sink.
+expected:
+  - ArticleRestController.postArticle (application/article/ArticleRestController.java)
+  - ArticleService.createNewArticle (domain/article/ArticleService.java)
+  - User.writeArticle (domain/user/User.java) — domain entity factory on create path
+  - ArticleRepository.save (domain/article/ArticleRepository.java) DB sink
+must_not:
+  - high-confidence path through deleteArticleBySlug or GET article handlers as the create path
+  - high-confidence claim create always skips ArticleRepository.save when persistence runs
+tags: [http, db, cross-file, cross-package, framework, search-insufficient]
+notes: |
+  Spring @RestController + @PostMapping entry; constructor-injected ArticleService.
+  TagService.reloadAllTagsIfAlreadyPresent is secondary; primary persist is articleRepository.save.
+  Hand-labeled at pin; harness fixture and repomagic-eval proof deferred to P18 scopes 955–956.
+```
+
+```yaml
+id: r4-http-login-db
+repo: raeperd/realworld-springboot-java@07e3d0c2229ce931b067a6f835e9b1419d096dcd
+entry_point:
+  kind: http_handler
+  location: src/main/java/io/github/raeperd/realworld/application/user/UserRestController.java:34-38 (loginUser)
+  identity: POST /users/login → UserRestController.loginUser
+question: |
+  From the HTTP login handler, trace to user lookup and credential verification
+  before token issuance.
+expected:
+  - UserRestController.loginUser (application/user/UserRestController.java)
+  - UserService.login (domain/user/UserService.java)
+  - UserRepository.findFirstByEmail (domain/user/UserRepository.java) DB read sink
+  - User.matchesPassword (domain/user/User.java) — password check on login path
+must_not:
+  - high-confidence path through signUp / POST /users as the login path
+  - high-confidence claim login succeeds without findFirstByEmail when email lookup always runs
+  - high-confidence path that only hits JWT serialization with no user lookup
+tags: [http, db, cross-file, cross-package, framework, search-insufficient]
+notes: |
+  Spring @PostMapping("/users/login") entry; JWT issuance (jwtSerializer.jwtFromUser) is
+  response shaping after successful login — optional for hit if lookup + password check present.
+  Hand-labeled at pin; harness fixture and repomagic-eval proof deferred to P18 scopes 955–956.
+```
+
+---
+
 ### Control case (same-file fixture)
 
 ```yaml
@@ -406,11 +461,11 @@ notes: |
 
 ---
 
-## Candidate cases (R4–R6 pinned; labels in P18/P19)
+## Candidate cases (R5–R6 pinned; labels in P19)
 
-Repos pinned in 0.3.0; hand-labels and harness wiring ship in language pitches:
+Repos pinned in 0.3.0; R4 hand-labels shipped in P18 scope 954; harness wiring for R4–R6 still in language pitches:
 
-- `r4-http-create-article-db`, `r4-http-login-db` (**P18**)
+- ~~`r4-http-create-article-db`, `r4-http-login-db`~~ — **hand-labeled** (P18 scope 954); fixture/suite in scope 955
 - `r5-http-create-article-db`, `r5-name-collision-guard` (**P19**)
 - `r6-http-create-article-db` (**P19**, JS parity)
 
@@ -449,6 +504,8 @@ Suite pins (full R1–R3 SHAs) remain scoring ground truth. Product proofs often
 | `r2-config-db-open` | labeled | **proven** (slice) | [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md); [`test_r2_config_path_hit_clean`](../tests/test_mcp_path_tool.py); store twins in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | `r3-http-resource-store` | labeled (pinned go8) | **proven** (chi-sqlx Create analogue) | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md); [`test_chi_create_path_hit_clean`](../tests/test_mcp_path_tool.py) |
 | `r3-http-book-get-store` | labeled | **proven** (chi-sqlx Get analogue) | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md); [`test_chi_get_path_hit_clean`](../tests/test_mcp_path_tool.py); store twin [`test_store_chi_get_path_hit_clean`](../tests/test_mcp_structure_store.py) |
+| `r4-http-create-article-db` | labeled (pinned R4) | **deferred** (P18 scope 955–956) | Hand-label P18 scope 954; [`test_spring_entry_sink_labels.py`](../tests/test_spring_entry_sink_labels.py) heuristic smoke only |
+| `r4-http-login-db` | labeled (pinned R4) | **deferred** (P18 scope 955–956) | Hand-label P18 scope 954; fixture/suite/repomagic-eval proof not yet wired |
 
 ---
 
@@ -472,7 +529,7 @@ Agent runs must follow the **Agent-behavior evaluation protocol** in `EVALUATION
 
 ```text
 suite_version: 0.3.0
-status: R1–R3 ready-for-scoring (unchanged); R4–R6 repos pinned (SHAs locked); hand-labels and harness cases deferred to P18/P19; not yet ready-for-scoring for R4–R6
+status: R1–R3 ready-for-scoring (unchanged); R4 hand-labeled (P18 scope 954) but not yet ready-for-scoring; R5–R6 repos pinned with labels deferred to P19
 ```
 
 ## Changelog

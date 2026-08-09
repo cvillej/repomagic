@@ -217,16 +217,11 @@ class JavaExtractor:
             method_nodes: dict[str, Node] = {}
             file_symbols: list[Symbol] = []
 
-            for class_node in _walk_class_declarations(root):
-                class_name = _class_name(class_node)
-                if class_name is None:
+            for type_node in _walk_type_declarations(root):
+                type_name = _class_name(type_node)
+                if type_name is None:
                     continue
-                body = _child_by_field(class_node, "body")
-                if body is None:
-                    for child in class_node.named_children:
-                        if child.type == "class_body":
-                            body = child
-                            break
+                body = _type_body(type_node)
                 if body is None:
                     continue
 
@@ -234,7 +229,7 @@ class JavaExtractor:
                     method_name = _method_name(method_node)
                     if method_name is None:
                         continue
-                    qualified = qualified_method_name(package_name, class_name, method_name)
+                    qualified = qualified_method_name(package_name, type_name, method_name)
                     symbol_id = f"sym:{qualified}"
                     symbol = Symbol(
                         id=symbol_id,
@@ -308,20 +303,30 @@ def _file_stem(file_path: str) -> str:
     return stem
 
 
-def _walk_class_declarations(node: Node) -> list[Node]:
+def _walk_type_declarations(node: Node) -> list[Node]:
     found: list[Node] = []
     stack = [node]
     while stack:
         current = stack.pop()
-        if current.type == "class_declaration":
+        if current.type in {"class_declaration", "interface_declaration"}:
             found.append(current)
         stack.extend(reversed(current.named_children))
     return found
 
 
-def _walk_methods(class_body: Node) -> list[Node]:
+def _type_body(type_node: Node) -> Node | None:
+    body = _child_by_field(type_node, "body")
+    if body is not None:
+        return body
+    for child in type_node.named_children:
+        if child.type in {"class_body", "interface_body"}:
+            return child
+    return None
+
+
+def _walk_methods(type_body: Node) -> list[Node]:
     found: list[Node] = []
-    for child in class_body.named_children:
+    for child in type_body.named_children:
         if child.type == "method_declaration":
             found.append(child)
     return found

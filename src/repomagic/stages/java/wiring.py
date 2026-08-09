@@ -1,4 +1,4 @@
-"""Java DI wiring — minimal stub until Spring scope 954."""
+"""Java DI wiring — minimal stub until P18 scope 956."""
 
 from __future__ import annotations
 
