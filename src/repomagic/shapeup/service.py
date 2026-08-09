@@ -874,6 +874,7 @@ class ShapeUpService:
         done_when_md: str,
         rabbit_holes_md: str | None = None,
         no_gos_md: str | None = None,
+        horizon_code: str = "H1",
         refine_if_exists: bool = False,
     ) -> Pitch:
         existing = get_pitch_by_external_id(self.session, external_id)
@@ -883,7 +884,7 @@ class ShapeUpService:
                 title=title,
                 problem=problem,
                 appetite=appetite,
-                horizon_code="H1",
+                horizon_code=horizon_code,
                 solution_md=solution_md,
                 rabbit_holes_md=rabbit_holes_md,
                 no_gos_md=no_gos_md,
@@ -903,12 +904,12 @@ class ShapeUpService:
                 done_when_md=done_when_md,
                 rabbit_holes_md=rabbit_holes_md,
                 no_gos_md=no_gos_md,
-                horizon_code="H1",
+                horizon_code=horizon_code,
             )
         return existing
 
     def ensure_post_p7_backlog_plan(self) -> None:
-        """Idempotent P12–P19 multi-lang + Zoekt track: pitches, deps, seeded scopes."""
+        """Idempotent P12–P20 multi-lang + Zoekt track: pitches, deps, seeded scopes."""
         if get_pitch_by_external_id(self.session, "P0") is None:
             return
 
@@ -1061,27 +1062,59 @@ class ShapeUpService:
         )
         self._ensure_pitch_spec(
             external_id="P17",
-            title="Zoekt cross-repo and commit-aware search",
+            title="Zoekt cross-repo search",
             problem=(
-                "MCP search is single-repo (repo:…$ pin) and index meta has no "
-                "revision/commit; suite/operator pressure will need cross-repo and "
-                "commit-aware search."
+                "MCP search is single-repo (repo:…$ pin); suite/operator pressure "
+                "needs searching multiple indexed repos in one call."
             ),
             appetite=Appetite.SMALL_BATCH,
             solution_md=(
-                "Extend Zoekt MCP contract, index meta, and query layer for "
-                "cross-repo and/or commit-aware search when pressure demands."
+                "Extend Zoekt MCP contract and query layer for multi-repo search "
+                "(repo XOR repos; SearchHit.repo). See docs/P17_ZOEKT_CROSS_REPO.md."
             ),
             done_when_md=(
-                "Cross-repo and/or commit-aware search shipped with tests and "
-                "contract docs, or explicitly cut."
+                "Cross-repo search shipped with tests and contract docs "
+                "(scopes 849–852 pattern)."
             ),
-            rabbit_holes_md="Replacing Zoekt.",
-            no_gos_md="Incremental indexing (P16); path-tracer heuristics.",
+            rabbit_holes_md="Replacing Zoekt; fake commit awareness via HEAD meta stamps.",
+            no_gos_md=(
+                "Commit-aware search (→ P20); zoekt-git-index; incremental indexing "
+                "(P16); path-tracer heuristics; search-all-indexed with no repo list."
+            ),
+            refine_if_exists=True,
+        )
+        # Deferred: commit-aware needs git indexer + git-backed read_chunk (not H1 conveyor).
+        self._ensure_pitch_spec(
+            external_id="P20",
+            title="Zoekt commit-aware search",
+            problem=(
+                "Tree zoekt-index has no revision/commit; agents cannot search or "
+                "read at a historical SHA without a git-backed index path."
+            ),
+            appetite=Appetite.BIG_BATCH,
+            horizon_code="H2",
+            solution_md=(
+                "When pressure demands: zoekt-git-index (or equivalent), commit/"
+                "revision on MCP search contract, and git-backed read_chunk so "
+                "search hits and reads stay revision-consistent."
+            ),
+            done_when_md=(
+                "Commit/revision-aware search + matching read_chunk shipped with "
+                "tests and contract docs, or explicitly cut/killed."
+            ),
+            rabbit_holes_md=(
+                "Replacing Zoekt; stamping HEAD SHA in meta without searchable history; "
+                "search↔read revision skew."
+            ),
+            no_gos_md=(
+                "Cross-repo search (P17); incremental tree reindex (P16); "
+                "path-tracer heuristics."
+            ),
             refine_if_exists=True,
         )
 
         # Single-next conveyor: P12 → P13 → P14 → P18 → P19 → P16 → P17
+        # P20 is H2 shaped (not on conveyor) until betting table places it.
         desired_edges = (
             ("P13", "P12"),
             ("P14", "P13"),
@@ -1089,6 +1122,7 @@ class ShapeUpService:
             ("P19", "P18"),
             ("P16", "P19"),
             ("P17", "P16"),
+            ("P20", "P17"),
         )
         # Drop obsolete edges that would fork next.
         obsolete = (
@@ -1290,25 +1324,53 @@ class ShapeUpService:
                 (
                     "Zoekt contract delta for cross-repo/commit-aware",
                     1,
-                    "Update ZOEKT_MCP_CONTRACT + Pydantic models for chosen surface.",
+                    "Update ZOEKT_MCP_CONTRACT + Pydantic for cross-repo "
+                    "(repo XOR repos, SearchHit.repo); commit-aware cut → P20.",
                 ),
                 (
-                    "Index meta + query layer changes",
+                    "Multi-repo query layer + MCP wiring",
                     2,
-                    "Revision/commit meta and/or multi-repo search as contracted.",
+                    "Implement repos search: (repo:a$ or repo:b$), resolve/"
+                    "indexed checks for each handle (strict errors), plumb Zoekt "
+                    "Repository → SearchHit.repo, wire MCP search for optional "
+                    "repos. No commit/revision meta.",
                 ),
                 (
-                    "Tests for P17 search features",
+                    "Integration proofs for multi-repo search",
                     3,
-                    "Contract + integration proofs.",
+                    "Live proof: one search across two indexed fixtures returns "
+                    "hits with correct SearchHit.repo; single-repo path unchanged; "
+                    "strict not_indexed/repo_not_found for bad members of repos.",
                 ),
                 (
-                    "Docs closeout for P17",
+                    "Docs closeout for P17 cross-repo",
                     4,
-                    "Contract/docs alignment; cuts recorded.",
+                    "Mark P17 shipped in ARCHITECTURE/MVP/CHARTER/"
+                    "DELIVERY_AND_GAPS/ZOEKT; point commit-aware → P20; "
+                    "P17_ZOEKT_CROSS_REPO.md done-when.",
                 ),
             ],
         }
+
+        obsolete_p17_scope_names = (
+            "Index meta + query layer changes",
+            "Tests for P17 search features",
+            "Docs closeout for P17",
+        )
+        p17 = get_pitch_by_external_id(self.session, "P17")
+        if p17 is not None and p17.status != PitchStatus.DONE:
+            for scope in self.list_scopes_for_pitch("P17"):
+                if scope.name in obsolete_p17_scope_names and scope.status not in (
+                    ScopeStatus.DONE,
+                    ScopeStatus.CUT,
+                ):
+                    self.cut_scope(
+                        scope.id,
+                        note=(
+                            "Superseded by P17 reshape: cross-repo only; "
+                            "commit-aware deferred to P20."
+                        ),
+                    )
 
         for pitch_id, scopes in scope_sets.items():
             if get_pitch_by_external_id(self.session, pitch_id) is None:

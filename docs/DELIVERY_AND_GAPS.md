@@ -10,9 +10,9 @@ Multi-language product complete on the H1 conveyor:
 2. ~~**P18** — Java language pack + Spring RealWorld (R4)~~ **Shipped**
 3. ~~**P19** — TypeScript/JavaScript pack (R5 TS + R6 classic JS; name-collision)~~ **Shipped**
 4. ~~**P16** — incremental Zoekt indexing~~ **Shipped**
-5. **P17** — cross-repo / commit-aware Zoekt search
+5. **P17** — cross-repo Zoekt search ([P17_ZOEKT_CROSS_REPO.md](./P17_ZOEKT_CROSS_REPO.md)); commit-aware cut → **P20** (H2)
 
-Then **`next` → idle**. H3-vision remains strategic north star (not on conveyor).
+Then **`next` → idle**. H3-vision remains strategic north star (not on conveyor). **P20** (commit-aware Zoekt) is shaped on H2 — not on the H1 conveyor until the betting table places it.
 
 ## Language matrix
 
@@ -43,7 +43,7 @@ Then **`next` → idle**. H3-vision remains strategic north star (not on conveyo
 
 | Pitch | Work |
 |-------|------|
-| **P17** | Cross-repo / commit-aware Zoekt |
+| **P17** | Cross-repo Zoekt search (commit-aware → P20) |
 
 Conveyor: **P14 → P18 → P19 → P16 → P17** (P14, P18, P19, and P16 complete).
 

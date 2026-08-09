@@ -79,9 +79,17 @@ def test_ensure_post_p7_backlog_idempotent(shapeup_session) -> None:
 
     p16 = svc.get_pitch("P16")
     p17 = svc.get_pitch("P17")
+    p20 = svc.get_pitch("P20")
     assert p16 is not None and p17 is not None
-    assert p16.status == PitchStatus.SHAPED
-    assert p17.status == PitchStatus.SHAPED
+    # P16 may already be shipped (DONE) in fixture DBs after closeout.
+    assert p16.status in {PitchStatus.SHAPED, PitchStatus.DONE}
+    assert p17.status in {PitchStatus.SHAPED, PitchStatus.BET}
+    assert "cross-repo" in p17.title.lower()
+    assert "commit-aware" not in p17.title.lower()
+    assert "P20" in (p17.no_gos_md or "")
+    assert p20 is not None
+    assert p20.status == PitchStatus.SHAPED
+    assert "commit-aware" in p20.title.lower()
 
     deps = _labeled_deps(shapeup_session)
     assert ("P13", "P12") in deps
@@ -90,14 +98,24 @@ def test_ensure_post_p7_backlog_idempotent(shapeup_session) -> None:
     assert ("P19", "P18") in deps
     assert ("P16", "P19") in deps
     assert ("P17", "P16") in deps
+    assert ("P20", "P17") in deps
     assert ("P16", "P12") not in deps
     assert ("P16", "P14") not in deps
+
+    p17_scopes = svc.list_scopes_for_pitch("P17")
+    assert any(s.name == "Multi-repo query layer + MCP wiring" for s in p17_scopes)
+    obsolete_p17 = [
+        s
+        for s in p17_scopes
+        if s.name == "Index meta + query layer changes"
+    ]
+    assert not obsolete_p17 or all(s.status == ScopeStatus.CUT for s in obsolete_p17)
 
     p18 = svc.get_pitch("P18")
     p19 = svc.get_pitch("P19")
     assert p18 is not None and p19 is not None
     assert p18.status == PitchStatus.DONE
-    assert p19.status in {PitchStatus.SHAPED, PitchStatus.BET}
+    assert p19.status in {PitchStatus.SHAPED, PitchStatus.BET, PitchStatus.DONE}
 
     barium = svc.get_pitch("H3-barium")
     if barium is not None:
