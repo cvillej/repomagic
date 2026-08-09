@@ -14,10 +14,10 @@ Related: [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) (rubric + agent protocol);
 
 | In | Out |
 |----|-----|
-| Load 9 ready-for-scoring cases from `eval/suite.yaml` | Specialist multi-agent harness fleet |
+| Load 11 ready-for-scoring cases from `eval/suite.yaml` | Specialist multi-agent harness fleet |
 | In-memory `query_path` on product fixtures | Full R1–R3 pin clones (`.cache/eval-repos`) as primary target |
 | Deterministic path recovery + misleading checks | LLM / fixed-prompt transcript judging |
-| `uv run repomagic-eval` CLI + text/JSON report | R4/R5 scoring (**P18**/**P19**), Zoekt hardening (P12) |
+| `uv run repomagic-eval` CLI + text/JSON report | R5/R6 scoring (**P19**), Zoekt hardening (P12) |
 
 Trust (`yes` / `partial` / `no`) remains manual for agent NL runs per EVALUATION_SUITE.md.
 
@@ -38,6 +38,8 @@ Trust (`yes` / `partial` / `no`) remains manual for agent NL runs per EVALUATION
 | `r2-config-db-open` | same | config slice (3 files) |
 | `r3-http-resource-store` | [`eval/fixtures/chi-sqlx-slice/`](../eval/fixtures/chi-sqlx-slice/) | chi wired (10 files) |
 | `r3-http-book-get-store` | same | same |
+| `r4-http-create-article-db` | [`eval/fixtures/r4-spring-slice/`](../eval/fixtures/r4-spring-slice/) | Spring create slice (4 files) |
+| `r4-http-login-db` | same | login slice (5 files) |
 
 Suite pins (full SHAs) remain scoring ground truth for agent runs; harness proofs use slices that model the same pressure.
 

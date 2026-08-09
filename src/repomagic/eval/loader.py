@@ -23,6 +23,8 @@ READY_CASE_IDS = frozenset(
         "r2-config-db-open",
         "r3-http-resource-store",
         "r3-http-book-get-store",
+        "r4-http-create-article-db",
+        "r4-http-login-db",
     }
 )
 

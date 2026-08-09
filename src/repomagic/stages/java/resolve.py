@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from repomagic.stages.java.packages import package_id_for_class_import, parse_field_type
 from repomagic.stages.ir import (
     Confidence,
     ExtractBundle,
@@ -44,6 +45,11 @@ class JavaResolver:
             return self._resolve_bare_call(call_site, indexes)
 
         parts = call_site.selector_parts
+        if len(parts) >= 2:
+            field_edge = self._resolve_field_method(call_site, indexes, parts)
+            if field_edge is not None:
+                return field_edge
+
         if len(parts) == 2 and indexes.import_for_alias(call_site.file, parts[0]) is not None:
             return self._resolve_import_qualified(call_site, indexes, parts[0], parts[1])
 
@@ -51,6 +57,74 @@ class JavaResolver:
             return self._resolve_type_method_call(call_site, indexes, parts[0], parts[-1])
 
         return None
+
+    def _resolve_field_method(
+        self,
+        call_site,
+        indexes: _BundleIndexes,
+        parts: list[str],
+    ) -> ResolvedEdge | None:
+        method_name = parts[-1]
+        if len(parts) < 2:
+            return None
+
+        enclosing = indexes.symbol_by_id.get(call_site.enclosing_symbol_id)
+        if enclosing is None or enclosing.receiver is None:
+            indexes.mark_framework_opaque(
+                call_site.id,
+                "Field/method call outside method receiver context",
+            )
+            return None
+
+        field_name = parts[-2]
+        field_type = indexes.field_type(enclosing, field_name)
+        if field_type is None:
+            return None
+
+        alias, type_name, _ = parse_field_type(field_type)
+        lookup_name = alias or type_name
+        import_binding = indexes.import_for_alias(call_site.file, lookup_name)
+        if import_binding is not None:
+            candidates = indexes.methods_on_imported_type(
+                import_binding,
+                type_name,
+                method_name,
+            )
+            if len(candidates) == 0:
+                return None
+            if len(candidates) > 1:
+                indexes.mark_ambiguous(call_site.id, len(candidates))
+                return None
+            return indexes.edge(
+                call_site,
+                candidates[0],
+                method=ResolutionMethod.IMPORT_RESOLVED,
+                import_id=import_binding.id,
+                note=(
+                    f"Field {field_name} typed {field_type}; method {method_name} "
+                    f"on {import_binding.imported_path}.{type_name}"
+                ),
+            )
+
+        candidates = indexes.methods_on_package_type(
+            enclosing.package_id,
+            type_name,
+            method_name,
+        )
+        if len(candidates) == 0:
+            return None
+        if len(candidates) > 1:
+            indexes.mark_ambiguous(call_site.id, len(candidates))
+            return None
+        return indexes.edge(
+            call_site,
+            candidates[0],
+            method=ResolutionMethod.SAME_FILE_AST,
+            note=(
+                f"Field {field_name} typed {field_type}; same-package method "
+                f"{type_name}.{method_name}"
+            ),
+        )
 
     def _should_name_heuristic(self, call_site, indexes: _BundleIndexes) -> bool:
         parts = call_site.selector_parts
@@ -159,6 +233,22 @@ class _BundleIndexes:
         for symbol in bundle.symbols:
             self._symbols_by_package.setdefault(symbol.package_id, []).append(symbol)
 
+        self._fields: dict[tuple[str, str, str], str] = {}
+        for symbol in bundle.symbols:
+            if symbol.kind != SymbolKind.VAR or symbol.parent_symbol_id is None:
+                continue
+            parent = self.symbol_by_id.get(symbol.parent_symbol_id)
+            if parent is None:
+                continue
+            self._fields[(parent.package_id, parent.name, symbol.name)] = (
+                symbol.qualified_name or symbol.name
+            )
+
+        self._import_path_to_package: dict[str, str] = {}
+        for package in bundle.packages:
+            if package.module_path:
+                self._import_path_to_package[package.module_path] = package.id
+
     def import_for_alias(self, file_path: str, alias: str) -> Import | None:
         return self._alias_by_file.get(file_path, {}).get(alias)
 
@@ -185,6 +275,45 @@ class _BundleIndexes:
             if symbol.location.file == call_site.file
             and symbol.name == call_site.callee_name
             and symbol.kind == SymbolKind.METHOD
+        ]
+
+    def field_type(self, enclosing: Symbol, field_name: str) -> str | None:
+        parent_type = enclosing.receiver
+        if parent_type is None:
+            return None
+        return self._fields.get((enclosing.package_id, parent_type, field_name))
+
+    def methods_on_package_type(
+        self,
+        package_id: str,
+        type_name: str,
+        method_name: str,
+    ) -> list[Symbol]:
+        return [
+            symbol
+            for symbol in self._symbols_by_package.get(package_id, [])
+            if symbol.kind == SymbolKind.METHOD
+            and symbol.receiver == type_name
+            and symbol.name == method_name
+        ]
+
+    def methods_on_imported_type(
+        self,
+        import_binding: Import,
+        type_name: str,
+        method_name: str,
+    ) -> list[Symbol]:
+        package_id = self._import_path_to_package.get(
+            package_id_for_class_import(import_binding.imported_path).removeprefix("pkg:")
+        )
+        if package_id is None:
+            package_id = package_id_for_class_import(import_binding.imported_path)
+        return [
+            symbol
+            for symbol in self._symbols_by_package.get(package_id, [])
+            if symbol.kind == SymbolKind.METHOD
+            and symbol.receiver == type_name
+            and symbol.name == method_name
         ]
 
     def symbols_named(

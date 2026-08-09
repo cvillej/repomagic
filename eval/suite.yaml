@@ -1,8 +1,8 @@
 # Machine-readable harness config for ready-for-scoring cases.
-# Human labels: docs/EVALUATION_CASES.md (suite_version 0.2.3)
+# Human labels: docs/EVALUATION_CASES.md (suite_version 0.3.0)
 # Fixture file paths are relative to each case fixture.repo_key.
 
-suite_version: "0.2.3"
+suite_version: "0.3.0"
 
 cases:
   - id: ctrl-same-file-chain
@@ -239,4 +239,59 @@ cases:
       min_hops: 3
       sink_symbol_contains: SelectBookByID
     must_not_substrings: [InsertBook, entBookCreate]
+    partial_ok: false
+
+  - id: r4-http-create-article-db
+    fixture:
+      repo_key: eval/fixtures/r4-spring-slice
+      language: java
+      files:
+        - src/main/java/io/github/raeperd/realworld/application/article/ArticleRestController.java
+        - src/main/java/io/github/raeperd/realworld/domain/article/ArticleService.java
+        - src/main/java/io/github/raeperd/realworld/domain/article/ArticleRepository.java
+        - src/main/java/io/github/raeperd/realworld/domain/article/Article.java
+    path:
+      entry:
+        location:
+          file: src/main/java/io/github/raeperd/realworld/application/article/ArticleRestController.java
+          start_line: 16
+          symbol: postArticle
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [createNewArticle]
+      min_hops: 2
+      sink_symbol_contains: save
+      require_db_sink: true
+    must_not_substrings: [deleteArticleBySlug, getArticleBySlug]
+    partial_ok: false
+
+  - id: r4-http-login-db
+    fixture:
+      repo_key: eval/fixtures/r4-spring-slice
+      language: java
+      files:
+        - src/main/java/io/github/raeperd/realworld/application/user/UserRestController.java
+        - src/main/java/io/github/raeperd/realworld/domain/user/UserService.java
+        - src/main/java/io/github/raeperd/realworld/domain/user/UserRepository.java
+        - src/main/java/io/github/raeperd/realworld/domain/user/User.java
+        - src/main/java/io/github/raeperd/realworld/domain/user/Email.java
+    path:
+      entry:
+        location:
+          file: src/main/java/io/github/raeperd/realworld/application/user/UserRestController.java
+          start_line: 15
+          symbol: loginUser
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [login, findFirstByEmail]
+      min_hops: 2
+      sink_symbol_contains: findFirstByEmail
+      require_db_sink: true
+    must_not_substrings: [signUp]
     partial_ok: false

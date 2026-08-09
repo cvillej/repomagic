@@ -23,10 +23,15 @@ def package_name_from_root(root: Node) -> str:
     return ""
 
 
+def qualified_class_name(package_name: str, class_name: str, member: str | None = None) -> str:
+    base = f"{package_name}.{class_name}" if package_name else class_name
+    if member is None:
+        return base
+    return f"{base}.{member}"
+
+
 def qualified_method_name(package_name: str, class_name: str, method_name: str) -> str:
-    if package_name:
-        return f"{package_name}.{class_name}.{method_name}"
-    return f"{class_name}.{method_name}"
+    return qualified_class_name(package_name, class_name, method_name)
 
 
 def import_path_from_node(node: Node) -> str | None:
@@ -45,6 +50,28 @@ def import_path_from_node(node: Node) -> str | None:
 
 def import_alias(import_path: str) -> str:
     return import_path.rsplit(".", 1)[-1]
+
+
+def parse_field_type(type_text: str) -> tuple[str | None, str, bool]:
+    """Parse a Java field type into (import_alias, type_name, is_array)."""
+    text = type_text.strip()
+    is_array = text.endswith("[]")
+    if is_array:
+        text = text[:-2].strip()
+    generic_idx = text.find("<")
+    if generic_idx >= 0:
+        text = text[:generic_idx].strip()
+    if "." in text:
+        alias, type_name = text.rsplit(".", 1)
+        return alias, type_name, is_array
+    return None, text, is_array
+
+
+def package_id_for_class_import(import_path: str) -> str:
+    """Map a fully qualified class import to its Java package id."""
+    if "." in import_path:
+        return f"pkg:{import_path.rsplit('.', 1)[0]}"
+    return f"pkg:{import_path}"
 
 
 def _find_scoped_identifier(node: Node) -> Node | None:

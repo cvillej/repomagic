@@ -1232,12 +1232,14 @@ class ShapeUpService:
                 (
                     "R4 fixture slice + suite.yaml + READY_CASE_IDS",
                     3,
-                    "eval/fixtures; harness wiring for R4 cases.",
+                    "Java declared field-type resolve; eval/fixtures/r4-spring-slice; "
+                    "suite.yaml + READY_CASE_IDS; R4 cases hit under repomagic-eval.",
                 ),
                 (
                     "Product proof + docs for P18",
                     4,
-                    "repomagic-eval / path tests; ENTRY_SINK, EVALUATION_CASES, STAGE_IR.",
+                    "Spring constructor/FieldBinding wiring (wiring.py); MCP query_path + "
+                    "Neo4j product proofs; ENTRY_SINK, EVALUATION_CASES matrix, STAGE_IR, P11 map.",
                 ),
             ],
             "P19": [

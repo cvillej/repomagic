@@ -20,6 +20,7 @@ from repomagic.stages.java.packages import (
     import_alias,
     import_path_from_node,
     package_name_from_root,
+    qualified_class_name,
     qualified_method_name,
     repo_root_from_key,
 )
@@ -49,6 +50,47 @@ def _child_by_field(node: Node, field_name: str) -> Node | None:
 
 def _node_text(node: Node) -> str:
     return node.text.decode()
+
+
+def _type_text(type_node: Node) -> str:
+    return _node_text(type_node)
+
+
+def _extract_class_fields(
+    package_name: str,
+    type_name: str,
+    type_symbol_id: str,
+    type_body: Node,
+    *,
+    file_path: str,
+    package_id: str,
+) -> list[Symbol]:
+    symbols: list[Symbol] = []
+    for field_decl in _walk_field_declarations(type_body):
+        type_node = _child_by_field(field_decl, "type")
+        if type_node is None:
+            continue
+        type_text = _type_text(type_node)
+        for declarator in field_decl.named_children:
+            if declarator.type != "variable_declarator":
+                continue
+            name_node = _child_by_field(declarator, "name")
+            if name_node is None:
+                continue
+            field_name = _node_text(name_node)
+            qualified = qualified_class_name(package_name, type_name, field_name)
+            symbols.append(
+                Symbol(
+                    id=f"sym:{qualified}",
+                    kind=SymbolKind.VAR,
+                    name=field_name,
+                    qualified_name=type_text,
+                    package_id=package_id,
+                    location=_location(file_path, declarator, symbol=field_name),
+                    parent_symbol_id=type_symbol_id,
+                )
+            )
+    return symbols
 
 
 def _class_name(class_node: Node) -> str | None:
@@ -225,6 +267,36 @@ class JavaExtractor:
                 if body is None:
                     continue
 
+                type_qualified = qualified_class_name(package_name, type_name)
+                type_symbol_id = f"sym:{type_qualified}"
+                type_kind = (
+                    SymbolKind.TYPE
+                    if type_node.type == "interface_declaration"
+                    else SymbolKind.TYPE
+                )
+                type_symbol = Symbol(
+                    id=type_symbol_id,
+                    kind=type_kind,
+                    name=type_name,
+                    qualified_name=type_qualified,
+                    package_id=package_id,
+                    location=_location(file_path, type_node, symbol=type_name),
+                )
+                symbols.append(type_symbol)
+                file_symbols.append(type_symbol)
+
+                if type_node.type == "class_declaration":
+                    field_symbols = _extract_class_fields(
+                        package_name,
+                        type_name,
+                        type_symbol_id,
+                        body,
+                        file_path=file_path,
+                        package_id=package_id,
+                    )
+                    symbols.extend(field_symbols)
+                    file_symbols.extend(field_symbols)
+
                 for method_node in _walk_methods(body):
                     method_name = _method_name(method_node)
                     if method_name is None:
@@ -238,6 +310,7 @@ class JavaExtractor:
                         qualified_name=qualified,
                         package_id=package_id,
                         location=_location(file_path, method_node, symbol=method_name),
+                        receiver=type_name,
                     )
                     symbols.append(symbol)
                     file_symbols.append(symbol)
@@ -322,6 +395,14 @@ def _type_body(type_node: Node) -> Node | None:
         if child.type in {"class_body", "interface_body"}:
             return child
     return None
+
+
+def _walk_field_declarations(type_body: Node) -> list[Node]:
+    found: list[Node] = []
+    for child in type_body.named_children:
+        if child.type == "field_declaration":
+            found.append(child)
+    return found
 
 
 def _walk_methods(type_body: Node) -> list[Node]:

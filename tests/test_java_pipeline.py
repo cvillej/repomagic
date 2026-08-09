@@ -46,6 +46,29 @@ public class Helper {
 }
 """
 
+FIELD_CONTROLLER_SOURCE = b"""\
+package com.example;
+
+import com.other.ArticleService;
+
+public class ArticleRestController {
+    private final ArticleService articleService;
+
+    public void postArticle() {
+        articleService.createNewArticle();
+    }
+}
+"""
+
+FIELD_SERVICE_SOURCE = b"""\
+package com.other;
+
+public class ArticleService {
+    public void createNewArticle() {
+    }
+}
+"""
+
 
 @pytest.fixture
 def java_fixture_dir(tmp_path: Path) -> Path:
@@ -76,8 +99,9 @@ def test_java_parse_units_have_language_java() -> None:
 def test_java_extract_finds_methods_and_call_sites() -> None:
     files = [("com/example/Main.java", SAME_FILE_SOURCE)]
     _, bundle, _ = run_java_pipeline(REPO_KEY, files)
-    method_names = {symbol.name for symbol in bundle.symbols}
+    method_names = {symbol.name for symbol in bundle.symbols if symbol.kind.name == "METHOD"}
     assert method_names == {"run", "helper"}
+    assert any(symbol.name == "Main" and symbol.kind.name == "TYPE" for symbol in bundle.symbols)
     assert any(call.callee_name == "helper" for call in bundle.call_sites)
 
 
@@ -114,6 +138,40 @@ def test_java_resolve_import_qualified_edge() -> None:
     )
     assert edge.confidence == Confidence.CONFIDENT
     assert edge.method == ResolutionMethod.IMPORT_RESOLVED
+
+
+def test_java_resolve_field_type_edge() -> None:
+    files = [
+        ("com/example/ArticleRestController.java", FIELD_CONTROLLER_SOURCE),
+        ("com/other/ArticleService.java", FIELD_SERVICE_SOURCE),
+    ]
+    _, bundle, result = run_java_pipeline(REPO_KEY, files)
+    post_symbol = next(
+        symbol for symbol in bundle.symbols if symbol.name == "postArticle"
+    )
+    create_symbol = next(
+        symbol for symbol in bundle.symbols if symbol.name == "createNewArticle"
+    )
+    edge = next(
+        resolved
+        for resolved in result.edges
+        if resolved.from_symbol_id == post_symbol.id
+        and resolved.to_symbol_id == create_symbol.id
+    )
+    assert edge.confidence == Confidence.CONFIDENT
+    assert edge.method == ResolutionMethod.IMPORT_RESOLVED
+
+
+def test_java_extract_emits_field_symbols() -> None:
+    files = [("com/example/ArticleRestController.java", FIELD_CONTROLLER_SOURCE)]
+    _, bundle, _ = run_java_pipeline(REPO_KEY, files)
+    field_symbols = [
+        symbol for symbol in bundle.symbols if symbol.name == "articleService"
+    ]
+    assert len(field_symbols) == 1
+    assert field_symbols[0].qualified_name == "ArticleService"
+    method = next(symbol for symbol in bundle.symbols if symbol.name == "postArticle")
+    assert method.receiver == "ArticleRestController"
 
 
 def test_collect_java_files(java_fixture_dir: Path) -> None:
