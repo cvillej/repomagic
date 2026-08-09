@@ -6,15 +6,16 @@ Post-P7 backlog (docs hygiene through R4/R5) is in Shape Up as **P8–P14** on `
 
 ## Wedge summary
 
-Go HTTP→DB suite pressure for R3 is proven on the chi-sqlx fixture: handler → usecase → repository → sqlx insert, hit+clean in-memory and via Neo4j after ingest. P6 proved operability (ingest CLI) and R2/control store paths.
+Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and Get/Read paths hit+clean in-memory and via Neo4j after ingest. P6 proved operability (ingest CLI) and R2/control store paths.
 
-| Shipped | Deferred / later (Shape Up P8+) |
+| Shipped | Deferred / later (Shape Up P10+) |
 |---------|------------------|
 | P6 ingest CLI + R2/control Neo4j path proof | Barium (**H3-barium**) |
 | P7 chi-sqlx Create path (memory + Neo4j) | Production Zoekt hardening (**P12**) |
-| Dual-store build (P5) + MCP handlers | Incremental index at scale (**P12**) |
-| Go tracer R2 (P3); FastAPI pack (P4) | Config-sink pack (**P10**) |
-| H2 schema sketches + MCP contracts | R3 Get/Read (**P9**); R4/R5 (**P14**); eval harness (**P11**) |
+| P9 R2 delete + R3 Get (memory + Neo4j) | Incremental index at scale (**P12**) |
+| Dual-store build (P5) + MCP handlers | Config-sink pack (**P10**) |
+| Go tracer R2 (P3); FastAPI pack (P4) | Eval harness (**P11**) |
+| H2 schema sketches + MCP contracts | R4/R5 (**P14**) |
 
 ## Dual-store artifacts
 
@@ -25,7 +26,8 @@ Go HTTP→DB suite pressure for R3 is proven on the chi-sqlx fixture: handler �
 | Inventory MCP contract | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | Handlers shipped (42) |
 | Zoekt MCP contract | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | Local deploy + handlers shipped (43) |
 | Ingest CLI | [INGEST_CLI.md](./INGEST_CLI.md) | Shipped (59) — `uv run repomagic-ingest` |
-| R3 path fidelity | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | Shipped (75–77) |
+| R3 path fidelity | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | Shipped Create (75–77); Get via P9 |
+| P9 remaining HTTP→DB paths | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) | Shipped R2 delete + R3 Get (93–97) |
 
 Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance; structure MCP reads Neo4j + Postgres provenance after ingest.
 
@@ -36,7 +38,7 @@ The **thin Go path tracer** (P3) answers HTTP handler → DB reachability on rea
 - Eval suite ready-for-scoring (R1–R3 pinned, hand-labeled)
 - Parse → extract → import-aware resolve → in-memory persist
 - MCP `path` / `callers` / `callees` with confident vs hypothesis
-- Go layered HTTP→DB: R2 + R3 Create paths proven (memory + Neo4j on fixtures)
+- Go layered HTTP→DB: R2 create/delete + R3 Create/Get paths proven (memory + Neo4j on fixtures)
 
 **FastAPI framework pack (P4, shipped):** R1 login/create paths on `eval/fixtures/r1-fastapi-slice` — [`src/repomagic/stages/python/`](../src/repomagic/stages/python/), tests in [`tests/test_r1_fastapi_labels.py`](../tests/test_r1_fastapi_labels.py).
 
@@ -44,15 +46,15 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 
 ## Languages and frameworks
 
-**Foundation:** Go (R2 + R3 Create path proof on fixtures) + Python FastAPI (R1, P4 shipped on slices).
+**Foundation:** Go (R2 create/delete + R3 Create/Get path proof on fixtures) + Python FastAPI (R1, P4 shipped on slices).
 
-**Later (Shape Up):** R3 Get/delete paths (**P9**); config-sink (**P10**); eval harness (**P11**); Express/RealWorld R4/R5 (**P14**). See `uv run repomagic-shapeup next`.
+**Later (Shape Up):** config-sink (**P10**); eval harness (**P11**); Express/RealWorld R4/R5 (**P14**). See `uv run repomagic-shapeup next`.
 
 ## MCP tools
 
 | Family | Tools | Status |
 |--------|-------|--------|
-| Structure | `path`, `callers`, `callees` | Neo4j + provenance; R2/control + R3 chi Create store proof |
+| Structure | `path`, `callers`, `callees` | Neo4j + provenance; R2 create/delete + R3 Create/Get store proof |
 | Inventory | `repo_info`, `list_files`, `find_symbol` | Postgres query layer + MCP handlers shipped (P5 scope 42) |
 | Search | `search`, `read_chunk` | Local Zoekt deploy + MCP handlers shipped (P5 scope 43) |
 
@@ -64,13 +66,16 @@ Response contract: separate `confident` vs `hypothesis` on structure claims; inv
 
 **P7 R3 path fidelity (done):** chi-sqlx Create path hit+clean in-memory and via Neo4j; layered handler→usecase→repo→sqlx on fixture.
 
-On the evaluation suite (foundation), R2 wired create and R3 chi Create paths are hit+clean on fixture slices; R3 Get and config cases remain for later bets.
+**P9 remaining HTTP→DB paths (proofs done):** R2 delete + R3 Get hit+clean in-memory and via Neo4j — see [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md).
+
+On the evaluation suite (foundation), R2 create/delete and R3 Create/Get paths are hit+clean on fixture slices; config cases remain for **P10**.
 
 ## Related docs
 
 - [CHARTER.md](./CHARTER.md) — success criteria and methodology
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — system shape and § Current wedge
 - [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) — P7 fixture + path-proof plan
+- [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) — P9 R2 delete + R3 Get path bars
 - [INGEST_CLI.md](./INGEST_CLI.md) — P6 ingest CLI
 - [EVALUATION_CASES.md](./EVALUATION_CASES.md) — suite instrument (P1)
 - [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) — trap list

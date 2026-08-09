@@ -83,7 +83,7 @@ Suite analogue: `r3-http-book-get-store` (pinned go8). Product proof on chi-sqlx
 | Store read sink (`SelectBookByID` / `GetContext`) | Shipped (P9 scope 95) |
 | Chi `GET /api/v1/book/{bookID}` registration | Shipped (P9 scope 95) |
 
-**Remaining:** MCP `path` hit+clean proofs (scopes 96–97); suite matrix updates (scope 98).
+**Proofs shipped:** MCP `path` hit+clean in-memory + Neo4j (scopes 96–97). Suite matrix + deferred-list updates: scope 98.
 
 ---
 

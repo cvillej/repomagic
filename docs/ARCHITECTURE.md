@@ -24,6 +24,7 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 | Operator ingest CLI | Shipped (59) — [INGEST_CLI.md](./INGEST_CLI.md), `uv run repomagic-ingest` |
 | Dual-store path proof (R2 + control) | Shipped (60) — [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | R3 chi-sqlx Create path proof | Shipped (75–77) — [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py), [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
+| P9 R2 delete + R3 Get path proof | Shipped (93–97) — [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) |
 | Barium optional enrichment | Cut / optional later |
 
 Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP reads Neo4j + Postgres provenance via [`src/repomagic/query/store.py`](../src/repomagic/query/store.py). P7 closes R3 Create HTTP→DB suite pressure on the chi-sqlx fixture slice. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
@@ -225,12 +226,12 @@ Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 Deferred to **later bets**:
 
 - Production Zoekt deploy (hardening)
-- Config-sink pack (Go/Python getenv heuristics)
+- Config-sink pack (Go/Python getenv heuristics) — suite cases `r1-config-settings`, `r2-config-db-open`
 - Eval harness specialist agents + suite reporting at scale
 - Incremental / multi-repo operator scale (~1000 repos)
 - Optional barium attachment model
-- R3 Get/Read path if cut from P7 appetite
-- R2 delete/config path cases
+- ~~R3 Get/Read path if cut from P7 appetite~~ → P9
+- ~~R2 delete path cases~~ → P9
 
 Shaped on **cycle-5-product-proof** (P6 pitch):
 
@@ -243,9 +244,19 @@ Shaped on **cycle-6-r3-path-fidelity** (P7 pitch):
 - ~~In-memory R3 Create path proof~~ → [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py) `test_chi_create_path_hit_clean` (P7 scope 76)
 - ~~Neo4j R3 Create path proof~~ → [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) `test_store_chi_create_path_hit_clean` (P7 scope 77)
 
+Shaped on **cycle-7-post-p7-backlog** (P9 pitch):
+
+- ~~P9 path fidelity contract~~ → [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md)
+- ~~R2 delete in-memory + Neo4j~~ → [`test_r2_wired_delete_path_hit_clean`](../tests/test_mcp_path_tool.py), [`test_store_r2_wired_delete_path_hit_clean`](../tests/test_mcp_structure_store.py)
+- ~~R3 Get in-memory + Neo4j~~ → [`test_chi_get_path_hit_clean`](../tests/test_mcp_path_tool.py), [`test_store_chi_get_path_hit_clean`](../tests/test_mcp_structure_store.py)
+
 ---
 
 ## Changelog
+
+### 0.1.21
+
+- P9 scope 98: suite matrix + deferred lists — R2 delete and R3 Get marked shipped; config-sink remains deferred (**P10**). See [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md), [EVALUATION_CASES.md](./EVALUATION_CASES.md).
 
 ### 0.1.20
 

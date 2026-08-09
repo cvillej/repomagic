@@ -434,10 +434,10 @@ Suite pins (full R1–R3 SHAs) remain scoring ground truth. Product proofs often
 | `r1-http-create-item-db` | labeled | **proven** (slice) | [`test_r1_create_item_path_has_session_writes`](../tests/test_r1_fastapi_labels.py) |
 | `r1-config-settings` | labeled | **not proven** | Cut — config-sink pack **P10** |
 | `r2-http-create-task-db` | labeled | **proven** (slice) | Wired r2-slice create path: [`test_r2_wired_create_path_hit_clean`](../tests/test_mcp_path_tool.py); store twin in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
-| `r2-http-delete-task-db` | labeled | **not proven** | Cut — remaining path work **P9** |
+| `r2-http-delete-task-db` | labeled | **proven** (slice) | Wired r2-slice delete path: [`test_r2_wired_delete_path_hit_clean`](../tests/test_mcp_path_tool.py); store twin [`test_store_r2_wired_delete_path_hit_clean`](../tests/test_mcp_structure_store.py) |
 | `r2-config-db-open` | labeled | **not proven** | Cut — **P10** |
 | `r3-http-resource-store` | labeled (pinned go8) | **proven** (chi-sqlx Create analogue) | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md); [`test_chi_create_path_hit_clean`](../tests/test_mcp_path_tool.py) |
-| `r3-http-book-get-store` | labeled | **not proven** | Cut — **P9** |
+| `r3-http-book-get-store` | labeled | **proven** (chi-sqlx Get analogue) | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md); [`test_chi_get_path_hit_clean`](../tests/test_mcp_path_tool.py); store twin [`test_store_chi_get_path_hit_clean`](../tests/test_mcp_structure_store.py) |
 
 ---
 
@@ -459,10 +459,14 @@ Agent runs must follow the **Agent-behavior evaluation protocol** in `EVALUATION
 
 ```text
 suite_version: 0.2.1
-status: ready-for-scoring — R1–R3 pinned and hand-labeled; control fixture present; R4/R5 and name-collision deferred; not all cases product-proven (see Labeled vs product-proven)
+status: ready-for-scoring — R1–R3 pinned and hand-labeled; control fixture present; R4/R5 and name-collision deferred; R2 delete + R3 Get product-proven on slices (P9); config cases remain not proven (see Labeled vs product-proven)
 ```
 
 ## Changelog
+
+### 0.2.2
+
+- Product matrix: `r2-http-delete-task-db` and `r3-http-book-get-store` marked proven (P9 scopes 93–97). No pin or hand-label changes.
 
 ### 0.2.1
 
