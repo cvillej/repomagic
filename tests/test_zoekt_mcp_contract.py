@@ -28,6 +28,7 @@ def _control_search_result() -> dict:
         "found": True,
         "hits": [
             {
+                "repo": "eval/fixtures/same-file-chain",
                 "location": {
                     "file": "chain.go",
                     "start_line": 6,
@@ -81,6 +82,7 @@ def _r2_search_result() -> dict:
         "found": True,
         "hits": [
             {
+                "repo": "eval/fixtures/r2-slice",
                 "location": {
                     "file": "internal/rest/task_handler.go",
                     "start_line": 36,
@@ -154,6 +156,7 @@ def test_control_search_round_trip() -> None:
     hit = restored.hits[0]
     assert hit.location.file == "chain.go"
     assert hit.location.start_line == 6
+    assert hit.repo == "eval/fixtures/same-file-chain"
     assert hit.snippet == "func Entry() {"
     assert hit.score == 1.0
 
@@ -178,6 +181,7 @@ def test_r2_search_round_trip() -> None:
     result = SearchResult.model_validate(_r2_search_result())
     restored = SearchResult.model_validate_json(result.model_dump_json())
     hit = restored.hits[0]
+    assert hit.repo == "eval/fixtures/r2-slice"
     assert hit.location.file == "internal/rest/task_handler.go"
     assert hit.location.symbol == "TaskHandler.CreateTask"
     assert hit.score == 0.95
@@ -223,16 +227,56 @@ def test_truncated_read_chunk() -> None:
 
 def test_search_hit_without_score() -> None:
     hit = SearchHit(
+        repo="eval/fixtures/same-file-chain",
         location=Location(file="chain.go", start_line=6),
         snippet="func Entry() {",
     )
     assert hit.score is None
 
 
+def test_search_request_rejects_both_repo_and_repos() -> None:
+    with pytest.raises(ValidationError):
+        SearchRequest.model_validate(
+            {
+                "repo": "eval/fixtures/same-file-chain",
+                "repos": ["eval/fixtures/cross-package-chain"],
+                "query": "func Entry",
+            }
+        )
+
+
+def test_search_request_rejects_neither_repo_nor_repos() -> None:
+    with pytest.raises(ValidationError):
+        SearchRequest.model_validate({"query": "func Entry"})
+
+
+def test_search_request_accepts_repos() -> None:
+    req = SearchRequest.model_validate(
+        {
+            "repos": [
+                "eval/fixtures/same-file-chain",
+                "eval/fixtures/cross-package-chain",
+            ],
+            "query": "func Entry",
+        }
+    )
+    assert req.repo is None
+    assert req.repos == [
+        "eval/fixtures/same-file-chain",
+        "eval/fixtures/cross-package-chain",
+    ]
+
+
+def test_search_request_rejects_empty_repos() -> None:
+    with pytest.raises(ValidationError):
+        SearchRequest.model_validate({"repos": [], "query": "func Entry"})
+
+
 def test_search_hit_rejects_structural_smuggling() -> None:
     with pytest.raises(ValidationError):
         SearchHit.model_validate(
             {
+                "repo": "eval/fixtures/same-file-chain",
                 "location": {"file": "chain.go", "start_line": 6},
                 "snippet": "func Entry() {",
                 "confidence": "confident",

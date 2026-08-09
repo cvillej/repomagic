@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from repomagic.stages.ir import Location
 
@@ -12,6 +14,7 @@ class SearchHit(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    repo: str = Field(description="Repo handle for this hit; pass to read_chunk.")
     location: Location
     snippet: str
     score: float | None = None
@@ -22,10 +25,35 @@ class SearchRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    repo: str | None = Field(
+        default=None,
+        description="Single repo handle (local path, suite id, or fixture key).",
+    )
+    repos: list[str] | None = Field(
+        default=None,
+        description="Multiple repo handles to search in one call.",
+    )
     query: str = Field(description="Zoekt query string.")
     limit: int = Field(default=50, description="Maximum hits returned.")
     case_sensitive: bool = Field(default=False, description="Case-sensitive search when true.")
+
+    @model_validator(mode="after")
+    def _validate_repo_selector(self) -> Self:
+        has_repo = self.repo is not None and self.repo.strip() != ""
+        has_repos = self.repos is not None and len(self.repos) > 0
+        if has_repo and has_repos:
+            msg = "Provide exactly one of repo or repos, not both."
+            raise ValueError(msg)
+        if not has_repo and not has_repos:
+            msg = "Provide exactly one of repo or repos."
+            raise ValueError(msg)
+        if has_repos:
+            assert self.repos is not None
+            for entry in self.repos:
+                if not entry or not entry.strip():
+                    msg = "repos entries must be non-empty strings."
+                    raise ValueError(msg)
+        return self
 
 
 class SearchResult(BaseModel):

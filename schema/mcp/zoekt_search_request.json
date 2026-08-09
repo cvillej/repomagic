@@ -20,13 +20,36 @@
       "type": "string"
     },
     "repo": {
-      "description": "Repo handle (local path, suite id, or fixture key).",
-      "title": "Repo",
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Single repo handle (local path, suite id, or fixture key).",
+      "title": "Repo"
+    },
+    "repos": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Multiple repo handles to search in one call.",
+      "title": "Repos"
     }
   },
   "required": [
-    "repo",
     "query"
   ],
   "title": "SearchRequest",

@@ -101,7 +101,7 @@ def _line_snippet(line_match: dict[str, Any]) -> str:
     return line.rstrip("\n")
 
 
-def _parse_search_hits(payload: dict[str, Any], *, limit: int) -> list[SearchHit]:
+def _parse_search_hits(payload: dict[str, Any], *, repo: str, limit: int) -> list[SearchHit]:
     result = payload.get("Result")
     files = result.get("Files") if isinstance(result, dict) else payload.get("Files")
     if not isinstance(files, list):
@@ -130,6 +130,7 @@ def _parse_search_hits(payload: dict[str, Any], *, limit: int) -> list[SearchHit
             score = line_score if isinstance(line_score, (int, float)) else file_score
             hits.append(
                 SearchHit(
+                    repo=repo,
                     location=Location(
                         file=file_name,
                         start_line=line_number,
@@ -151,6 +152,10 @@ def _parse_search_hits(payload: dict[str, Any], *, limit: int) -> list[SearchHit
 
 
 def query_search(client: ZoektClient, request: SearchRequest) -> SearchResult:
+    if request.repo is None:
+        msg = "Multi-repo search is not implemented yet; use repo for single-repo search."
+        raise NotImplementedError(msg)
+
     try:
         resolve_repo_tree(request.repo)
     except FileNotFoundError:
@@ -177,7 +182,7 @@ def query_search(client: ZoektClient, request: SearchRequest) -> SearchResult:
     except Exception as exc:  # noqa: BLE001 — surface as HITL code
         return SearchResult(found=False, error=_zoekt_transport_error(exc))
 
-    hits = _parse_search_hits(response, limit=request.limit)
+    hits = _parse_search_hits(response, repo=request.repo, limit=request.limit)
     return SearchResult(found=True, hits=hits)
 
 
