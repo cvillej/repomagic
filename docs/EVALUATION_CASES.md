@@ -453,6 +453,8 @@ Do not reward edge volume. A graph that links every `Create`/`save` to every oth
 
 Agent runs must follow the **Agent-behavior evaluation protocol** in `EVALUATION_SUITE.md`.
 
+**Automated structural scoring:** `uv run repomagic-eval` — [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md).
+
 ---
 
 ## Suite version

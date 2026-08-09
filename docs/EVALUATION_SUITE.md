@@ -208,7 +208,17 @@ callees (min confidence: confident). Do not invent edges.
 4. **One case at a time** — do not batch unrelated cases into a single agent session for scored runs.
 5. **Control first (recommended)** — if `ctrl-same-file-chain` is `miss`, stop and fix extraction before interpreting other scores.
 
-### Non-goals of this protocol
+### Automated harness (P11)
 
-- No automated harness required in P1 (manual or scripted runs both OK if prompts stay fixed).
+For structural path scoring on product fixtures (not NL agent runs):
+
+```bash
+uv run repomagic-eval
+```
+
+See [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) for case map, scoring rules, and CLI options. Agent-behavior scoring (fixed prompts, trust judgment) remains in this document § Agent-behavior evaluation protocol.
+
+### Non-goals of the agent protocol
+
+- Automated harness for **agent NL runs** is out of scope here (use P11 harness for structural fixture scoring; trust judgment stays manual).
 - No free-form “explore the repo” scored runs — those are exploratory only.

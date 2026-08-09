@@ -27,7 +27,8 @@ The **long-term charter** above applies to the full system. **What we build now*
 - **Remaining HTTP→DB paths** (pitch **P9**, proofs shipped): R2 delete + R3 Get in-memory + Neo4j — see [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md).
 - **Go path tracer foundation** (P3, shipped): parse → extract → import-aware resolve → structure MCP with confidence; eval suite R1–R3 ready-for-scoring.
 - **FastAPI framework pack** (P4, shipped): R1 login/create paths on fixture slices.
-- **Deferred (Shape Up P11+):** eval harness (**P11**); Zoekt hardening/scale (**P12**); inventory/graph extensions (**P13**); R4/R5 (**P14**); barium (**H3-barium**). Evidence: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
+- **Shipped (P11):** eval harness — `uv run repomagic-eval` ([P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md))
+- **Deferred (Shape Up P12+):** Zoekt hardening/scale (**P12**); inventory/graph extensions (**P13**); R4/R5 (**P14**); barium (**H3-barium**). Evidence: [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md).
 - **Config-sink pack (P10, shipped):** R1 Settings + R2 config→DB open — see [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md).
 
 Project plan and bets live in the Shape Up database (`uv run repomagic-shapeup next`), not in markdown roadmaps.

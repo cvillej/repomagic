@@ -17,6 +17,7 @@ High-fidelity program graph for path tracing — project docs.
 | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | P7 Create path proof (shipped); Get shipped via P9 |
 | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) | P9 R2 delete + R3 Get path proofs (shipped) |
 | [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) | P10 R1 Settings + R2 config→DB open path proofs (shipped) |
+| [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) | P11 local suite runner + scoring (`uv run repomagic-eval`) |
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | v0 MCP inventory tools: `repo_info`, `list_files`, `find_symbol` request/response contract |
 | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | v0 MCP search tools: `search`, `read_chunk` request/response contract |
@@ -55,5 +56,5 @@ uv run repomagic-shapeup status   # optional in-flight detail
 ```
 
 - **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (P7–P10 path fidelity shipped).
-- **Eval instrument:** [EVALUATION_CASES.md](./EVALUATION_CASES.md) (`suite_version` in that file).
+- **Eval instrument:** [EVALUATION_CASES.md](./EVALUATION_CASES.md) (`suite_version` in that file). Automated scoring: `uv run repomagic-eval` — [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md).
 - **Config:** `.env` at repo root; see [CONFIGURATION.md](./CONFIGURATION.md).

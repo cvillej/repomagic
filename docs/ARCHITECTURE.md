@@ -227,7 +227,8 @@ Deferred to **later bets**:
 
 - Production Zoekt deploy (hardening)
 - ~~Config-sink pack~~ → [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) (P10 scopes 100–112)
-- Eval harness specialist agents + suite reporting at scale
+- ~~Eval harness local suite runner~~ → [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md) (`uv run repomagic-eval`)
+- Eval harness specialist agents at scale
 - Incremental / multi-repo operator scale (~1000 repos)
 - Optional barium attachment model
 - ~~R3 Get/Read path if cut from P7 appetite~~ → P9
@@ -255,9 +256,18 @@ Shaped on **cycle-7-post-p7-backlog** (P10 pitch):
 - ~~P10 path fidelity contract~~ → [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md)
 - ~~R1/R2 config in-memory + Neo4j~~ → [`test_r1_config_path_hit_clean`](../tests/test_r1_fastapi_labels.py), [`test_r2_config_path_hit_clean`](../tests/test_mcp_path_tool.py), store twins in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py)
 
+Shaped on **cycle-7-post-p7-backlog** (P11 pitch):
+
+- ~~P11 eval harness contract~~ → [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md)
+- ~~Local suite runner~~ → [`src/repomagic/eval/`](../src/repomagic/eval/), [`eval/suite.yaml`](../eval/suite.yaml), `uv run repomagic-eval`
+
 ---
 
 ## Changelog
+
+### 0.1.23
+
+- P11: local eval harness — `repomagic-eval` scores 9 ready-for-scoring cases on product fixtures; specialist agent fleet cut.
 
 ### 0.1.22
 

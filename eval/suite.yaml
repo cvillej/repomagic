@@ -1,0 +1,242 @@
+# Machine-readable harness config for ready-for-scoring cases.
+# Human labels: docs/EVALUATION_CASES.md (suite_version 0.2.3)
+# Fixture file paths are relative to each case fixture.repo_key.
+
+suite_version: "0.2.3"
+
+cases:
+  - id: ctrl-same-file-chain
+    stop_on_miss: true
+    fixture:
+      repo_key: eval/fixtures/same-file-chain
+      language: go
+      files:
+        - chain.go
+    path:
+      entry:
+        location:
+          file: chain.go
+          start_line: 6
+          symbol: Entry
+      toward: [db]
+      max_hops: 8
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [Entry, Mid, SinkDB]
+      min_hops: 2
+      sink_symbol_contains: SinkDB
+    must_not_substrings: []
+    partial_ok: false
+
+  - id: r1-http-login-db
+    fixture:
+      repo_key: eval/fixtures/r1-fastapi-slice
+      language: python
+      files:
+        - backend/app/api/deps.py
+        - backend/app/api/routes/login.py
+        - backend/app/api/routes/items.py
+        - backend/app/crud.py
+        - backend/app/core/security.py
+        - backend/app/core/config.py
+        - backend/app/core/db.py
+    path:
+      entry:
+        location:
+          file: backend/app/api/routes/login.py
+          start_line: 16
+          symbol: login_access_token
+      toward: [db]
+      max_hops: 8
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [authenticate]
+      min_hops: 1
+    must_not_substrings: []
+    partial_ok: false
+
+  - id: r1-http-create-item-db
+    fixture:
+      repo_key: eval/fixtures/r1-fastapi-slice
+      language: python
+      files:
+        - backend/app/api/deps.py
+        - backend/app/api/routes/login.py
+        - backend/app/api/routes/items.py
+        - backend/app/crud.py
+        - backend/app/core/security.py
+        - backend/app/core/config.py
+        - backend/app/core/db.py
+    path:
+      entry:
+        location:
+          file: backend/app/api/routes/items.py
+          start_line: 20
+          symbol: create_item
+      toward: [db]
+      max_hops: 8
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      require_db_sink: true
+    must_not_substrings: [app/crud.py]
+    partial_ok: false
+
+  - id: r1-config-settings
+    fixture:
+      repo_key: eval/fixtures/r1-fastapi-slice
+      language: python
+      files:
+        - backend/app/api/deps.py
+        - backend/app/api/routes/login.py
+        - backend/app/api/routes/items.py
+        - backend/app/crud.py
+        - backend/app/core/security.py
+        - backend/app/core/config.py
+        - backend/app/core/db.py
+    path:
+      entry:
+        location:
+          file: backend/app/api/routes/login.py
+          start_line: 16
+          symbol: login_access_token
+      toward: [config]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      require_config_sink: true
+    must_not_substrings: []
+    partial_ok: true
+
+  - id: r2-http-create-task-db
+    fixture:
+      repo_key: eval/fixtures/r2-slice
+      language: go
+      files:
+        - internal/postgresql/task.go
+        - internal/postgresql/db/tasks.sql.go
+        - internal/rest/task_handler.go
+        - internal/elasticsearch/task.go
+        - internal/service/task.go
+        - cmd/rest-server/main.go
+    path:
+      entry:
+        qualified_name: rest.TaskHandler.CreateTask
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [Create]
+      min_hops: 3
+      sink_symbol_contains: InsertTask
+    must_not_substrings: [elasticsearch, kafka]
+    partial_ok: false
+
+  - id: r2-http-delete-task-db
+    fixture:
+      repo_key: eval/fixtures/r2-slice
+      language: go
+      files:
+        - internal/postgresql/task.go
+        - internal/postgresql/db/tasks.sql.go
+        - internal/rest/task_handler.go
+        - internal/elasticsearch/task.go
+        - internal/service/task.go
+        - cmd/rest-server/main.go
+    path:
+      entry:
+        qualified_name: rest.TaskHandler.DeleteTask
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [Delete]
+      min_hops: 3
+      sink_symbol_contains: DeleteTask
+    must_not_substrings: [elasticsearch, kafka, InsertTask]
+    partial_ok: false
+
+  - id: r2-config-db-open
+    fixture:
+      repo_key: eval/fixtures/r2-slice
+      language: go
+      files:
+        - internal/envvar/envvar.go
+        - cmd/internal/postgresql.go
+        - cmd/rest-server/main.go
+    path:
+      entry:
+        qualified_name: main.run
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      sink_symbol_contains: NewPostgreSQL
+      min_hops: 1
+      require_db_sink: true
+    must_not_substrings: []
+    partial_ok: false
+
+  - id: r3-http-resource-store
+    fixture:
+      repo_key: eval/fixtures/chi-sqlx-slice
+      language: go
+      files:
+        - internal/handler/handler.go
+        - internal/handler/service.go
+        - internal/handler/register.go
+        - internal/store/store.go
+        - internal/domain/book/usecase/book.go
+        - internal/domain/book/usecase/usecase.go
+        - internal/domain/book/usecase/writer.go
+        - internal/domain/book/usecase/reader.go
+        - internal/domain/book/repository/repository.go
+        - cmd/server/main.go
+    path:
+      entry:
+        qualified_name: handler.Handler.Create
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [Create]
+      min_hops: 3
+      sink_symbol_contains: InsertBook
+    must_not_substrings: [entBookCreate]
+    partial_ok: false
+
+  - id: r3-http-book-get-store
+    fixture:
+      repo_key: eval/fixtures/chi-sqlx-slice
+      language: go
+      files:
+        - internal/handler/handler.go
+        - internal/handler/service.go
+        - internal/handler/register.go
+        - internal/store/store.go
+        - internal/domain/book/usecase/book.go
+        - internal/domain/book/usecase/usecase.go
+        - internal/domain/book/usecase/writer.go
+        - internal/domain/book/usecase/reader.go
+        - internal/domain/book/repository/repository.go
+        - cmd/server/main.go
+    path:
+      entry:
+        qualified_name: handler.Handler.Get
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [Read]
+      min_hops: 3
+      sink_symbol_contains: SelectBookByID
+    must_not_substrings: [InsertBook, entBookCreate]
+    partial_ok: false

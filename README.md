@@ -79,6 +79,14 @@ uv run repomagic-mcp
 
 Use MCP tools `path`, `callers`, `callees`, `repo_info`, `list_files`, `find_symbol`, `search`, and `read_chunk` against the ingested checkout. See [docs/INGEST_CLI.md](docs/INGEST_CLI.md).
 
+### 7. Run evaluation suite
+
+```bash
+uv run repomagic-eval
+```
+
+Scores ready-for-scoring cases on product fixtures. See [docs/P11_EVAL_HARNESS.md](docs/P11_EVAL_HARNESS.md).
+
 ## Quick reference
 
 ```bash
