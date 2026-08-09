@@ -119,3 +119,68 @@ class FindSymbolResult(BaseModel):
 
     found: bool
     matches: list[SymbolMatch] = Field(default_factory=list)
+
+
+class ImportEntry(BaseModel):
+    """One import declaration joined to its importing file path."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    file: str
+    imported_path: str
+    alias: str | None = None
+    is_dot: bool
+    is_blank: bool
+    start_line: int
+    end_line: int | None = None
+
+
+class ListImportsRequest(BaseModel):
+    """Arguments for the MCP `list_imports` tool."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    repo: str
+    path_prefix: str = ""
+    limit: int = 200
+
+
+class ListImportsResult(BaseModel):
+    """Result from the MCP `list_imports` tool."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    found: bool
+    imports: list[ImportEntry] = Field(default_factory=list)
+
+
+class IndexRunEntry(BaseModel):
+    """One index-run history row."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    status: IndexStatus
+    started_at: str
+    finished_at: str | None = None
+    error_message: str | None = None
+    is_current: bool
+
+
+class ListIndexRunsRequest(BaseModel):
+    """Arguments for the MCP `list_index_runs` tool."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    repo: str
+    status: IndexStatus | None = None
+    limit: int = 50
+
+
+class ListIndexRunsResult(BaseModel):
+    """Result from the MCP `list_index_runs` tool."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    found: bool
+    runs: list[IndexRunEntry] = Field(default_factory=list)

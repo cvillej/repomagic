@@ -8,7 +8,13 @@ from mcp.server.mcpserver import MCPServer
 
 from repomagic.graph.db import neo4j_session
 from repomagic.inventory.db import inventory_session_scope
-from repomagic.inventory.queries import query_find_symbol, query_list_files, query_repo_info
+from repomagic.inventory.queries import (
+    query_find_symbol,
+    query_list_files,
+    query_list_imports,
+    query_list_index_runs,
+    query_repo_info,
+)
 from repomagic.mcp.contract import (
     CalleesRequest,
     CallersRequest,
@@ -17,7 +23,10 @@ from repomagic.mcp.contract import (
 )
 from repomagic.mcp.inventory_contract import (
     FindSymbolRequest,
+    IndexStatus,
     ListFilesRequest,
+    ListImportsRequest,
+    ListIndexRunsRequest,
     RepoInfoRequest,
 )
 from repomagic.mcp.zoekt_contract import ReadChunkRequest, SearchRequest
@@ -167,6 +176,33 @@ def handle_find_symbol(
         parsed_kinds = [SymbolKind(kind) for kind in kinds]
     request = FindSymbolRequest(repo=repo, name=name, kinds=parsed_kinds, limit=limit)
     result = _run_inventory_query(query_find_symbol, request, pg_session=_pg_session)
+    return result.model_dump(mode="json")
+
+
+def handle_list_imports(
+    repo: str,
+    path_prefix: str = "",
+    limit: int = 200,
+    *,
+    _pg_session=None,
+) -> dict[str, Any]:
+    """Run the list_imports inventory handler."""
+    request = ListImportsRequest(repo=repo, path_prefix=path_prefix, limit=limit)
+    result = _run_inventory_query(query_list_imports, request, pg_session=_pg_session)
+    return result.model_dump(mode="json")
+
+
+def handle_list_index_runs(
+    repo: str,
+    status: str | None = None,
+    limit: int = 50,
+    *,
+    _pg_session=None,
+) -> dict[str, Any]:
+    """Run the list_index_runs inventory handler."""
+    parsed_status = IndexStatus(status) if status is not None else None
+    request = ListIndexRunsRequest(repo=repo, status=parsed_status, limit=limit)
+    result = _run_inventory_query(query_list_index_runs, request, pg_session=_pg_session)
     return result.model_dump(mode="json")
 
 
@@ -322,6 +358,26 @@ def find_symbol(
 ) -> dict[str, Any]:
     """Find symbol locations by short name with optional kind filter."""
     return handle_find_symbol(repo=repo, name=name, kinds=kinds, limit=limit)
+
+
+@mcp.tool()
+def list_imports(
+    repo: str,
+    path_prefix: str = "",
+    limit: int = 200,
+) -> dict[str, Any]:
+    """List import declarations from the last successful index run."""
+    return handle_list_imports(repo=repo, path_prefix=path_prefix, limit=limit)
+
+
+@mcp.tool()
+def list_index_runs(
+    repo: str,
+    status: str | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    """List index-run history for a repo, optionally filtered by status."""
+    return handle_list_index_runs(repo=repo, status=status, limit=limit)
 
 
 @mcp.tool()

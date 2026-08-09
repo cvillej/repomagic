@@ -7,17 +7,24 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from repomagic.inventory.models import File, IndexRun, Repo, Symbol
+from repomagic.inventory.models import File, ImportDecl, IndexRun, Repo, Symbol
+from repomagic.inventory.models import IndexRunStatus as InventoryIndexRunStatus
 from repomagic.inventory.models import SymbolKind as InventorySymbolKind
 from repomagic.mcp.inventory_contract import (
     FileEntry,
     FindSymbolRequest,
     FindSymbolResult,
     GeneratedField,
+    ImportEntry,
+    IndexRunEntry,
     IndexStatus,
     LanguageCount,
     ListFilesRequest,
     ListFilesResult,
+    ListImportsRequest,
+    ListImportsResult,
+    ListIndexRunsRequest,
+    ListIndexRunsResult,
     RepoInfoRequest,
     RepoInfoResult,
     SymbolMatch,
@@ -208,9 +215,86 @@ def query_find_symbol(session: Session, request: FindSymbolRequest) -> FindSymbo
     return FindSymbolResult(found=True, matches=matches)
 
 
+def query_list_imports(session: Session, request: ListImportsRequest) -> ListImportsResult:
+    repo = lookup_repo(session, request.repo)
+    if repo is None:
+        return ListImportsResult(found=False)
+
+    index_run_id = repo.last_successful_index_run_id
+    if index_run_id is None:
+        return ListImportsResult(found=True, imports=[])
+
+    normalized_prefix = _normalize_path_prefix(request.path_prefix)
+    stmt = (
+        select(ImportDecl, File)
+        .join(File, ImportDecl.file_id == File.id)
+        .where(
+            File.repo_id == repo.id,
+            ImportDecl.index_run_id == index_run_id,
+        )
+        .order_by(File.path, ImportDecl.start_line)
+        .limit(request.limit)
+    )
+    rows = session.execute(stmt).all()
+    imports: list[ImportEntry] = []
+    for import_decl, file in rows:
+        if not _file_path_matches_prefix(file.path, normalized_prefix):
+            continue
+        imports.append(
+            ImportEntry(
+                file=file.path,
+                imported_path=import_decl.imported_path,
+                alias=import_decl.alias,
+                is_dot=import_decl.is_dot,
+                is_blank=import_decl.is_blank,
+                start_line=import_decl.start_line,
+                end_line=import_decl.end_line,
+            )
+        )
+    return ListImportsResult(found=True, imports=imports)
+
+
+def query_list_index_runs(
+    session: Session,
+    request: ListIndexRunsRequest,
+) -> ListIndexRunsResult:
+    repo = lookup_repo(session, request.repo)
+    if repo is None:
+        return ListIndexRunsResult(found=False)
+
+    stmt = (
+        select(IndexRun)
+        .where(IndexRun.repo_id == repo.id)
+        .order_by(IndexRun.started_at.desc())
+        .limit(request.limit)
+    )
+    if request.status is not None:
+        status_value = InventoryIndexRunStatus(request.status.value)
+        stmt = stmt.where(IndexRun.status == status_value)
+
+    runs = [
+        IndexRunEntry(
+            id=index_run.id,
+            status=_index_run_status(index_run),
+            started_at=_format_iso8601(index_run.started_at),
+            finished_at=(
+                _format_iso8601(index_run.finished_at)
+                if index_run.finished_at is not None
+                else None
+            ),
+            error_message=index_run.error_message,
+            is_current=index_run.id == repo.last_successful_index_run_id,
+        )
+        for index_run in session.scalars(stmt).all()
+    ]
+    return ListIndexRunsResult(found=True, runs=runs)
+
+
 __all__ = [
     "lookup_repo",
     "query_find_symbol",
     "query_list_files",
+    "query_list_imports",
+    "query_list_index_runs",
     "query_repo_info",
 ]
