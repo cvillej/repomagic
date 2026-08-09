@@ -75,16 +75,22 @@ Shared with [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) and [STAGE_IR.md](./STA
 | `index_run_id` | `inventory.index_run.id` | Version snapshot; provenance FKs |
 | `symbol_id` | IR `Symbol.id` (e.g. `sym:samefilechain.Mid`) | Neo4j `Symbol.symbol_id`; inventory `extract_symbol_id` |
 | `call_site_id` | IR `CallSite.id` (e.g. `cs:…/chain.go:7`) | Edge + evidence |
-| `import_id` | IR `Import.id` (nullable) | Evidence row |
-| `edge_id` | Deterministic string (below) | Neo4j rel + `provenance.evidence.edge_id` |
+| `import_id` | IR `Import.id` (e.g. `imp:…`) | `:IMPORTS` rel; optional on `provenance.evidence` for CALLS resolution |
+| `edge_id` | Deterministic string (below) | Neo4j rel + `provenance.evidence.edge_id` (CALLS only) |
 | `evidence_id` | `provenance.evidence.id` (uuid or bigint) | Neo4j rel pointer → Postgres SoT |
 
 ### Deterministic `edge_id`
 
-One row per resolved call edge per index run:
+**`:CALLS`** — one row per resolved call edge per index run:
 
 ```text
 edge:{repo_id}:{index_run_id}:{from_symbol_id}:{to_symbol_id}:{call_site_id}
+```
+
+**`:IMPORTS`** — one rel per import declaration per index run (P21):
+
+```text
+imports:{repo_id}:{index_run_id}:{import_id}
 ```
 
 Re-index creates a new `index_run_id` and new edges. Prior run rows may be garbage-collected with the run or kept for audit (build scope decision).
@@ -144,6 +150,31 @@ Entry/sink candidates from IR `EntryCandidate` / `SinkCandidate`. v0 may use `:S
 
 Recommended for implementers: **props on `:Symbol`** (`is_entry`, `is_sink`, `sink_kind`) to avoid splitting the same IR symbol across labels.
 
+#### `:File` (P21)
+
+Source files for import traversal. Maps from `inventory.file` / IR `Import.file`.
+
+| Property | Required | Notes |
+|----------|----------|-------|
+| `repo_id` | yes | Partition key |
+| `path` | yes | Repo-relative path |
+| `index_run_id` | yes | Run that wrote this node |
+| `language` | no | From inventory when known |
+
+**Constraint:** unique on `(repo_id, path)`.
+
+#### `:Package` (P21)
+
+Module/package identity for import targets. Maps from IR `Import.imported_path` / `inventory.import_decl.imported_path`. External and stdlib paths are valid targets without resolving to a file.
+
+| Property | Required | Notes |
+|----------|----------|-------|
+| `repo_id` | yes | Partition key |
+| `module_path` | yes | Import path string |
+| `index_run_id` | yes | Run that wrote this node |
+
+**Constraint:** unique on `(repo_id, module_path)`.
+
 ### Relationship types
 
 #### `:CALLS` (v0 primary)
@@ -160,7 +191,25 @@ Directed resolved call edge. Maps from IR `ResolvedEdge`.
 | `confidence` | yes | `confident` \| `hypothesis` |
 | `method` | yes | `same_file_ast` \| `import_resolved` \| `name_heuristic` |
 
-Reserved for later (cut from P13): `:IMPORTS`, `:CONTAINS`, `:ENTRY_REACHES` (ARCHITECTURE graph bullets). v0 sketch requires `:CALLS` only; add others when extract/resolve emits them.
+#### `:IMPORTS` (P21)
+
+Directed import declaration edge. Maps from IR `Import` / `inventory.import_decl`.
+
+| Property | Required | Notes |
+|----------|----------|-------|
+| `repo_id` | yes | Partition key |
+| `index_run_id` | yes | Snapshot |
+| `edge_id` | yes | Deterministic id (unique) |
+| `import_id` | yes | IR `Import.id`; join to inventory |
+| `alias` | no | Local alias if any |
+| `is_dot` | yes | Dot import |
+| `is_blank` | yes | Blank identifier import |
+| `confidence` | yes | Always `confident` for extract facts |
+| `method` | yes | Always `extract_decl` |
+
+**Provenance:** inventory `import_decl` is SoT. Do not add import rows to `provenance.evidence` (CALLS-shaped). See [P21_GRAPH_IMPORTS.md](./P21_GRAPH_IMPORTS.md).
+
+Reserved for later (cut from P13): `:CONTAINS`, `:ENTRY_REACHES` (ARCHITECTURE graph bullets).
 
 ### Indexes (Neo4j)
 
@@ -170,6 +219,10 @@ See [`schema/graph/indexes.cypher`](../schema/graph/indexes.cypher). Minimum:
 - `Symbol(repo_id, qualified_name)` — MCP symbol resolution
 - `CALLS(repo_id, confidence)` — confident-only traversals
 - `CALLS(edge_id)` — idempotent upsert / evidence join
+- `File(repo_id, path)` — file lookup for import queries
+- `Package(repo_id, module_path)` — package lookup
+- `IMPORTS(repo_id, index_run_id)` — import traversal by run
+- `IMPORTS(import_id)` — join to inventory
 
 ---
 
@@ -232,11 +285,11 @@ Call sites with no accepted resolved edge (IR `UnresolvedCall`).
 | Stage | Neo4j | Postgres `provenance` |
 |-------|-------|------------------------|
 | **Resolve** | — | — |
-| **Store (orchestration shipped P5 scope 41)** | Upsert `:Symbol` nodes; create `:CALLS` rels with `evidence_id` | Insert `evidence` rows first (generate `id`); insert `unresolved` |
-| **Re-index success** | `delete_repo_structure(repo_id)` then write new run partition | Same run boundary; GC old run optional |
-| **Inventory** | No writes | No writes (inventory scope 32) |
+| **Store (orchestration shipped P5 scope 41)** | Upsert `:Symbol` nodes; create `:CALLS` rels with `evidence_id`; upsert `:File` / `:Package`; create `:IMPORTS` rels (P21 scope 976) | Insert `evidence` rows first (generate `id`); insert `unresolved` |
+| **Re-index success** | `delete_repo_structure(repo_id)` then write new run partition (includes `:IMPORTS`, `:File`, `:Package` per P21) | Same run boundary; GC old run optional |
+| **Inventory** | No writes | No writes (inventory scope 32); `import_decl` written at extract |
 
-Write order: **`provenance.evidence` → Neo4j `:CALLS`** so every relationship has a valid `evidence_id`.
+Write order: **`provenance.evidence` → Neo4j `:CALLS`** so every relationship has a valid `evidence_id`. **`:File` / `:Package` → `:IMPORTS`** has no provenance prerequisite (inventory SoT).
 
 ---
 
@@ -274,6 +327,15 @@ MATCH (caller:Symbol)-[r:CALLS]->(target:Symbol { repo_id: $repo_id, symbol_id: 
 WHERE r.repo_id = $repo_id AND r.index_run_id = $run_id
   AND ($min_confidence IS NULL OR r.confidence = $min_confidence)
 RETURN caller, r;
+```
+
+**Imports from a file (P21)**
+
+```cypher
+MATCH (f:File { repo_id: $repo_id, path: $file_path })
+      -[r:IMPORTS]->(p:Package)
+WHERE r.repo_id = $repo_id AND r.index_run_id = $run_id
+RETURN p.module_path, r.import_id, r.alias, r.is_dot, r.is_blank;
 ```
 
 ---
@@ -348,6 +410,7 @@ Path query Entry→sink returns two hops; MCP enriches each hop from Postgres by
 | `EdgeEvidence.call_site_id`, `import_id`, `note` | rel `call_site_id`; rest in Postgres | `evidence.*` |
 | `UnresolvedCall.*` | — (optional future `:UNRESOLVED` marker) | `unresolved.*` |
 | `EntryCandidate`, `SinkCandidate` | `:Symbol` entry/sink props | — |
+| `Import.*` | `:IMPORTS` rel props; `:File` / `:Package` endpoints | `inventory.import_decl.*` (SoT) |
 
 ---
 
@@ -361,7 +424,9 @@ Path query Entry→sink returns two hops; MCP enriches each hop from Postgres by
 | ~~P5 scope 39~~ | ~~Neo4j constraints/indexes + structure writers~~ → `src/repomagic/graph/` |
 | ~~P5 scope 41~~ | ~~Dual-store ingest orchestration~~ → `src/repomagic/ingest/orchestrate.py` |
 | ~~P5 scope 45~~ | ~~Replace in-memory [`GraphIndex`](../src/repomagic/query/graph.py) with Neo4j-backed MCP~~ → [`src/repomagic/query/store.py`](../src/repomagic/query/store.py), [`src/repomagic/graph/queries.py`](../src/repomagic/graph/queries.py) |
-| Later | `:IMPORTS` / `:CONTAINS` / `:ENTRY_REACHES` edges (cut from P13) |
+| ~~P21 scope 975~~ | ~~`:IMPORTS` design + GRAPH_SCHEMA delta~~ → [P21_GRAPH_IMPORTS.md](./P21_GRAPH_IMPORTS.md) |
+| P21 scope 976–977 | `:IMPORTS` writers + query/MCP proof | |
+| Later | `:CONTAINS` / `:ENTRY_REACHES` edges (cut from P13) |
 | Later | Barium `payload` schema, GDS analytics (cut from P13) |
 | Out of scope | Benchmarking 1000-repo ingest (capacity target documented only) |
 
@@ -383,6 +448,10 @@ Implementers of the graph + provenance stores can:
 ---
 
 ## Changelog
+
+### 0.5.0
+
+- P21 scope 975: `:IMPORTS` relationship spec; `:File` and `:Package` node labels; deterministic `imports:…` edge ids; inventory SoT policy; reference Cypher delta in [`schema/graph/`](../schema/graph/). Writers deferred to scope 976.
 
 ### 0.4.0
 
