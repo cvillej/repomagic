@@ -1,0 +1,45 @@
+{
+  "$defs": {
+    "IndexStatus": {
+      "enum": [
+        "running",
+        "succeeded",
+        "failed"
+      ],
+      "title": "IndexStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `list_index_runs` tool.",
+  "properties": {
+    "limit": {
+      "default": 50,
+      "description": "Maximum runs returned.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/IndexStatus"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional filter by index run status."
+    }
+  },
+  "required": [
+    "repo"
+  ],
+  "title": "ListIndexRunsRequest",
+  "type": "object"
+}

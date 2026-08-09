@@ -1,0 +1,132 @@
+{
+  "$defs": {
+    "Confidence": {
+      "enum": [
+        "confident",
+        "hypothesis"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    },
+    "Location": {
+      "additionalProperties": false,
+      "description": "Shared source span \u2014 matches MCP Location.",
+      "properties": {
+        "end_line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Line"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "start_line": {
+          "title": "Start Line",
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        }
+      },
+      "required": [
+        "file",
+        "start_line"
+      ],
+      "title": "Location",
+      "type": "object"
+    },
+    "SymbolRef": {
+      "additionalProperties": false,
+      "description": "Symbol handle for MCP tool arguments.",
+      "properties": {
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source span identifying the symbol (file + line)."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Declaring package/module path when resolving by name.",
+          "title": "Package"
+        },
+        "qualified_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fully qualified symbol name when location alone is ambiguous.",
+          "title": "Qualified Name"
+        }
+      },
+      "title": "SymbolRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `callees` tool.",
+  "properties": {
+    "limit": {
+      "default": 50,
+      "description": "Maximum edges returned.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "min_confidence": {
+      "$ref": "#/$defs/Confidence",
+      "default": "confident",
+      "description": "Minimum edge confidence: confident or hypothesis."
+    },
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    },
+    "symbol": {
+      "$ref": "#/$defs/SymbolRef",
+      "description": "Target symbol whose callees are listed."
+    }
+  },
+  "required": [
+    "repo",
+    "symbol"
+  ],
+  "title": "CalleesRequest",
+  "type": "object"
+}

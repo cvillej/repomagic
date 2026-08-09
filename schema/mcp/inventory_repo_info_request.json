@@ -1,0 +1,16 @@
+{
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `repo_info` tool.",
+  "properties": {
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    }
+  },
+  "required": [
+    "repo"
+  ],
+  "title": "RepoInfoRequest",
+  "type": "object"
+}

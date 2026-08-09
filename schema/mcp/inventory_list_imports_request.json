@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `list_imports` tool.",
+  "properties": {
+    "limit": {
+      "default": 200,
+      "description": "Maximum import rows returned.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "path_prefix": {
+      "default": "",
+      "description": "Repo-relative file path prefix for importing files.",
+      "title": "Path Prefix",
+      "type": "string"
+    },
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    }
+  },
+  "required": [
+    "repo"
+  ],
+  "title": "ListImportsRequest",
+  "type": "object"
+}

@@ -1,0 +1,32 @@
+---
+description: MCP and stage contracts — Pydantic is SoT; do not add OpenAPI, hand-written JSON Schema, or duplicate field tables in markdown.
+alwaysApply: true
+---
+
+# Contract source of truth (MCP + IR)
+
+Repomagic speaks **stdio MCP**, not HTTP REST. Contract strategy: [docs/CONTRACT_SOT.md](../docs/CONTRACT_SOT.md).
+
+## Decision (what it means)
+
+| Do | Don't |
+|----|-------|
+| Author fields in **Pydantic** (`src/repomagic/mcp/*_contract.py`, `stages/ir.py`) | Add **OpenAPI**, **OpenAI tool JSON**, or hand-edited `schema/*.json` as a parallel SoT |
+| Register `@mcp.tool` with **typed** params (`SymbolRef`, `Confidence`, `IndexStatus`, …) | Use `dict[str, Any]` for nested tool args — it advertises open objects and breaks LLM/client validation |
+| Put semantics, workflows, examples in `docs/*_CONTRACT.md` | Treat markdown field tables as the only schema or duplicate every Pydantic field in prose |
+| Regenerate `schema/mcp/*.json` via `uv run repomagic-mcp-export-schemas` when request models change | Hand-edit exported JSON or generate JSON Schema for every IR type without a consumer |
+
+**Why:** MCP `tools/list` JSON Schema must match handler `model_validate`. A weaker advertised schema caused clients to send payloads that passed list-schema but failed at runtime.
+
+## When adding or changing an MCP tool
+
+1. Edit the **Request/Result Pydantic model** first (`extra="forbid"`; add `Field(description=...)`).
+2. Wire **`server.py`**: `@mcp.tool` uses contract types; `handle_*` may accept model or dict for tests.
+3. Update contract markdown for **semantics/examples/changelog** — not as a second field SoT.
+4. Run `uv run repomagic-mcp-export-schemas` if request models changed; tests in `tests/test_mcp_advertised_schemas.py` and `tests/test_mcp_schema_export.py` must pass.
+5. **Postgres / Neo4j** persistence stays in Alembic + `schema/graph/` — do not fold into OpenAPI.
+
+## Related
+
+- Agent notes: [docs/AGENT_NOTES.md](../docs/AGENT_NOTES.md)
+- ADR: [docs/CONTRACT_SOT.md](../docs/CONTRACT_SOT.md)

@@ -13,9 +13,18 @@ class SymbolRef(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    location: Location | None = None
-    qualified_name: str | None = None
-    package: str | None = None
+    location: Location | None = Field(
+        default=None,
+        description="Source span identifying the symbol (file + line).",
+    )
+    qualified_name: str | None = Field(
+        default=None,
+        description="Fully qualified symbol name when location alone is ambiguous.",
+    )
+    package: str | None = Field(
+        default=None,
+        description="Declaring package/module path when resolving by name.",
+    )
 
 
 class SinkLabel(BaseModel):
@@ -43,12 +52,18 @@ class PathRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    entry: SymbolRef
-    toward: list[str] | None = None
-    include_hypotheses: bool = False
-    max_hops: int = 32
-    max_paths: int = 10
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    entry: SymbolRef = Field(description="Entry symbol to trace from.")
+    toward: list[str] | None = Field(
+        default=None,
+        description="Optional sink kind filters (e.g. db, config).",
+    )
+    include_hypotheses: bool = Field(
+        default=False,
+        description="Include hypothesis-confidence edges when true.",
+    )
+    max_hops: int = Field(default=32, description="Maximum hops per path.")
+    max_paths: int = Field(default=10, description="Maximum paths returned.")
 
 
 class PathItem(BaseModel):
@@ -74,10 +89,13 @@ class CallersRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    symbol: SymbolRef
-    min_confidence: Confidence = Confidence.CONFIDENT
-    limit: int = 50
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    symbol: SymbolRef = Field(description="Target symbol whose callers are listed.")
+    min_confidence: Confidence = Field(
+        default=Confidence.CONFIDENT,
+        description="Minimum edge confidence: confident or hypothesis.",
+    )
+    limit: int = Field(default=50, description="Maximum edges returned.")
 
 
 class CalleesRequest(BaseModel):
@@ -85,10 +103,13 @@ class CalleesRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    symbol: SymbolRef
-    min_confidence: Confidence = Confidence.CONFIDENT
-    limit: int = 50
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    symbol: SymbolRef = Field(description="Target symbol whose callees are listed.")
+    min_confidence: Confidence = Field(
+        default=Confidence.CONFIDENT,
+        description="Minimum edge confidence: confident or hypothesis.",
+    )
+    limit: int = Field(default=50, description="Maximum edges returned.")
 
 
 class EdgesResult(BaseModel):

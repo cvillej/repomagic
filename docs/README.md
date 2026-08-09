@@ -24,6 +24,7 @@ High-fidelity program graph for path tracing — project docs.
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | v0 MCP inventory tools: `repo_info`, `list_files`, `find_symbol`, `list_imports`, `list_index_runs` |
 | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | v0 MCP search tools: `search`, `read_chunk` request/response contract |
+| [CONTRACT_SOT.md](./CONTRACT_SOT.md) | Contract source of truth: Pydantic authoritative; MCP JSON Schema derived |
 | [ENTRY_SINK_DISCOVERY.md](./ENTRY_SINK_DISCOVERY.md) | v0 entry/sink kinds, Go heuristics, suite vs product discovery rules |
 | [STAGE_IR.md](./STAGE_IR.md) | v0 Parse/Extract/Resolve stage contracts and extract IR types |
 | [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) | Postgres 3NF product inventory schema sketch (`inventory` schema; H2-dual-store pitch) |

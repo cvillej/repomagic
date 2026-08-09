@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `list_files` tool.",
+  "properties": {
+    "limit": {
+      "default": 200,
+      "description": "Maximum files returned.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "path_prefix": {
+      "description": "Repo-relative file path prefix to filter by.",
+      "title": "Path Prefix",
+      "type": "string"
+    },
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    }
+  },
+  "required": [
+    "repo",
+    "path_prefix"
+  ],
+  "title": "ListFilesRequest",
+  "type": "object"
+}

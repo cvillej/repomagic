@@ -369,7 +369,7 @@ Search tools complement inventory and structure tools in agent workflows:
 
 **Dev harness (P15):** Explorer role uses Zoekt tools only. Empty search, stale index, or read failures → Supervisor `zoekt` stop + HITL ticket — not a graph miss. See [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md).
 
-Implementers of the Zoekt MCP build scope should treat this document and the Pydantic models in [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py) as the schema source of truth until formal JSON Schema files are added.
+Implementers should treat **Pydantic models in [`src/repomagic/mcp/zoekt_contract.py`](../src/repomagic/mcp/zoekt_contract.py) as the field-level source of truth**; this document owns semantics, workflows, and examples. MCP `tools/list` JSON Schema is derived from those models (see [CONTRACT_SOT.md](./CONTRACT_SOT.md)); optional exports live under [`schema/mcp/`](../schema/mcp/).
 
 ---
 

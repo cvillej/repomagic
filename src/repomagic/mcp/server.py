@@ -40,8 +40,32 @@ from repomagic.zoekt.queries import query_read_chunk, query_search
 mcp = MCPServer("repomagic")
 
 
-def _symbol_ref_from_dict(payload: dict[str, Any]) -> SymbolRef:
+def _coerce_symbol_ref(payload: SymbolRef | dict[str, Any]) -> SymbolRef:
+    if isinstance(payload, SymbolRef):
+        return payload
     return SymbolRef.model_validate(payload)
+
+
+def _coerce_confidence(value: Confidence | str) -> Confidence:
+    if isinstance(value, Confidence):
+        return value
+    return Confidence(value)
+
+
+def _coerce_index_status(value: IndexStatus | str | None) -> IndexStatus | None:
+    if value is None:
+        return None
+    if isinstance(value, IndexStatus):
+        return value
+    return IndexStatus(value)
+
+
+def _coerce_symbol_kinds(
+    kinds: list[SymbolKind] | list[str] | None,
+) -> list[SymbolKind] | None:
+    if kinds is None:
+        return None
+    return [kind if isinstance(kind, SymbolKind) else SymbolKind(kind) for kind in kinds]
 
 
 def _run_structure_query(handler, request, *, neo4j=None, pg_session=None):
@@ -54,7 +78,7 @@ def _run_structure_query(handler, request, *, neo4j=None, pg_session=None):
 
 def handle_path(
     repo: str,
-    entry: dict[str, Any],
+    entry: SymbolRef | dict[str, Any],
     toward: list[str] | None = None,
     include_hypotheses: bool = False,
     max_hops: int = 32,
@@ -66,7 +90,7 @@ def handle_path(
     """Run the path query handler (also used by tests without MCP transport)."""
     request = PathRequest(
         repo=repo,
-        entry=_symbol_ref_from_dict(entry),
+        entry=_coerce_symbol_ref(entry),
         toward=toward,
         include_hypotheses=include_hypotheses,
         max_hops=max_hops,
@@ -83,8 +107,8 @@ def handle_path(
 
 def handle_callers(
     repo: str,
-    symbol: dict[str, Any],
-    min_confidence: str = "confident",
+    symbol: SymbolRef | dict[str, Any],
+    min_confidence: Confidence | str = Confidence.CONFIDENT,
     limit: int = 50,
     *,
     _neo4j_session=None,
@@ -93,8 +117,8 @@ def handle_callers(
     """Run the callers query handler."""
     request = CallersRequest(
         repo=repo,
-        symbol=_symbol_ref_from_dict(symbol),
-        min_confidence=Confidence(min_confidence),
+        symbol=_coerce_symbol_ref(symbol),
+        min_confidence=_coerce_confidence(min_confidence),
         limit=limit,
     )
     result = _run_structure_query(
@@ -108,8 +132,8 @@ def handle_callers(
 
 def handle_callees(
     repo: str,
-    symbol: dict[str, Any],
-    min_confidence: str = "confident",
+    symbol: SymbolRef | dict[str, Any],
+    min_confidence: Confidence | str = Confidence.CONFIDENT,
     limit: int = 50,
     *,
     _neo4j_session=None,
@@ -118,8 +142,8 @@ def handle_callees(
     """Run the callees query handler."""
     request = CalleesRequest(
         repo=repo,
-        symbol=_symbol_ref_from_dict(symbol),
-        min_confidence=Confidence(min_confidence),
+        symbol=_coerce_symbol_ref(symbol),
+        min_confidence=_coerce_confidence(min_confidence),
         limit=limit,
     )
     result = _run_structure_query(
@@ -165,16 +189,18 @@ def handle_list_files(
 def handle_find_symbol(
     repo: str,
     name: str,
-    kinds: list[str] | None = None,
+    kinds: list[SymbolKind] | list[str] | None = None,
     limit: int = 50,
     *,
     _pg_session=None,
 ) -> dict[str, Any]:
     """Run the find_symbol inventory handler."""
-    parsed_kinds = None
-    if kinds is not None:
-        parsed_kinds = [SymbolKind(kind) for kind in kinds]
-    request = FindSymbolRequest(repo=repo, name=name, kinds=parsed_kinds, limit=limit)
+    request = FindSymbolRequest(
+        repo=repo,
+        name=name,
+        kinds=_coerce_symbol_kinds(kinds),
+        limit=limit,
+    )
     result = _run_inventory_query(query_find_symbol, request, pg_session=_pg_session)
     return result.model_dump(mode="json")
 
@@ -194,14 +220,17 @@ def handle_list_imports(
 
 def handle_list_index_runs(
     repo: str,
-    status: str | None = None,
+    status: IndexStatus | str | None = None,
     limit: int = 50,
     *,
     _pg_session=None,
 ) -> dict[str, Any]:
     """Run the list_index_runs inventory handler."""
-    parsed_status = IndexStatus(status) if status is not None else None
-    request = ListIndexRunsRequest(repo=repo, status=parsed_status, limit=limit)
+    request = ListIndexRunsRequest(
+        repo=repo,
+        status=_coerce_index_status(status),
+        limit=limit,
+    )
     result = _run_inventory_query(query_list_index_runs, request, pg_session=_pg_session)
     return result.model_dump(mode="json")
 
@@ -275,7 +304,7 @@ def _structure_tool_error_payload(exc: Exception, *, edges_key: str) -> dict[str
 @mcp.tool()
 def path(
     repo: str,
-    entry: dict[str, Any],
+    entry: SymbolRef,
     toward: list[str] | None = None,
     include_hypotheses: bool = False,
     max_hops: int = 32,
@@ -298,8 +327,8 @@ def path(
 @mcp.tool()
 def callers(
     repo: str,
-    symbol: dict[str, Any],
-    min_confidence: str = "confident",
+    symbol: SymbolRef,
+    min_confidence: Confidence = Confidence.CONFIDENT,
     limit: int = 50,
 ) -> dict[str, Any]:
     """List structural callers of a symbol, filterable by min confidence."""
@@ -317,8 +346,8 @@ def callers(
 @mcp.tool()
 def callees(
     repo: str,
-    symbol: dict[str, Any],
-    min_confidence: str = "confident",
+    symbol: SymbolRef,
+    min_confidence: Confidence = Confidence.CONFIDENT,
     limit: int = 50,
 ) -> dict[str, Any]:
     """List structural callees of a symbol, filterable by min confidence."""
@@ -353,7 +382,7 @@ def list_files(
 def find_symbol(
     repo: str,
     name: str,
-    kinds: list[str] | None = None,
+    kinds: list[SymbolKind] | None = None,
     limit: int = 50,
 ) -> dict[str, Any]:
     """Find symbol locations by short name with optional kind filter."""
@@ -373,7 +402,7 @@ def list_imports(
 @mcp.tool()
 def list_index_runs(
     repo: str,
-    status: str | None = None,
+    status: IndexStatus | None = None,
     limit: int = 50,
 ) -> dict[str, Any]:
     """List index-run history for a repo, optionally filtered by status."""

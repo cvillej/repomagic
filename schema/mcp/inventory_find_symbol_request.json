@@ -1,0 +1,58 @@
+{
+  "$defs": {
+    "SymbolKind": {
+      "enum": [
+        "func",
+        "method",
+        "type",
+        "var",
+        "const",
+        "other"
+      ],
+      "title": "SymbolKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `find_symbol` tool.",
+  "properties": {
+    "kinds": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/SymbolKind"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional symbol kind filter; omit for all kinds.",
+      "title": "Kinds"
+    },
+    "limit": {
+      "default": 50,
+      "description": "Maximum matches returned.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "name": {
+      "description": "Short symbol name (exact match).",
+      "title": "Name",
+      "type": "string"
+    },
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    }
+  },
+  "required": [
+    "repo",
+    "name"
+  ],
+  "title": "FindSymbolRequest",
+  "type": "object"
+}

@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `search` tool.",
+  "properties": {
+    "case_sensitive": {
+      "default": false,
+      "description": "Case-sensitive search when true.",
+      "title": "Case Sensitive",
+      "type": "boolean"
+    },
+    "limit": {
+      "default": 50,
+      "description": "Maximum hits returned.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "query": {
+      "description": "Zoekt query string.",
+      "title": "Query",
+      "type": "string"
+    },
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    }
+  },
+  "required": [
+    "repo",
+    "query"
+  ],
+  "title": "SearchRequest",
+  "type": "object"
+}

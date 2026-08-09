@@ -773,7 +773,7 @@ Inventory tools complement structure tools in agent workflows:
 
 **Dev harness (P15):** Explorer role uses inventory tools (including `list_imports` and `list_index_runs`). Missing repo rows, empty `find_symbol`, or Postgres errors → Supervisor `inventory` stop + HITL ticket — not a graph miss. See [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md).
 
-Implementers should treat this document and the Pydantic models in [`src/repomagic/mcp/inventory_contract.py`](../src/repomagic/mcp/inventory_contract.py) as the schema source of truth until formal JSON Schema files are added (cut from P13 appetite).
+Implementers should treat **Pydantic models in [`src/repomagic/mcp/inventory_contract.py`](../src/repomagic/mcp/inventory_contract.py) as the field-level source of truth**; this document owns semantics, workflows, and examples. MCP `tools/list` JSON Schema is derived from those models (see [CONTRACT_SOT.md](./CONTRACT_SOT.md)); optional exports live under [`schema/mcp/`](../schema/mcp/).
 
 ---
 

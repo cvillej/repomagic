@@ -1,0 +1,53 @@
+{
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `read_chunk` tool.",
+  "properties": {
+    "context_lines": {
+      "default": 5,
+      "description": "Extra context lines around the span.",
+      "title": "Context Lines",
+      "type": "integer"
+    },
+    "end_line": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "1-based end line (inclusive); omit for single-line read.",
+      "title": "End Line"
+    },
+    "file": {
+      "description": "Repo-relative file path.",
+      "title": "File",
+      "type": "string"
+    },
+    "max_bytes": {
+      "default": 16384,
+      "description": "Maximum bytes of content returned.",
+      "title": "Max Bytes",
+      "type": "integer"
+    },
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    },
+    "start_line": {
+      "description": "1-based start line for the chunk.",
+      "title": "Start Line",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "repo",
+    "file",
+    "start_line"
+  ],
+  "title": "ReadChunkRequest",
+  "type": "object"
+}

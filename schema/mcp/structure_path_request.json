@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "Location": {
+      "additionalProperties": false,
+      "description": "Shared source span \u2014 matches MCP Location.",
+      "properties": {
+        "end_line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Line"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "start_line": {
+          "title": "Start Line",
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        }
+      },
+      "required": [
+        "file",
+        "start_line"
+      ],
+      "title": "Location",
+      "type": "object"
+    },
+    "SymbolRef": {
+      "additionalProperties": false,
+      "description": "Symbol handle for MCP tool arguments.",
+      "properties": {
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source span identifying the symbol (file + line)."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Declaring package/module path when resolving by name.",
+          "title": "Package"
+        },
+        "qualified_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fully qualified symbol name when location alone is ambiguous.",
+          "title": "Qualified Name"
+        }
+      },
+      "title": "SymbolRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Arguments for the MCP `path` tool.",
+  "properties": {
+    "entry": {
+      "$ref": "#/$defs/SymbolRef",
+      "description": "Entry symbol to trace from."
+    },
+    "include_hypotheses": {
+      "default": false,
+      "description": "Include hypothesis-confidence edges when true.",
+      "title": "Include Hypotheses",
+      "type": "boolean"
+    },
+    "max_hops": {
+      "default": 32,
+      "description": "Maximum hops per path.",
+      "title": "Max Hops",
+      "type": "integer"
+    },
+    "max_paths": {
+      "default": 10,
+      "description": "Maximum paths returned.",
+      "title": "Max Paths",
+      "type": "integer"
+    },
+    "repo": {
+      "description": "Repo handle (local path, suite id, or fixture key).",
+      "title": "Repo",
+      "type": "string"
+    },
+    "toward": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional sink kind filters (e.g. db, config).",
+      "title": "Toward"
+    }
+  },
+  "required": [
+    "repo",
+    "entry"
+  ],
+  "title": "PathRequest",
+  "type": "object"
+}

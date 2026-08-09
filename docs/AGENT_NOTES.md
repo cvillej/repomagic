@@ -80,3 +80,23 @@ Improve repomagic via **development-only** Cursor roles — not product UX.
 - Cursor rules: `.cursor/rules/harness-*.mdc` (Explorer, Querier, Evaluator, Supervisor)
 - **Do not** implement product-time multi-agent path answers; use MCP tools at runtime.
 - Zoekt/inventory failures → HITL ticket (`zoekt` / `inventory` stop codes), not silent graph workarounds.
+
+## Contract source of truth (MCP + IR)
+
+**Decision:** Pydantic models are the **executable, field-level source of truth** for MCP tool I/O. MCP `tools/list` JSON Schema is **derived** from those models (via typed `@mcp.tool` signatures). Markdown contract docs are **narrative** — semantics, workflows, examples — not a second schema to keep in sync by hand.
+
+**What this means for agents:**
+
+| Situation | Do this | Not this |
+|-----------|---------|----------|
+| New MCP tool or field | Edit `src/repomagic/mcp/*_contract.py` first | Add OpenAPI, OpenAI tool specs, or hand-written JSON Schema as SoT |
+| MCP registration | `@mcp.tool(..., entry: SymbolRef, ...)` so advertised schema matches validation | `entry: dict[str, Any]` (advertises `additionalProperties: true`) |
+| Docs | Update `docs/*_CONTRACT.md` for meaning and examples | Duplicate every field in markdown tables as if docs were authoritative |
+| Checked-in JSON | Regenerate `schema/mcp/*.json` with `uv run repomagic-mcp-export-schemas` | Edit export files by hand |
+| Full IR | Keep [STAGE_IR.md](./STAGE_IR.md) + `stages/ir.py` | Generate JSON Schema for every IR type without a consumer |
+
+**Why we chose this:** Repomagic’s product surface is **stdio MCP**, not REST. OpenAPI solves HTTP APIs; maintaining it alongside Pydantic would be a third copy of the same shapes. The high-leverage bug was **advertised schema weaker than runtime validation** — clients sent objects that passed `tools/list` but failed `model_validate`. Typed tool signatures fix that.
+
+**Verification after contract changes:** `tests/test_mcp_advertised_schemas.py`, `tests/test_mcp_schema_export.py`, and existing `test_*_mcp_contract.py` round-trips.
+
+Full ADR: [CONTRACT_SOT.md](./CONTRACT_SOT.md). Cursor rule: [`.cursor/rules/contract-sot.mdc`](../.cursor/rules/contract-sot.mdc).

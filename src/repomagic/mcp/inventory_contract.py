@@ -64,7 +64,7 @@ class RepoInfoRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
 
 
 class RepoInfoResult(BaseModel):
@@ -87,9 +87,9 @@ class ListFilesRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    path_prefix: str
-    limit: int = 200
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    path_prefix: str = Field(description="Repo-relative file path prefix to filter by.")
+    limit: int = Field(default=200, description="Maximum files returned.")
 
 
 class ListFilesResult(BaseModel):
@@ -106,10 +106,13 @@ class FindSymbolRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    name: str
-    kinds: list[SymbolKind] | None = None
-    limit: int = 50
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    name: str = Field(description="Short symbol name (exact match).")
+    kinds: list[SymbolKind] | None = Field(
+        default=None,
+        description="Optional symbol kind filter; omit for all kinds.",
+    )
+    limit: int = Field(default=50, description="Maximum matches returned.")
 
 
 class FindSymbolResult(BaseModel):
@@ -140,9 +143,12 @@ class ListImportsRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    path_prefix: str = ""
-    limit: int = 200
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    path_prefix: str = Field(
+        default="",
+        description="Repo-relative file path prefix for importing files.",
+    )
+    limit: int = Field(default=200, description="Maximum import rows returned.")
 
 
 class ListImportsResult(BaseModel):
@@ -172,9 +178,12 @@ class ListIndexRunsRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    status: IndexStatus | None = None
-    limit: int = 50
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    status: IndexStatus | None = Field(
+        default=None,
+        description="Optional filter by index run status.",
+    )
+    limit: int = Field(default=50, description="Maximum runs returned.")
 
 
 class ListIndexRunsResult(BaseModel):

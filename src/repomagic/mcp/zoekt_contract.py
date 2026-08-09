@@ -22,10 +22,10 @@ class SearchRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    query: str
-    limit: int = 50
-    case_sensitive: bool = False
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    query: str = Field(description="Zoekt query string.")
+    limit: int = Field(default=50, description="Maximum hits returned.")
+    case_sensitive: bool = Field(default=False, description="Case-sensitive search when true.")
 
 
 class SearchResult(BaseModel):
@@ -44,12 +44,15 @@ class ReadChunkRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repo: str
-    file: str
-    start_line: int
-    end_line: int | None = None
-    context_lines: int = 5
-    max_bytes: int = 16384
+    repo: str = Field(description="Repo handle (local path, suite id, or fixture key).")
+    file: str = Field(description="Repo-relative file path.")
+    start_line: int = Field(description="1-based start line for the chunk.")
+    end_line: int | None = Field(
+        default=None,
+        description="1-based end line (inclusive); omit for single-line read.",
+    )
+    context_lines: int = Field(default=5, description="Extra context lines around the span.")
+    max_bytes: int = Field(default=16384, description="Maximum bytes of content returned.")
 
 
 class ReadChunkResult(BaseModel):
