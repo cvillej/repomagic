@@ -7,7 +7,6 @@ Postgres schema **`inventory`** holds product factual metadata for indexed sourc
 - Application models: [`src/repomagic/inventory/models.py`](../../src/repomagic/inventory/models.py)
 - Ingest writers: [`src/repomagic/inventory/writers.py`](../../src/repomagic/inventory/writers.py)
 - Alembic migration: [`alembic/versions/003_inventory_schema.py`](../../alembic/versions/003_inventory_schema.py)
-- Planning schema (separate): [`schema/shapeup/`](../shapeup/)
 
 All tables follow **3NF** unless explicitly approved otherwise (see [`docs/AGENT_NOTES.md`](../../docs/AGENT_NOTES.md)).
 

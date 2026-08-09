@@ -2,7 +2,7 @@
 
 High-fidelity program graph for path tracing — project docs.
 
-**Project plan (source of truth):** Postgres `shapeup` schema. For “what’s next,” run `uv run repomagic-shapeup next` (not this Status section). Do not maintain a parallel markdown roadmap.
+**Project planning** moved to the separate [circleai](https://github.com/cvillej/circleai) repository (future MCP). Do not maintain a parallel markdown roadmap in this repo.
 
 ## Product
 
@@ -38,27 +38,16 @@ High-fidelity program graph for path tracing — project docs.
 | [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) | Suite design, scoring, process rules, templates |
 | [EVALUATION_CASES.md](./EVALUATION_CASES.md) | Pinned R1–R3 cases + control (`suite_version` 0.2.1 ready-for-scoring; labeled vs product-proven matrix) |
 
-## Planning and process
-
-| File | Description |
-|------|-------------|
-| [SHAPEUP.md](./SHAPEUP.md) | Shape Up CLI, cycles, bets; plan lives in DB |
-
 ## Engineering ops
 
 | File | Description |
 |------|-------------|
 | [CONFIGURATION.md](./CONFIGURATION.md) | `.env`-first configuration (Python, Docker) |
-| [AGENT_NOTES.md](./AGENT_NOTES.md) | Conventions for agents: schema layout, 3NF, config, Shape Up |
+| [AGENT_NOTES.md](./AGENT_NOTES.md) | Conventions for agents: schema layout, 3NF, config |
 
 ## Live status (do not treat as SoT)
 
-Narrative bullets below go stale. **Always** use:
-
-```bash
-uv run repomagic-shapeup next
-uv run repomagic-shapeup status   # optional in-flight detail
-```
+Narrative bullets below go stale. Product planning lives in **circleai** (separate repo; MCP integration planned).
 
 - **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (P7–P10 path fidelity shipped).
 - **Eval instrument:** [EVALUATION_CASES.md](./EVALUATION_CASES.md) (`suite_version` in that file). Structural scoring: `uv run repomagic-eval` — [P11_EVAL_HARNESS.md](./P11_EVAL_HARNESS.md). Dev improve loop: [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md).

@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from repomagic.shapeup.db import create_db_engine, create_session_factory, get_database_url
+from repomagic.db import create_db_engine, create_session_factory, get_database_url
 
 
 def create_inventory_session_factory(database_url: str | None = None) -> sessionmaker[Session]:

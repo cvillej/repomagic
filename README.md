@@ -6,7 +6,6 @@ High-fidelity program graph for path tracing.
 
 - [Project docs](docs/README.md)
 - [Configuration](docs/CONFIGURATION.md)
-- [Shape Up tracking](docs/SHAPEUP.md)
 - [Agent conventions](docs/AGENT_NOTES.md)
 
 ## Setup
@@ -57,9 +56,6 @@ docker compose --env-file .env -f docker/compose.yml up -d
 ```bash
 uv sync --extra dev
 uv run alembic upgrade head
-uv run repomagic-shapeup seed
-uv run repomagic-shapeup hooks install
-uv run repomagic-shapeup status
 ```
 
 ### 5. Verify configuration
@@ -104,7 +100,4 @@ cp .env.example .env
 docker compose --env-file .env -f docker/compose.yml up -d
 uv sync --extra dev
 uv run alembic upgrade head
-uv run repomagic-shapeup seed
-uv run repomagic-shapeup hooks install
-uv run repomagic-shapeup status
 ```
