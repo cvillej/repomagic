@@ -399,3 +399,54 @@ def test_store_chi_create_path_hit_clean(
         or "BookRepository" in (item.note or "")
     ]
     assert interface_unresolved == []
+
+
+def test_store_chi_get_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_chi_sqlx_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=CHI_REPO,
+        entry=SymbolRef(
+            qualified_name="handler.Handler.Get",
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) == 3
+    hop_targets = [hop.to.symbol for hop in best_path.hops]
+    assert "Read" in (hop_targets[0] or "")
+    assert "Read" in (hop_targets[1] or "")
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "SelectBookByID" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "InsertBook" not in hop.to.symbol
+                assert "entBookCreate" not in hop.to.symbol
+        if path.sink is not None and path.sink.location.symbol is not None:
+            assert "InsertBook" not in path.sink.location.symbol
+            assert "entBookCreate" not in path.sink.location.symbol
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "BookCreator" in (item.note or "")
+        or "BookWriter" in (item.note or "")
+        or "BookReader" in (item.note or "")
+        or "BookUseCase" in (item.note or "")
+        or "BookRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []
