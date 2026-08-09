@@ -22,6 +22,7 @@ class SymbolRecord:
     is_entry: bool
     is_sink: bool
     sink_kind: str | None
+    sink_kinds: list[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -53,7 +54,8 @@ class StructureSnapshot:
                    s.end_line AS end_line,
                    coalesce(s.is_entry, false) AS is_entry,
                    coalesce(s.is_sink, false) AS is_sink,
-                   s.sink_kind AS sink_kind
+                   s.sink_kind AS sink_kind,
+                   s.sink_kinds AS sink_kinds
             """,
             repo_id=repo_id,
         ).data()
@@ -70,6 +72,7 @@ class StructureSnapshot:
                 is_entry=bool(row["is_entry"]),
                 is_sink=bool(row["is_sink"]),
                 sink_kind=row["sink_kind"],
+                sink_kinds=row.get("sink_kinds") or None,
             )
             symbols_by_id[record.symbol_id] = record
 

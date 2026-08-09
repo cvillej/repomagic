@@ -28,6 +28,7 @@ from repomagic.stages.ir import Confidence, Location, ResolutionMethod, SinkKind
 CONTROL_REPO = "eval/fixtures/same-file-chain"
 R2_REPO = "eval/fixtures/r2-slice"
 CHI_REPO = "eval/fixtures/chi-sqlx-slice"
+R1_REPO = "eval/fixtures/r1-fastapi-slice"
 
 
 @pytest.fixture(scope="session")
@@ -108,6 +109,22 @@ def ingested_chi_sqlx_slice(
     ingest_cleanup.append(result.repo_id)
     inventory_session.flush()
     return str(repo_path(CHI_REPO).resolve())
+
+
+@pytest.fixture
+def ingested_r1_fastapi_slice(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingest_cleanup: list[int],
+) -> str:
+    result = ingest_repo(
+        R1_REPO,
+        pg_session=inventory_session,
+        neo4j_session=neo4j_session,
+    )
+    ingest_cleanup.append(result.repo_id)
+    inventory_session.flush()
+    return str(repo_path(R1_REPO).resolve())
 
 
 def test_resolve_query_context_uses_indexed_local_path(
@@ -450,3 +467,66 @@ def test_store_chi_get_path_hit_clean(
         or "BookRepository" in (item.note or "")
     ]
     assert interface_unresolved == []
+
+
+def test_store_r2_config_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_r2_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=R2_REPO,
+        entry=SymbolRef(qualified_name="main.run"),
+        toward=["config"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.CONFIG
+
+
+def test_store_r2_config_db_open_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_r2_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=R2_REPO,
+        entry=SymbolRef(qualified_name="main.run"),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+
+
+def test_store_r1_config_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_r1_fastapi_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=R1_REPO,
+        entry=SymbolRef(qualified_name="app.api.routes.login.login_access_token"),
+        toward=["config"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    path = result.paths[0]
+    assert path.sink is not None
+    assert path.sink.kind == SinkKind.CONFIG

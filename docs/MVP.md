@@ -8,14 +8,13 @@ Post-P7 backlog (docs hygiene through R4/R5) is in Shape Up as **P8–P14** on `
 
 Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and Get/Read paths hit+clean in-memory and via Neo4j after ingest. P6 proved operability (ingest CLI) and R2/control store paths.
 
-| Shipped | Deferred / later (Shape Up P10+) |
+| Shipped | Deferred / later (Shape Up P11+) |
 |---------|------------------|
 | P6 ingest CLI + R2/control Neo4j path proof | Barium (**H3-barium**) |
 | P7 chi-sqlx Create path (memory + Neo4j) | Production Zoekt hardening (**P12**) |
 | P9 R2 delete + R3 Get (memory + Neo4j) | Incremental index at scale (**P12**) |
-| Dual-store build (P5) + MCP handlers | Config-sink pack (**P10**) |
-| Go tracer R2 (P3); FastAPI pack (P4) | Eval harness (**P11**) |
-| H2 schema sketches + MCP contracts | R4/R5 (**P14**) |
+| P10 R1/R2 config paths (memory + Neo4j) | Eval harness (**P11**) |
+| Dual-store build (P5) + MCP handlers | R4/R5 (**P14**) |
 
 ## Dual-store artifacts
 
@@ -28,6 +27,7 @@ Go HTTP→DB suite pressure for R2/R3 is proven on fixtures: create, delete, and
 | Ingest CLI | [INGEST_CLI.md](./INGEST_CLI.md) | Shipped (59) — `uv run repomagic-ingest` |
 | R3 path fidelity | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | Shipped Create (75–77); Get via P9 |
 | P9 remaining HTTP→DB paths | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) | Shipped R2 delete + R3 Get (93–97) |
+| P10 config-sink pack | [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) | Shipped R1 Settings + R2 config→DB open (100–112) |
 
 Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance; structure MCP reads Neo4j + Postgres provenance after ingest.
 
@@ -48,7 +48,7 @@ Structure tool I/O: [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md). Entry/sink d
 
 **Foundation:** Go (R2 create/delete + R3 Create/Get path proof on fixtures) + Python FastAPI (R1, P4 shipped on slices).
 
-**Later (Shape Up):** config-sink (**P10**); eval harness (**P11**); Express/RealWorld R4/R5 (**P14**). See `uv run repomagic-shapeup next`.
+**Later (Shape Up):** eval harness (**P11**); Express/RealWorld R4/R5 (**P14**). See `uv run repomagic-shapeup next`.
 
 ## MCP tools
 
@@ -68,14 +68,16 @@ Response contract: separate `confident` vs `hypothesis` on structure claims; inv
 
 **P9 remaining HTTP→DB paths (proofs done):** R2 delete + R3 Get hit+clean in-memory and via Neo4j — see [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md).
 
-On the evaluation suite (foundation), R2 create/delete and R3 Create/Get paths are hit+clean on fixture slices; config cases remain for **P10**.
+**P10 config-sink pack (proofs done):** R1 Settings + R2 config→DB open hit+clean in-memory and via Neo4j — see [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md).
+
+On the evaluation suite (foundation), R2 create/delete, R3 Create/Get, and R1/R2 config cases are hit+clean on fixture slices.
 
 ## Related docs
 
 - [CHARTER.md](./CHARTER.md) — success criteria and methodology
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — system shape and § Current wedge
 - [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) — P7 fixture + path-proof plan
-- [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) — P9 R2 delete + R3 Get path bars
+- [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) — P10 R1 Settings + R2 config→DB open
 - [INGEST_CLI.md](./INGEST_CLI.md) — P6 ingest CLI
 - [EVALUATION_CASES.md](./EVALUATION_CASES.md) — suite instrument (P1)
 - [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) — trap list

@@ -39,7 +39,8 @@ SET s.name = $name,
     s.index_run_id = $index_run_id,
     s.is_entry = $is_entry,
     s.is_sink = $is_sink,
-    s.sink_kind = $sink_kind
+    s.sink_kind = $sink_kind,
+    s.sink_kinds = $sink_kinds
 """
 
 CREATE_CALLS = """
@@ -76,9 +77,14 @@ def _package_path_from_symbol(symbol: Symbol) -> str | None:
 def _entry_sink_maps(
     entry_candidates: list[EntryCandidate],
     sink_candidates: list[SinkCandidate],
-) -> tuple[set[str], dict[str, str | None]]:
+) -> tuple[set[str], dict[str, list[str]]]:
     entry_ids = {candidate.symbol_id for candidate in entry_candidates}
-    sink_kinds = {candidate.symbol_id: candidate.kind.value for candidate in sink_candidates}
+    sink_kinds: dict[str, list[str]] = {}
+    for candidate in sink_candidates:
+        kinds = sink_kinds.setdefault(candidate.symbol_id, [])
+        value = candidate.kind.value
+        if value not in kinds:
+            kinds.append(value)
     return entry_ids, sink_kinds
 
 
@@ -89,9 +95,10 @@ def _upsert_symbols(
     index_run_id: int,
     symbols: list[Symbol],
     entry_ids: set[str],
-    sink_kinds: dict[str, str | None],
+    sink_kinds: dict[str, list[str]],
 ) -> None:
     for symbol in symbols:
+        kinds = sink_kinds.get(symbol.id, [])
         session.run(
             UPSERT_SYMBOL,
             repo_id=repo_id,
@@ -105,8 +112,9 @@ def _upsert_symbols(
             package_path=_package_path_from_symbol(symbol),
             index_run_id=index_run_id,
             is_entry=symbol.id in entry_ids,
-            is_sink=symbol.id in sink_kinds,
-            sink_kind=sink_kinds.get(symbol.id),
+            is_sink=bool(kinds),
+            sink_kind=kinds[0] if kinds else None,
+            sink_kinds=kinds,
         )
 
 

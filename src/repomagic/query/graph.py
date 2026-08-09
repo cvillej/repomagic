@@ -24,7 +24,7 @@ class GraphIndex:
         call_sites_by_id: dict[str, CallSite],
         outgoing: dict[str, list[ResolvedEdge]],
         incoming: dict[str, list[ResolvedEdge]],
-        sink_candidates_by_symbol: dict[str, SinkCandidate],
+        sink_candidates_by_symbol: dict[str, list[SinkCandidate]],
         unresolved: list[UnresolvedCall],
     ) -> None:
         self.repo_key = repo_key
@@ -46,9 +46,9 @@ class GraphIndex:
         """Build an index from one pipeline run."""
         symbols_by_id = {symbol.id: symbol for symbol in bundle.symbols}
         call_sites_by_id = {call_site.id: call_site for call_site in bundle.call_sites}
-        sink_candidates_by_symbol = {
-            candidate.symbol_id: candidate for candidate in bundle.sink_candidates
-        }
+        sink_candidates_by_symbol: dict[str, list[SinkCandidate]] = {}
+        for candidate in bundle.sink_candidates:
+            sink_candidates_by_symbol.setdefault(candidate.symbol_id, []).append(candidate)
 
         edges = list(resolve.edges)
         if extra_edges:

@@ -52,18 +52,31 @@ def _edge_allowed(rel_confidence: str, *, include_hypotheses: bool) -> bool:
     return rel_confidence == Confidence.CONFIDENT.value
 
 
+def _symbol_sink_kinds(symbol: SymbolRecord) -> list[SinkKind]:
+    if symbol.sink_kinds:
+        return [SinkKind(kind) for kind in symbol.sink_kinds]
+    if symbol.sink_kind is not None:
+        return [SinkKind(symbol.sink_kind)]
+    return []
+
+
 def _sink_label(
     snapshot: StructureSnapshot,
     symbol_id: str,
     toward_kinds: set[SinkKind] | None,
 ) -> SinkLabel | None:
     symbol = snapshot.symbols_by_id.get(symbol_id)
-    if symbol is None or not symbol.is_sink or symbol.sink_kind is None:
+    if symbol is None or not symbol.is_sink:
         return None
-    kind = SinkKind(symbol.sink_kind)
-    if toward_kinds is not None and kind not in toward_kinds:
+    kinds = _symbol_sink_kinds(symbol)
+    if not kinds:
         return None
-    return SinkLabel(kind=kind, location=symbol_location(symbol))
+    matching = kinds
+    if toward_kinds is not None:
+        matching = [kind for kind in kinds if kind in toward_kinds]
+    if not matching:
+        return None
+    return SinkLabel(kind=matching[0], location=symbol_location(symbol))
 
 
 def query_callers_store(
@@ -135,7 +148,7 @@ def query_path_store(
             return
 
         sink = _sink_label(snapshot, current_id, toward_kinds)
-        if sink is not None and depth > 0:
+        if sink is not None and (depth > 0 or current_id == entry_id):
             evidence_by_id = fetch_evidence_by_ids(pg_session, evidence_ids_from_rels(hop_rels))
             hop_edges = build_edges(snapshot, hop_rels, evidence_by_id)
             paths.append(PathItem(hops=hop_edges, sink=sink))

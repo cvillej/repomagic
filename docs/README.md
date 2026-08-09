@@ -11,11 +11,12 @@ High-fidelity program graph for path tracing — project docs.
 | [CHARTER.md](./CHARTER.md) | Problem definition, success criteria, methodology, measurement, pivot ethos |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | System shape: dual store, agent consumer, confidence vs hypothesis, stages |
 | [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md) | Where existing approaches fail; trap list and design implications |
-| [MVP.md](./MVP.md) | **Current H1 wedge:** P7 R3 Create + P9 R2 delete / R3 Get path fidelity shipped |
+| [MVP.md](./MVP.md) | **Current H1 wedge:** P7–P10 path fidelity (HTTP→DB + config) shipped |
 | [DELIVERY_AND_GAPS.md](./DELIVERY_AND_GAPS.md) | Engineering inventory: delivered surfaces, gaps, related files, defects |
 | [INGEST_CLI.md](./INGEST_CLI.md) | P6 ingest CLI contract (shipped) |
 | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) | P7 Create path proof (shipped); Get shipped via P9 |
 | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) | P9 R2 delete + R3 Get path proofs (shipped) |
+| [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) | P10 R1 Settings + R2 config→DB open path proofs (shipped) |
 | [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) | v0 MCP structure tools: `path`, `callers`, `callees` request/response contract |
 | [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md) | v0 MCP inventory tools: `repo_info`, `list_files`, `find_symbol` request/response contract |
 | [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md) | v0 MCP search tools: `search`, `read_chunk` request/response contract |
@@ -53,6 +54,6 @@ uv run repomagic-shapeup next
 uv run repomagic-shapeup status   # optional in-flight detail
 ```
 
-- **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (P7 R3 Create + P9 R2 delete / R3 Get shipped).
+- **Product docs:** Charter and architecture describe target system; [MVP.md](./MVP.md) defines current H1 wedge (P7–P10 path fidelity shipped).
 - **Eval instrument:** [EVALUATION_CASES.md](./EVALUATION_CASES.md) (`suite_version` in that file).
 - **Config:** `.env` at repo root; see [CONFIGURATION.md](./CONFIGURATION.md).

@@ -226,7 +226,7 @@ Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 Deferred to **later bets**:
 
 - Production Zoekt deploy (hardening)
-- Config-sink pack (Go/Python getenv heuristics) — suite cases `r1-config-settings`, `r2-config-db-open`
+- ~~Config-sink pack~~ → [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md) (P10 scopes 100–112)
 - Eval harness specialist agents + suite reporting at scale
 - Incremental / multi-repo operator scale (~1000 repos)
 - Optional barium attachment model
@@ -250,9 +250,18 @@ Shaped on **cycle-7-post-p7-backlog** (P9 pitch):
 - ~~R2 delete in-memory + Neo4j~~ → [`test_r2_wired_delete_path_hit_clean`](../tests/test_mcp_path_tool.py), [`test_store_r2_wired_delete_path_hit_clean`](../tests/test_mcp_structure_store.py)
 - ~~R3 Get in-memory + Neo4j~~ → [`test_chi_get_path_hit_clean`](../tests/test_mcp_path_tool.py), [`test_store_chi_get_path_hit_clean`](../tests/test_mcp_structure_store.py)
 
+Shaped on **cycle-7-post-p7-backlog** (P10 pitch):
+
+- ~~P10 path fidelity contract~~ → [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md)
+- ~~R1/R2 config in-memory + Neo4j~~ → [`test_r1_config_path_hit_clean`](../tests/test_r1_fastapi_labels.py), [`test_r2_config_path_hit_clean`](../tests/test_mcp_path_tool.py), store twins in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py)
+
 ---
 
 ## Changelog
+
+### 0.1.22
+
+- P10 scope 111: suite matrix + deferred lists — R1 Settings and R2 config→DB open marked shipped. See [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md), [EVALUATION_CASES.md](./EVALUATION_CASES.md).
 
 ### 0.1.21
 

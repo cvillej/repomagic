@@ -178,7 +178,7 @@ Per MCP `SinkLabel`: `db` | `config`.
 | `db` | Database read/write/open | `InsertTask`, `QueryRowContext`, `pgxpool.New`, control `SinkDB` |
 | `config` | Environment or config struct read | `os.Getenv`, `conf.Get`, `settings.ACCESS_TOKEN_EXPIRE_MINUTES` |
 
-**Config sink Extract heuristics are cut** from v0 product Extract (deferred to pitch **P10**). Suite cases may still label config sinks for scoring; MCP `path` terminal `config` sinks require future product work. DB sinks are required for R2/R3/R1 success.
+**Config sink Extract heuristics shipped** in pitch **P10** (`os_getenv`, `env_config_get`, `settings_field_read`, `pgx_pool_open`). DB sinks remain required for R2/R3/R1 HTTP→DB success.
 
 ### Candidate sink record (extract output)
 
@@ -213,7 +213,7 @@ Per MCP `SinkLabel`: `db` | `config`.
 | Heuristic id | Pattern | Notes |
 |--------------|---------|-------|
 | `sql_prepare_named` | sqlx named query helpers | Not implemented in `go/labels.py` |
-| `pgx_pool_open` | `pgxpool.New`, `pool.Ping`, `pgx.Connect` | Not implemented; R2 startup case suite-labeled only |
+| `pgx_pool_open` | `pgxpool.New`, `pool.Ping`, `pgx.Connect` | confident | R2 startup config→DB open (P10) |
 | `repository_method_name` | Method on type named `*Repository`, `*Store`, `*Queries` with write/read verb in name | Python-only today (see below) |
 
 ### Python / FastAPI sink heuristics — `db` — shipped (product Extract)
@@ -224,15 +224,19 @@ Per MCP `SinkLabel`: `db` | `config`.
 | `sqlmodel_session_exec` | `session.exec`, `session.execute`, … | confident (hypothesis when receiver untyped) | R1 login authenticate lookup |
 | `repository_method_name` | Same-named CRUD helper (e.g. unused `crud.create_item`) | hypothesis | Must not become confident call edge from handler |
 
-### Go sink heuristics — `config` — cut (P10)
+### Go sink heuristics — `config` — shipped (P10)
 
-Product Extract does **not** emit config sink candidates today. Shaped ids retained for pitch **P10** (config-sink pack):
+| Heuristic id | Pattern | Discovery confidence | Notes |
+|--------------|---------|----------------------|-------|
+| `os_getenv` | `os.Getenv`, `os.LookupEnv` | confident | R2 envvar fallback reads |
+| `env_config_get` | `.Get(` on config/env wrapper types (R2 `Configuration.Get`) | confident | R2 config→DB open |
+| `struct_field_config_read` | Field access on typed config struct loaded at startup | hypothesis | Not required for P10 proofs |
 
-| Heuristic id | Pattern | Discovery confidence (when implemented) |
-|--------------|---------|----------------------------------------|
-| `os_getenv` | `os.Getenv`, `os.LookupEnv` | confident |
-| `env_config_get` | `.Get(` on config/env wrapper types (R2 `Configuration.Get`) | confident |
-| `struct_field_config_read` | Field access on typed config struct loaded at startup | hypothesis |
+### Python / FastAPI sink heuristics — `config` — shipped (P10)
+
+| Heuristic id | Pattern | Discovery confidence | Notes |
+|--------------|---------|----------------------|-------|
+| `settings_field_read` | `settings.<FIELD>` attribute read on module settings instance | confident | R1 `r1-config-settings` consumer |
 
 ---
 
@@ -345,8 +349,8 @@ From P3 pitch and [FAILURE_ANALYSIS.md](./FAILURE_ANALYSIS.md):
 | ~~P3 scope 23 (stub interfaces)~~ | Python stubs at [`src/repomagic/stages/`](../src/repomagic/stages/) |
 | ~~P3 scopes 18–21 (build)~~ | Same-file green, import-aware resolve, label wiring, MCP server → shipped |
 | ~~P4~~ | ~~FastAPI framework entry/sink heuristics (R1)~~ → [`src/repomagic/stages/python/`](../src/repomagic/stages/python/) |
-| **P10** | Config-sink Extract heuristics (`os_getenv`, `env_config_get`, …) |
-| Planned-not-v0 | Go `sql_prepare_named`, `pgx_pool_open`; Python `function_entry_by_name` |
+| ~~**P10**~~ | ~~Config-sink Extract heuristics~~ → shipped [`P10_PATH_FIDELITY.md`](./P10_PATH_FIDELITY.md) |
+| Planned-not-v0 | Go `sql_prepare_named`; Python `function_entry_by_name` |
 | ~~H2~~ | ~~Postgres inventory, Zoekt MCP~~ → [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md), [INVENTORY_MCP_CONTRACT.md](./INVENTORY_MCP_CONTRACT.md), [ZOEKT_MCP_CONTRACT.md](./ZOEKT_MCP_CONTRACT.md); barium cut |
 
 ---
@@ -360,12 +364,15 @@ Implementers of Extract and later build scopes can:
 3. Explain how suite labels, harness-only ids, and product heuristics interact during eval vs MCP runtime.
 4. Map control, R2, R3, and R1 anchor symbols to **shipped** heuristics without ad-hoc rules.
 5. Distinguish planned-not-v0 and cut ids from what product Extract emits today.
+6. Classify config sinks using **shipped** P10 heuristic ids (`os_getenv`, `env_config_get`, `settings_field_read`, `pgx_pool_open`).
 
 ---
 
 ## Changelog
 
-### 0.2.0
+### 0.3.0
+
+- P10 shipped: Go config heuristics + `pgx_pool_open`; Python `settings_field_read`; multi-kind sink indexing for MCP `path`.
 
 - P8 scope 84: align heuristic tables with shipped `go/labels.py` and `python/labels.py`; split shipped / planned-not-v0 / cut (P10 config) / harness-only; fix `db_sink_by_name` and Go `function_entry_by_name` to match implementation; clarify `fastapi_depends_annotated` as Resolve wiring.
 

@@ -91,7 +91,7 @@ Suite analogue: `r3-http-book-get-store` (pinned go8). Product proof on chi-sqlx
 
 | Item | Disposition |
 |------|-------------|
-| Config-sink pack (`r1-config-settings`, `r2-config-db-open`) | **P10** |
+| Config-sink pack (`r1-config-settings`, `r2-config-db-open`) | **Shipped** (P10) |
 | Pinned full go8 smoke | Out |
 | Eval harness at scale | Out |
 | Zoekt production / R4/R5 / barium / name-collision suite | Out |

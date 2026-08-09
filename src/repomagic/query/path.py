@@ -21,11 +21,10 @@ def _sink_for_symbol(
     symbol_id: str,
     toward_kinds: set[SinkKind] | None,
 ) -> SinkCandidate | None:
-    candidate = index.sink_candidates_by_symbol.get(symbol_id)
-    if candidate is None:
-        return None
-    if toward_kinds is None or candidate.kind in toward_kinds:
-        return candidate
+    candidates = index.sink_candidates_by_symbol.get(symbol_id, [])
+    for candidate in candidates:
+        if toward_kinds is None or candidate.kind in toward_kinds:
+            return candidate
     return None
 
 

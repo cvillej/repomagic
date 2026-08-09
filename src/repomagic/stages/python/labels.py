@@ -204,6 +204,57 @@ def _attribute_chain(node: Node) -> list[str]:
     return parts
 
 
+SETTINGS_OBJECT_NAMES = frozenset({"settings"})
+
+
+def _find_config_sink_candidates(
+    context: FileExtractContext,
+    all_symbols: list[Symbol],
+) -> list[SinkCandidate]:
+    sinks: list[SinkCandidate] = []
+    symbol_by_id = {symbol.id: symbol for symbol in all_symbols}
+
+    for call_site in context.call_sites:
+        call_node = _call_node_for_site(context, call_site)
+        if call_node is None:
+            continue
+
+        enclosing = symbol_by_id.get(call_site.enclosing_symbol_id)
+        if enclosing is None:
+            continue
+
+        for node in _walk_attribute_nodes(call_node):
+            parts = _attribute_chain(node)
+            if len(parts) < 2:
+                continue
+            if parts[0] not in SETTINGS_OBJECT_NAMES:
+                continue
+            field_name = parts[-1]
+            sinks.append(
+                SinkCandidate(
+                    symbol_id=call_site.enclosing_symbol_id,
+                    kind=SinkKind.CONFIG,
+                    location=call_site.location,
+                    heuristic="settings_field_read",
+                    discovery_confidence=Confidence.CONFIDENT,
+                    operation_hint=field_name,
+                    call_site_id=call_site.id,
+                )
+            )
+    return sinks
+
+
+def _walk_attribute_nodes(node: Node) -> list[Node]:
+    found: list[Node] = []
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        if current.type == "attribute":
+            found.append(current)
+        stack.extend(reversed(current.named_children))
+    return found
+
+
 def _find_sink_candidates(
     context: FileExtractContext,
     all_symbols: list[Symbol],
@@ -293,4 +344,5 @@ def apply_entry_sink_labels(
     for context in contexts:
         entries.extend(_find_entry_candidates(context, symbols))
         sinks.extend(_find_sink_candidates(context, symbols))
+        sinks.extend(_find_config_sink_candidates(context, symbols))
     return entries, sinks

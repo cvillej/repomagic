@@ -37,7 +37,24 @@ R2_WIRED_FILES = [
     "internal/service/task.go",
     "cmd/rest-server/main.go",
 ]
+R2_CONFIG_FILES = [
+    "internal/envvar/envvar.go",
+    "cmd/internal/postgresql.go",
+    "cmd/rest-server/main.go",
+]
 R2_FIXTURE_ROOT = Path("eval/fixtures/r2-slice")
+
+R1_REPO = "eval/fixtures/r1-fastapi-slice"
+R1_CONFIG_FILES = [
+    "backend/app/api/deps.py",
+    "backend/app/api/routes/login.py",
+    "backend/app/api/routes/items.py",
+    "backend/app/crud.py",
+    "backend/app/core/security.py",
+    "backend/app/core/config.py",
+    "backend/app/core/db.py",
+]
+R1_FIXTURE_ROOT = Path("eval/fixtures/r1-fastapi-slice")
 
 CHI_REPO = "eval/fixtures/chi-sqlx-slice"
 CHI_FILES = [
@@ -344,6 +361,18 @@ def chi_wired_index() -> GraphIndex:
     return load_graph_index(CHI_REPO, go_files=sources)
 
 
+@pytest.fixture
+def r2_config_index() -> GraphIndex:
+    sources = [(path, (R2_FIXTURE_ROOT / path).read_bytes()) for path in R2_CONFIG_FILES]
+    return load_graph_index(R2_REPO, go_files=sources)
+
+
+@pytest.fixture
+def r1_config_index() -> GraphIndex:
+    sources = [(path, (R1_FIXTURE_ROOT / path).read_bytes()) for path in R1_CONFIG_FILES]
+    return load_graph_index(R1_REPO, py_files=sources)
+
+
 def test_chi_create_path_hit_clean(chi_wired_index: GraphIndex) -> None:
     request = PathRequest(
         repo=CHI_REPO,
@@ -431,4 +460,72 @@ def test_chi_get_path_hit_clean(chi_wired_index: GraphIndex) -> None:
         or "BookRepository" in (item.note or "")
     ]
     assert interface_unresolved == []
+
+
+def test_r2_config_path_hit_clean(r2_config_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R2_REPO,
+        entry=SymbolRef(qualified_name="main.run"),
+        toward=["config"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r2_config_index, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.CONFIG
+    assert best_path.sink.location.symbol is not None
+    assert "NewPostgreSQL" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+
+
+def test_r2_config_db_open_path_hit_clean(r2_config_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R2_REPO,
+        entry=SymbolRef(qualified_name="main.run"),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r2_config_index, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "NewPostgreSQL" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+
+
+def test_r1_config_path_hit_clean_mcp(r1_config_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R1_REPO,
+        entry=SymbolRef(qualified_name="app.api.routes.login.login_access_token"),
+        toward=["config"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r1_config_index, request)
+
+    assert result.paths
+    path = result.paths[0]
+    assert path.sink is not None
+    assert path.sink.kind == SinkKind.CONFIG
+    for hop in path.hops:
+        assert hop.confidence == Confidence.CONFIDENT
+        assert hop.method != ResolutionMethod.NAME_HEURISTIC
 

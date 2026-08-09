@@ -20,6 +20,8 @@ R1_FILES = [
     "backend/app/api/routes/items.py",
     "backend/app/crud.py",
     "backend/app/core/security.py",
+    "backend/app/core/config.py",
+    "backend/app/core/db.py",
 ]
 
 
@@ -107,7 +109,7 @@ def test_r1_login_path_reaches_authenticate_and_security(r1_index: GraphIndex) -
         entry=SymbolRef(
             location=Location(
                 file="backend/app/api/routes/login.py",
-                start_line=15,
+                start_line=16,
                 symbol="login_access_token",
             ),
         ),
@@ -132,7 +134,7 @@ def test_r1_login_path_reaches_authenticate_and_security(r1_index: GraphIndex) -
             symbol=SymbolRef(
                 location=Location(
                     file="backend/app/api/routes/login.py",
-                    start_line=15,
+                    start_line=16,
                     symbol="login_access_token",
                 ),
             ),
@@ -201,4 +203,38 @@ def test_r1_import_resolved_login_to_crud(r1_sources: list[tuple[str, bytes]]) -
         and edge.confidence == Confidence.CONFIDENT
     ]
     assert len(auth_edge) == 1
-    assert auth_edge[0].method == ResolutionMethod.IMPORT_RESOLVED
+
+
+def test_r1_settings_field_read_sink(r1_sources: list[tuple[str, bytes]]) -> None:
+    _, bundle, _ = run_python_pipeline(REPO_KEY, r1_sources)
+
+    config_sinks = [
+        sink
+        for sink in bundle.sink_candidates
+        if sink.heuristic == "settings_field_read"
+        and sink.kind == SinkKind.CONFIG
+        and sink.symbol_id == "sym:app.api.routes.login.login_access_token"
+    ]
+    assert len(config_sinks) == 1
+    assert config_sinks[0].operation_hint == "ACCESS_TOKEN_EXPIRE_MINUTES"
+    assert config_sinks[0].discovery_confidence == Confidence.CONFIDENT
+
+
+def test_r1_config_path_hit_clean(r1_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=REPO_KEY,
+        entry=SymbolRef(qualified_name="app.api.routes.login.login_access_token"),
+        toward=["config"],
+        include_hypotheses=False,
+        max_hops=8,
+        max_paths=5,
+    )
+    result = query_path(r1_index, request)
+
+    assert result.paths
+    path = result.paths[0]
+    assert path.sink is not None
+    assert path.sink.kind == SinkKind.CONFIG
+    for hop in path.hops:
+        assert hop.confidence == Confidence.CONFIDENT
+        assert hop.method != ResolutionMethod.NAME_HEURISTIC

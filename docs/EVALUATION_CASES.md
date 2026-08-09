@@ -432,10 +432,10 @@ Suite pins (full R1–R3 SHAs) remain scoring ground truth. Product proofs often
 | `ctrl-same-file-chain` | labeled | **proven** | [`test_control_path_hit_clean`](../tests/test_mcp_path_tool.py); store proof in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | `r1-http-login-db` | labeled | **proven** (slice) | [`test_r1_login_path_reaches_authenticate_and_security`](../tests/test_r1_fastapi_labels.py) on [`eval/fixtures/r1-fastapi-slice/`](../eval/fixtures/r1-fastapi-slice/) |
 | `r1-http-create-item-db` | labeled | **proven** (slice) | [`test_r1_create_item_path_has_session_writes`](../tests/test_r1_fastapi_labels.py) |
-| `r1-config-settings` | labeled | **not proven** | Cut — config-sink pack **P10** |
+| `r1-config-settings` | labeled | **proven** (slice) | [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md); [`test_r1_config_path_hit_clean`](../tests/test_r1_fastapi_labels.py); store twin [`test_store_r1_config_path_hit_clean`](../tests/test_mcp_structure_store.py) |
 | `r2-http-create-task-db` | labeled | **proven** (slice) | Wired r2-slice create path: [`test_r2_wired_create_path_hit_clean`](../tests/test_mcp_path_tool.py); store twin in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | `r2-http-delete-task-db` | labeled | **proven** (slice) | Wired r2-slice delete path: [`test_r2_wired_delete_path_hit_clean`](../tests/test_mcp_path_tool.py); store twin [`test_store_r2_wired_delete_path_hit_clean`](../tests/test_mcp_structure_store.py) |
-| `r2-config-db-open` | labeled | **not proven** | Cut — **P10** |
+| `r2-config-db-open` | labeled | **proven** (slice) | [P10_PATH_FIDELITY.md](./P10_PATH_FIDELITY.md); [`test_r2_config_path_hit_clean`](../tests/test_mcp_path_tool.py); store twins in [`test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | `r3-http-resource-store` | labeled (pinned go8) | **proven** (chi-sqlx Create analogue) | [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md); [`test_chi_create_path_hit_clean`](../tests/test_mcp_path_tool.py) |
 | `r3-http-book-get-store` | labeled | **proven** (chi-sqlx Get analogue) | [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md); [`test_chi_get_path_hit_clean`](../tests/test_mcp_path_tool.py); store twin [`test_store_chi_get_path_hit_clean`](../tests/test_mcp_structure_store.py) |
 
@@ -458,11 +458,15 @@ Agent runs must follow the **Agent-behavior evaluation protocol** in `EVALUATION
 ## Suite version
 
 ```text
-suite_version: 0.2.1
-status: ready-for-scoring — R1–R3 pinned and hand-labeled; control fixture present; R4/R5 and name-collision deferred; R2 delete + R3 Get product-proven on slices (P9); config cases remain not proven (see Labeled vs product-proven)
+suite_version: 0.2.3
+status: ready-for-scoring — R1–R3 pinned and hand-labeled; control fixture present; R4/R5 and name-collision deferred; R2 delete + R3 Get product-proven (P9); R1/R2 config cases product-proven (P10)
 ```
 
 ## Changelog
+
+### 0.2.3
+
+- Product matrix: `r1-config-settings` and `r2-config-db-open` marked proven (P10 scopes 100–112). No pin or hand-label changes.
 
 ### 0.2.2
 
