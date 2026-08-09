@@ -39,6 +39,19 @@ R2_WIRED_FILES = [
 ]
 R2_FIXTURE_ROOT = Path("eval/fixtures/r2-slice")
 
+CHI_REPO = "eval/fixtures/chi-sqlx-slice"
+CHI_FILES = [
+    "internal/handler/handler.go",
+    "internal/handler/service.go",
+    "internal/handler/register.go",
+    "internal/store/store.go",
+    "internal/domain/book/usecase/usecase.go",
+    "internal/domain/book/usecase/writer.go",
+    "internal/domain/book/repository/repository.go",
+    "cmd/server/main.go",
+]
+CHI_FIXTURE_ROOT = Path("eval/fixtures/chi-sqlx-slice")
+
 
 @pytest.fixture
 def control_index() -> GraphIndex:
@@ -275,6 +288,54 @@ def test_r2_wired_create_path_hit_clean(r2_wired_index: GraphIndex) -> None:
         item
         for item in result.unresolved
         if "TaskService" in (item.note or "") or "TaskRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []
+
+
+@pytest.fixture
+def chi_wired_index() -> GraphIndex:
+    sources = [(path, (CHI_FIXTURE_ROOT / path).read_bytes()) for path in CHI_FILES]
+    return load_graph_index(CHI_REPO, go_files=sources)
+
+
+def test_chi_create_path_hit_clean(chi_wired_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=CHI_REPO,
+        entry=SymbolRef(
+            qualified_name="handler.Handler.Create",
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(chi_wired_index, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) == 3
+    hop_targets = [hop.to.symbol for hop in best_path.hops]
+    assert "Create" in (hop_targets[0] or "")
+    assert "Create" in (hop_targets[1] or "")
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "InsertBook" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "entBookCreate" not in hop.to.symbol
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "BookCreator" in (item.note or "")
+        or "BookWriter" in (item.note or "")
+        or "BookUseCase" in (item.note or "")
+        or "BookRepository" in (item.note or "")
     ]
     assert interface_unresolved == []
 

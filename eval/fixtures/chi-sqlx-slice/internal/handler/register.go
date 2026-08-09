@@ -3,10 +3,10 @@ package handler
 import (
 	"github.com/go-chi/chi/v5"
 
-	"github.com/repomagic/eval/fixtures/chi-sqlx-slice/internal/store"
+	"github.com/repomagic/eval/fixtures/chi-sqlx-slice/internal/domain/book/usecase"
 )
 
-func RegisterRoutes(router chi.Router, db *store.Store) {
-	h := NewHandler(db)
+func RegisterRoutes(router chi.Router, uc usecase.BookUseCase) {
+	h := NewHandler(uc)
 	router.Post("/api/v1/book", h.Create)
 }

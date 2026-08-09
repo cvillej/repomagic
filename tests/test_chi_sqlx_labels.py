@@ -14,8 +14,13 @@ REPO_KEY = "eval/fixtures/chi-sqlx-slice"
 
 CHI_FILES = [
     "internal/handler/handler.go",
+    "internal/handler/service.go",
     "internal/handler/register.go",
     "internal/store/store.go",
+    "internal/domain/book/usecase/usecase.go",
+    "internal/domain/book/usecase/writer.go",
+    "internal/domain/book/repository/repository.go",
+    "cmd/server/main.go",
 ]
 
 

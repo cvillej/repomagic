@@ -1,19 +1,23 @@
 package handler
 
 import (
+	"context"
 	"net/http"
-
-	"github.com/repomagic/eval/fixtures/chi-sqlx-slice/internal/store"
 )
 
 type Handler struct {
-	store *store.Store
+	books BookCreator
 }
 
-func NewHandler(s *store.Store) *Handler {
-	return &Handler{store: s}
+func NewHandler(books BookCreator) *Handler {
+	return &Handler{books: books}
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	_, _ = h.store.InsertBook(r.Context(), "title")
+	_, _ = h.books.Create(r.Context(), "title")
+}
+
+// entBookCreate is a must_not pressure stub — not on the HTTP create path.
+func entBookCreate(_ context.Context, _ string) error {
+	return nil
 }

@@ -135,6 +135,7 @@ After `seed`, the DB contains:
 - **H2-dual-store** — dual store completion (shaped on `cycle-3-dual-store`; pitch external id `H2-dual-store`, horizon H1; shaping done)
 - **P5** — dual store build (shipped on `cycle-4-dual-store-build`; scopes 37–45 complete)
 - **P6** — dual-store product proof (shipped on `cycle-5-product-proof`; scopes 59–60 complete)
+- **P7** — Go R3 path-fidelity closeout (shipped on `cycle-6-r3-path-fidelity`; scopes 75–77 complete)
 - **H3** — long-term vision pitches
 
 Source of truth is the database, not markdown roadmaps.

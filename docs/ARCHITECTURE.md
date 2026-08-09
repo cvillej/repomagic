@@ -12,7 +12,7 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 
 ## Current wedge (H1)
 
-**P5 dual-store build is shipped** (cycle `cycle-4-dual-store-build`, scopes 37–45). **Next shaped bet:** **dual-store product proof** (pitch **P6**, cycle `cycle-5-product-proof`) — operator ingest CLI + Neo4j path proof on R2/control fixtures. See [MVP.md](./MVP.md) and [INGEST_CLI.md](./INGEST_CLI.md).
+**P7 Go R3 path-fidelity closeout is shipped** (cycle `cycle-6-r3-path-fidelity`, scopes 75–77). Chi-sqlx Create path proven in-memory and via Neo4j. See [MVP.md](./MVP.md) and [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md).
 
 | Surface | Current status |
 |---------|----------------|
@@ -23,9 +23,10 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 | Structure MCP (`path`, `callers`, `callees`) | Shipped (45); in-memory `GraphIndex` retained for eval/unit tests — [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) |
 | Operator ingest CLI | Shipped (59) — [INGEST_CLI.md](./INGEST_CLI.md), `uv run repomagic-ingest` |
 | Dual-store path proof (R2 + control) | Shipped (60) — [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
+| R3 chi-sqlx Create path proof | Shipped (75–77) — [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py), [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | Barium optional enrichment | Cut / optional later |
 
-Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP reads Neo4j + Postgres provenance via [`src/repomagic/query/store.py`](../src/repomagic/query/store.py). P6 closes the operability gap: no product CLI today; Neo4j path answers proven only on `same-file-chain`, not R2 slice. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
+Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP reads Neo4j + Postgres provenance via [`src/repomagic/query/store.py`](../src/repomagic/query/store.py). P7 closes R3 Create HTTP→DB suite pressure on the chi-sqlx fixture slice. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
 
 ---
 
@@ -224,16 +225,23 @@ Shaped during **cycle-3-dual-store** (H2-dual-store pitch):
 Deferred to **later bets**:
 
 - Production Zoekt deploy (hardening)
-- R3 chi-sqlx full path suite (labels only today; cut from P6 appetite)
+- Config-sink pack (Go/Python getenv heuristics)
 - Eval harness specialist agents + suite reporting at scale
 - Incremental / multi-repo operator scale (~1000 repos)
 - Optional barium attachment model
-- Config-sink pack (Go/Python getenv heuristics)
+- R3 Get/Read path if cut from P7 appetite
+- R2 delete/config path cases
 
 Shaped on **cycle-5-product-proof** (P6 pitch):
 
 - ~~Operator ingest CLI contract~~ → [INGEST_CLI.md](./INGEST_CLI.md) (P6 scope 59; `uv run repomagic-ingest`)
 - ~~Dual-store path proof (R2 + control)~~ → [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) (P6 scope 60)
+
+Shaped on **cycle-6-r3-path-fidelity** (P7 pitch):
+
+- ~~R3 path fidelity contract~~ → [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) (P7 scope 75; layered chi-sqlx fixture)
+- ~~In-memory R3 Create path proof~~ → [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py) `test_chi_create_path_hit_clean` (P7 scope 76)
+- ~~Neo4j R3 Create path proof~~ → [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) `test_store_chi_create_path_hit_clean` (P7 scope 77)
 
 ---
 

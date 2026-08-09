@@ -53,7 +53,7 @@ Automated tests must prove Neo4j-backed MCP matches in-memory expectations:
 | `eval/fixtures/same-file-chain` | `test_store_path_hit_clean` | ingest → Neo4j MCP `path` hit+clean |
 | `eval/fixtures/r2-slice` (wired) | `test_r2_wired_create_path_hit_clean` | ingest → Neo4j MCP create→InsertTask confident path |
 
-**Cut for this appetite:** R3 chi-sqlx full path suite — labels only today (`test_chi_sqlx_labels.py`); defer to a later bet after R2 store proof.
+**Follow-on (P7, shipped):** R3 chi-sqlx Create path proof — [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py), [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py); fixture layered in [`eval/fixtures/chi-sqlx-slice/`](../eval/fixtures/chi-sqlx-slice/).
 
 ## Out of scope (P6 no-gos)
 
@@ -63,5 +63,6 @@ Barium; production Zoekt hardening; incremental/1000-repo; name-collision suite;
 
 - [`src/repomagic/ingest/orchestrate.py`](../src/repomagic/ingest/orchestrate.py) — dual-store ingest
 - [`src/repomagic/zoekt/index.py`](../src/repomagic/zoekt/index.py) — Zoekt indexer
-- [MVP.md](./MVP.md) — current H1 wedge (P6 product proof)
+- [MVP.md](./MVP.md) — current H1 wedge (P7 R3 path fidelity shipped)
+- [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md) — P7 path-proof plan
 - [EVALUATION_SUITE.md](./EVALUATION_SUITE.md) — suite scoring protocol
