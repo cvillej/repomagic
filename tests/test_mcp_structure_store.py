@@ -29,6 +29,7 @@ CONTROL_REPO = "eval/fixtures/same-file-chain"
 R2_REPO = "eval/fixtures/r2-slice"
 CHI_REPO = "eval/fixtures/chi-sqlx-slice"
 R1_REPO = "eval/fixtures/r1-fastapi-slice"
+R4_REPO = "eval/fixtures/r4-spring-slice"
 
 
 @pytest.fixture(scope="session")
@@ -125,6 +126,22 @@ def ingested_r1_fastapi_slice(
     ingest_cleanup.append(result.repo_id)
     inventory_session.flush()
     return str(repo_path(R1_REPO).resolve())
+
+
+@pytest.fixture
+def ingested_r4_spring_slice(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingest_cleanup: list[int],
+) -> str:
+    result = ingest_repo(
+        R4_REPO,
+        pg_session=inventory_session,
+        neo4j_session=neo4j_session,
+    )
+    ingest_cleanup.append(result.repo_id)
+    inventory_session.flush()
+    return str(repo_path(R4_REPO).resolve())
 
 
 def test_resolve_query_context_uses_indexed_local_path(
@@ -530,3 +547,84 @@ def test_store_r1_config_path_hit_clean(
     path = result.paths[0]
     assert path.sink is not None
     assert path.sink.kind == SinkKind.CONFIG
+
+
+def test_store_r4_create_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_r4_spring_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=R4_REPO,
+        entry=SymbolRef(
+            qualified_name=(
+                "io.github.raeperd.realworld.application.article."
+                "ArticleRestController.postArticle"
+            ),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 2
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "save" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "ArticleService" in (item.note or "") or "ArticleRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []
+
+
+def test_store_r4_login_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_r4_spring_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=R4_REPO,
+        entry=SymbolRef(
+            qualified_name=(
+                "io.github.raeperd.realworld.application.user.UserRestController.loginUser"
+            ),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 2
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "findFirstByEmail" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "UserService" in (item.note or "") or "UserRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []

@@ -6,6 +6,7 @@ from repomagic.stages.java.packages import package_id_for_class_import, parse_fi
 from repomagic.stages.ir import (
     Confidence,
     ExtractBundle,
+    FieldBinding,
     Import,
     ResolutionMethod,
     ResolvedEdge,
@@ -82,6 +83,18 @@ class JavaResolver:
             return None
 
         alias, type_name, _ = parse_field_type(field_type)
+        if alias is None and indexes.is_interface_type(enclosing.package_id, type_name):
+            binding = indexes.field_binding(enclosing, field_name)
+            if binding is not None:
+                bound = indexes.resolve_bound_field_method(
+                    call_site,
+                    binding,
+                    method_name,
+                    field_name,
+                )
+                if bound is not None:
+                    return bound
+
         lookup_name = alias or type_name
         import_binding = indexes.import_for_alias(call_site.file, lookup_name)
         if import_binding is not None:
@@ -244,6 +257,22 @@ class _BundleIndexes:
                 symbol.qualified_name or symbol.name
             )
 
+        self._interface_types: dict[str, set[str]] = {}
+        for symbol in bundle.symbols:
+            if symbol.kind != SymbolKind.TYPE:
+                continue
+            has_fields = any(
+                other.parent_symbol_id == symbol.id and other.kind == SymbolKind.VAR
+                for other in bundle.symbols
+            )
+            if not has_fields:
+                self._interface_types.setdefault(symbol.package_id, set()).add(symbol.name)
+
+        self._field_bindings: dict[tuple[str, str, str], FieldBinding] = {}
+        for binding in bundle.field_bindings:
+            key = (binding.owner_package_id, binding.owner_type, binding.field_name)
+            self._field_bindings[key] = binding
+
         self._import_path_to_package: dict[str, str] = {}
         for package in bundle.packages:
             if package.module_path:
@@ -282,6 +311,45 @@ class _BundleIndexes:
         if parent_type is None:
             return None
         return self._fields.get((enclosing.package_id, parent_type, field_name))
+
+    def is_interface_type(self, package_id: str, type_name: str) -> bool:
+        return type_name in self._interface_types.get(package_id, set())
+
+    def field_binding(self, enclosing: Symbol, field_name: str) -> FieldBinding | None:
+        parent_type = enclosing.receiver
+        if parent_type is None:
+            return None
+        return self._field_bindings.get((enclosing.package_id, parent_type, field_name))
+
+    def resolve_bound_field_method(
+        self,
+        call_site,
+        binding: FieldBinding,
+        method_name: str,
+        field_name: str,
+    ) -> ResolvedEdge | None:
+        candidates = self.methods_on_package_type(
+            binding.concrete_package_id,
+            binding.concrete_type,
+            method_name,
+        )
+        if len(candidates) == 0:
+            return None
+        if len(candidates) > 1:
+            self.mark_ambiguous(call_site.id, len(candidates))
+            return None
+        return self.edge(
+            call_site,
+            candidates[0],
+            method=ResolutionMethod.IMPORT_RESOLVED,
+            import_id=binding.evidence.import_id,
+            note=(
+                f"Constructor wiring: field {field_name} bound to "
+                f"{binding.concrete_type}; method {method_name} on "
+                f"{binding.concrete_package_id.removeprefix('pkg:')}.{binding.concrete_type}. "
+                f"{binding.evidence.note}"
+            ),
+        )
 
     def methods_on_package_type(
         self,

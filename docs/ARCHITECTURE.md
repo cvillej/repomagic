@@ -12,7 +12,7 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 
 ## Current wedge (H1)
 
-**P7 Go R3 path-fidelity closeout is shipped** (cycle `cycle-6-r3-path-fidelity`, scopes 75–77). Chi-sqlx Create path proven in-memory and via Neo4j. See [MVP.md](./MVP.md) and [R3_PATH_FIDELITY.md](./R3_PATH_FIDELITY.md).
+**P18 Java R4 path-fidelity closeout is shipped** (cycle `cycle-7-post-p7-backlog`, scopes 953–956). Spring create/login paths proven in-memory and via Neo4j on `r4-spring-slice`. See [MVP.md](./MVP.md) and [P18_PATH_FIDELITY.md](./P18_PATH_FIDELITY.md).
 
 | Surface | Current status |
 |---------|----------------|
@@ -25,9 +25,10 @@ Related docs: `CHARTER.md`, `FAILURE_ANALYSIS.md`, `EVALUATION_SUITE.md`, `EVALU
 | Dual-store path proof (R2 + control) | Shipped (60) — [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | R3 chi-sqlx Create path proof | Shipped (75–77) — [`tests/test_mcp_path_tool.py`](../tests/test_mcp_path_tool.py), [`tests/test_mcp_structure_store.py`](../tests/test_mcp_structure_store.py) |
 | P9 R2 delete + R3 Get path proof | Shipped (93–97) — [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) |
+| P18 Java R4 create/login path proof | Shipped (953–956) — [P18_PATH_FIDELITY.md](./P18_PATH_FIDELITY.md) |
 | Barium optional enrichment | Cut / optional later |
 
-Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP reads Neo4j + Postgres provenance via [`src/repomagic/query/store.py`](../src/repomagic/query/store.py). P7 closes R3 Create HTTP→DB suite pressure on the chi-sqlx fixture slice. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
+Dual-store ingest (`ingest_repo`) persists inventory + structure/provenance. Structure MCP reads Neo4j + Postgres provenance via [`src/repomagic/query/store.py`](../src/repomagic/query/store.py). P18 closes R4 Java HTTP→DB suite pressure on the Spring fixture slice. The wedge must still honor **D2** (confident vs hypothesis), **D7** (paths survive challenge), and **D8** (replaceable stages).
 
 ---
 
@@ -269,6 +270,15 @@ Shaped on **cycle-7-post-p7-backlog** (P15 pitch):
 
 - ~~Dev harness loop contract~~ → [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md)
 - ~~Harness artifacts + repomagic-harness~~ → [`src/repomagic/harness/`](../src/repomagic/harness/), [`eval/harness/examples/`](../eval/harness/examples/)
+
+Shaped on **cycle-7-post-p7-backlog** (P18 pitch):
+
+- ~~Java parse/extract/resolve pipeline~~ → [`src/repomagic/stages/java/`](../src/repomagic/stages/java/) (tree-sitter-java; scopes 953–955)
+- ~~Spring entry/sink heuristics~~ → [`src/repomagic/stages/java/labels.py`](../src/repomagic/stages/java/labels.py); tests [`tests/test_spring_entry_sink_labels.py`](../tests/test_spring_entry_sink_labels.py)
+- ~~Spring constructor FieldBinding wiring~~ → [`src/repomagic/stages/java/wiring.py`](../src/repomagic/stages/java/wiring.py) (scope 956)
+- ~~R4 path fidelity contract~~ → [P18_PATH_FIDELITY.md](./P18_PATH_FIDELITY.md)
+- ~~In-memory R4 create/login path proof~~ → [`test_r4_create_path_hit_clean`](../tests/test_mcp_path_tool.py), [`test_r4_login_path_hit_clean`](../tests/test_mcp_path_tool.py)
+- ~~Neo4j R4 create/login path proof~~ → [`test_store_r4_create_path_hit_clean`](../tests/test_mcp_structure_store.py), [`test_store_r4_login_path_hit_clean`](../tests/test_mcp_structure_store.py)
 
 Shaped on **cycle-7-post-p7-backlog** (P12 pitch):
 

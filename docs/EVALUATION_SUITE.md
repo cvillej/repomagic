@@ -97,7 +97,7 @@ Aggregate suite scores are tracked over time (e.g., counts of hit/partial/miss, 
 
 ### Language targets (H1 conveyor)
 
-Suite repos R1–R6 cover **Go, Python, Java, TypeScript, JavaScript** — see [EVALUATION_CASES.md](./EVALUATION_CASES.md). R1–R3 are ready-for-scoring; R4–R6 pins are locked with hand-labels in pitches **P18** / **P19**.
+Suite repos R1–R6 cover **Go, Python, Java, TypeScript, JavaScript** — see [EVALUATION_CASES.md](./EVALUATION_CASES.md). R1–R4 are ready-for-scoring; R5–R6 pins are locked with hand-labels in pitch **P19**.
 
 ## Initial Scope (first version)
 

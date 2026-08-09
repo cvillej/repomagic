@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define how **entry points** and **sinks** are discovered, classified, and labeled in v0 of the thin path tracer. Discovery model shaped in P3 scope 17; Go label wiring shipped in scope 20 ([`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py)); Python/FastAPI labels shipped in P4 ([`src/repomagic/stages/python/labels.py`](../src/repomagic/stages/python/labels.py)).
+Define how **entry points** and **sinks** are discovered, classified, and labeled in v0 of the thin path tracer. Discovery model shaped in P3 scope 17; Go label wiring shipped in scope 20 ([`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py)); Python/FastAPI labels shipped in P4 ([`src/repomagic/stages/python/labels.py`](../src/repomagic/stages/python/labels.py)); Java/Spring labels shipped in P18 ([`src/repomagic/stages/java/labels.py`](../src/repomagic/stages/java/labels.py)).
 
 **Heuristic tables below distinguish:**
 
@@ -13,7 +13,7 @@ Define how **entry points** and **sinks** are discovered, classified, and labele
 | **Cut / deferred** | Intentionally not in v0 product Extract (separate pitch) |
 | **Harness-only** | Injected during eval scoring; never product runtime |
 
-Proof tests: [`tests/test_r2_entry_sink_labels.py`](../tests/test_r2_entry_sink_labels.py), [`tests/test_chi_sqlx_labels.py`](../tests/test_chi_sqlx_labels.py), [`tests/test_r1_fastapi_labels.py`](../tests/test_r1_fastapi_labels.py).
+Proof tests: [`tests/test_r2_entry_sink_labels.py`](../tests/test_r2_entry_sink_labels.py), [`tests/test_chi_sqlx_labels.py`](../tests/test_chi_sqlx_labels.py), [`tests/test_r1_fastapi_labels.py`](../tests/test_r1_fastapi_labels.py), [`tests/test_spring_entry_sink_labels.py`](../tests/test_spring_entry_sink_labels.py).
 
 Related docs: [MVP.md](./MVP.md), [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (`SinkLabel`, `path` tool), [ARCHITECTURE.md](./ARCHITECTURE.md) § Stage boundaries, [EVALUATION_CASES.md](./EVALUATION_CASES.md) (suite labels).
 
@@ -165,6 +165,20 @@ Implemented in [`src/repomagic/stages/python/labels.py`](../src/repomagic/stages
 |--------------|-------|---------|-------|
 | `fastapi_depends_annotated` | Resolve | `Annotated[..., Depends(fn)]` type alias on parameter (`SessionDep`, `CurrentUser`) | Confident handler → dependency function edge when alias + import proof in index ([`wiring.py`](../src/repomagic/stages/python/wiring.py)). IR default on `DependencyBinding`; not an entry/sink candidate. |
 
+### Java / Spring entry heuristics — shipped (product Extract)
+
+Implemented in [`src/repomagic/stages/java/labels.py`](../src/repomagic/stages/java/labels.py).
+
+| Heuristic id | Pattern | Discovery confidence | Notes |
+|--------------|---------|----------------------|-------|
+| `spring_request_mapping` | `@RestController` / `@Controller` class method with `@GetMapping`, `@PostMapping`, `@PutMapping`, `@DeleteMapping`, `@PatchMapping`, or `@RequestMapping` | confident | R4 `postArticle`, `loginUser` |
+
+### Java / Spring Resolve wiring (not Extract entry/sink)
+
+| Heuristic id | Stage | Pattern | Notes |
+|--------------|-------|---------|-------|
+| `spring_constructor_field` | Extract → Resolve | Constructor `this.field = param` on `@RestController` / service classes | Emits `FieldBinding` in [`wiring.py`](../src/repomagic/stages/java/wiring.py); Resolve uses binding for interface-typed field method hops. |
+
 ---
 
 ## Sink model
@@ -223,6 +237,14 @@ Per MCP `SinkLabel`: `db` | `config`.
 | `sqlmodel_session_write` | `session.add`, `session.commit`, `session.refresh`, … | confident (hypothesis when receiver untyped) | R1 create-item inline persistence |
 | `sqlmodel_session_exec` | `session.exec`, `session.execute`, … | confident (hypothesis when receiver untyped) | R1 login authenticate lookup |
 | `repository_method_name` | Same-named CRUD helper (e.g. unused `crud.create_item`) | hypothesis | Must not become confident call edge from handler |
+
+### Java / Spring sink heuristics — `db` — shipped (product Extract)
+
+Implemented in [`src/repomagic/stages/java/labels.py`](../src/repomagic/stages/java/labels.py).
+
+| Heuristic id | Pattern | Discovery confidence | Notes |
+|--------------|---------|----------------------|-------|
+| `spring_data_repository_method` | Interface extending `Repository` / `CrudRepository` / `JpaRepository` with `save`, `saveAll`, `delete*`, `find*`, `exists*`, or `count*` methods | confident | R4 `ArticleRepository.save`, `UserRepository.findFirstByEmail` |
 
 ### Go sink heuristics — `config` — shipped (P10)
 

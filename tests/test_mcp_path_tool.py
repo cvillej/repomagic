@@ -71,6 +71,20 @@ CHI_FILES = [
 ]
 CHI_FIXTURE_ROOT = Path("eval/fixtures/chi-sqlx-slice")
 
+R4_REPO = "eval/fixtures/r4-spring-slice"
+R4_FILES = [
+    "src/main/java/io/github/raeperd/realworld/application/article/ArticleRestController.java",
+    "src/main/java/io/github/raeperd/realworld/domain/article/ArticleService.java",
+    "src/main/java/io/github/raeperd/realworld/domain/article/ArticleRepository.java",
+    "src/main/java/io/github/raeperd/realworld/domain/article/Article.java",
+    "src/main/java/io/github/raeperd/realworld/application/user/UserRestController.java",
+    "src/main/java/io/github/raeperd/realworld/domain/user/UserService.java",
+    "src/main/java/io/github/raeperd/realworld/domain/user/UserRepository.java",
+    "src/main/java/io/github/raeperd/realworld/domain/user/User.java",
+    "src/main/java/io/github/raeperd/realworld/domain/user/Email.java",
+]
+R4_FIXTURE_ROOT = Path("eval/fixtures/r4-spring-slice")
+
 
 @pytest.fixture
 def control_index() -> GraphIndex:
@@ -528,4 +542,92 @@ def test_r1_config_path_hit_clean_mcp(r1_config_index: GraphIndex) -> None:
     for hop in path.hops:
         assert hop.confidence == Confidence.CONFIDENT
         assert hop.method != ResolutionMethod.NAME_HEURISTIC
+
+
+@pytest.fixture
+def r4_spring_index() -> GraphIndex:
+    sources = [(path, (R4_FIXTURE_ROOT / path).read_bytes()) for path in R4_FILES]
+    return load_graph_index(R4_REPO, java_files=sources)
+
+
+def test_r4_create_path_hit_clean(r4_spring_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R4_REPO,
+        entry=SymbolRef(
+            qualified_name=(
+                "io.github.raeperd.realworld.application.article."
+                "ArticleRestController.postArticle"
+            ),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r4_spring_index, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 2
+    hop_targets = [hop.to.symbol for hop in best_path.hops]
+    assert "createNewArticle" in (hop_targets[0] or "")
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "save" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "deleteArticleBySlug" not in hop.to.symbol
+                assert "getArticleBySlug" not in hop.to.symbol
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "ArticleService" in (item.note or "") or "ArticleRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []
+
+
+def test_r4_login_path_hit_clean(r4_spring_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R4_REPO,
+        entry=SymbolRef(
+            qualified_name=(
+                "io.github.raeperd.realworld.application.user.UserRestController.loginUser"
+            ),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r4_spring_index, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 2
+    hop_targets = [hop.to.symbol for hop in best_path.hops]
+    assert "login" in (hop_targets[0] or "")
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+    assert best_path.sink.location.symbol is not None
+    assert "findFirstByEmail" in best_path.sink.location.symbol
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "signUp" not in hop.to.symbol
+
+    interface_unresolved = [
+        item
+        for item in result.unresolved
+        if "UserService" in (item.note or "") or "UserRepository" in (item.note or "")
+    ]
+    assert interface_unresolved == []
 

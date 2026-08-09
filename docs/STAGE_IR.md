@@ -573,6 +573,7 @@ Name-only matches across packages without import proof must use `method: name_he
 | P3 scopes 19–21 | ~~Import-aware R2 edges~~ (scope 19), ~~entry/sink labels~~ (scope 20), ~~MCP query + server~~ (scope 21: [`src/repomagic/query/`](../src/repomagic/query/), [`src/repomagic/mcp/server.py`](../src/repomagic/mcp/server.py)) |
 | ~~P3 scope 25~~ | ~~Hypothesis `name_heuristic` edges~~ → [`src/repomagic/stages/go/resolve.py`](../src/repomagic/stages/go/resolve.py) |
 | ~~P4~~ | ~~FastAPI / Python extract types~~ → [`src/repomagic/stages/python/`](../src/repomagic/stages/python/) |
+| ~~P18~~ | ~~Java / Spring extract + resolve~~ → [`src/repomagic/stages/java/`](../src/repomagic/stages/java/); constructor `FieldBinding` in [`wiring.py`](../src/repomagic/stages/java/wiring.py) |
 | ~~H2~~ | ~~Graph persistence schema, Postgres product inventory~~ → [GRAPH_SCHEMA.md](./GRAPH_SCHEMA.md), [INVENTORY_SCHEMA.md](./INVENTORY_SCHEMA.md) |
 | Later | Barium enrichment, numeric confidence scores, JSON Schema files (cut from P13) |
 
@@ -592,6 +593,10 @@ Implementers of Parse, Extract, and Resolve stubs can:
 ---
 
 ## Changelog
+
+### 0.2.5
+
+- P18 scope 956: Java Spring constructor `FieldBinding` in [`src/repomagic/stages/java/wiring.py`](../src/repomagic/stages/java/wiring.py); resolve consults bindings for interface-typed fields; R4 path proof — [P18_PATH_FIDELITY.md](./P18_PATH_FIDELITY.md).
 
 ### 0.2.4
 

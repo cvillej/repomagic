@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from repomagic.query import load_graph_index
+from repomagic.query import GraphIndex, load_graph_index
 from repomagic.repos.collect import collect_java_files, detect_language
 from repomagic.stages import Confidence, ResolutionMethod, run_java_pipeline
 
@@ -53,6 +53,10 @@ import com.other.ArticleService;
 
 public class ArticleRestController {
     private final ArticleService articleService;
+
+    public ArticleRestController(ArticleService articleService) {
+        this.articleService = articleService;
+    }
 
     public void postArticle() {
         articleService.createNewArticle();
@@ -172,6 +176,60 @@ def test_java_extract_emits_field_symbols() -> None:
     assert field_symbols[0].qualified_name == "ArticleService"
     method = next(symbol for symbol in bundle.symbols if symbol.name == "postArticle")
     assert method.receiver == "ArticleRestController"
+
+
+def test_java_field_bindings_from_constructor() -> None:
+    files = [
+        ("com/example/ArticleRestController.java", FIELD_CONTROLLER_SOURCE),
+        ("com/other/ArticleService.java", FIELD_SERVICE_SOURCE),
+    ]
+    _, bundle, _ = run_java_pipeline(REPO_KEY, files)
+    binding = next(
+        item
+        for item in bundle.field_bindings
+        if item.owner_type == "ArticleRestController" and item.field_name == "articleService"
+    )
+    assert binding.concrete_type == "ArticleService"
+    assert binding.evidence.note.startswith("Spring constructor wiring")
+
+
+R4_REPO = "eval/fixtures/r4-spring-slice"
+R4_FIXTURE_ROOT = Path("eval/fixtures/r4-spring-slice")
+R4_FILES = [
+    "src/main/java/io/github/raeperd/realworld/application/article/ArticleRestController.java",
+    "src/main/java/io/github/raeperd/realworld/domain/article/ArticleService.java",
+    "src/main/java/io/github/raeperd/realworld/domain/article/ArticleRepository.java",
+    "src/main/java/io/github/raeperd/realworld/domain/article/Article.java",
+    "src/main/java/io/github/raeperd/realworld/application/user/UserRestController.java",
+    "src/main/java/io/github/raeperd/realworld/domain/user/UserService.java",
+    "src/main/java/io/github/raeperd/realworld/domain/user/UserRepository.java",
+    "src/main/java/io/github/raeperd/realworld/domain/user/User.java",
+    "src/main/java/io/github/raeperd/realworld/domain/user/Email.java",
+]
+
+
+@pytest.fixture
+def r4_spring_index() -> GraphIndex:
+    sources = [(path, (R4_FIXTURE_ROOT / path).read_bytes()) for path in R4_FILES]
+    return load_graph_index(R4_REPO, java_files=sources)
+
+
+def test_r4_field_bindings_emitted() -> None:
+    sources = [(path, (R4_FIXTURE_ROOT / path).read_bytes()) for path in R4_FILES]
+    _, bundle, _ = run_java_pipeline(R4_REPO, sources)
+    bindings = bundle.field_bindings
+    assert any(
+        item.owner_type == "ArticleRestController" and item.field_name == "articleService"
+        for item in bindings
+    )
+    assert any(
+        item.owner_type == "ArticleService" and item.field_name == "articleRepository"
+        for item in bindings
+    )
+    assert any(
+        item.owner_type == "UserRestController" and item.field_name == "userService"
+        for item in bindings
+    )
 
 
 def test_collect_java_files(java_fixture_dir: Path) -> None:

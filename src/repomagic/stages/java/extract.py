@@ -24,7 +24,7 @@ from repomagic.stages.java.packages import (
     qualified_method_name,
     repo_root_from_key,
 )
-from repomagic.stages.java.wiring import build_dependency_bindings
+from repomagic.stages.java.wiring import build_field_bindings
 
 
 def _line_number(node: Node) -> int:
@@ -365,8 +365,13 @@ class JavaExtractor:
             entry_candidates=entry_candidates,
             sink_candidates=sink_candidates,
         )
-        dependency_bindings = build_dependency_bindings(self._repo_key, parse_units, preliminary)
-        return preliminary.model_copy(update={"dependency_bindings": dependency_bindings})
+        field_bindings = build_field_bindings(
+            self._repo_key,
+            parse_units,
+            preliminary,
+            ast_store=self._ast_store,
+        )
+        return preliminary.model_copy(update={"field_bindings": field_bindings})
 
 
 def _file_stem(file_path: str) -> str:

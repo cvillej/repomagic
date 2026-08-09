@@ -6,8 +6,8 @@ Single map of **shipped** vs **H1 conveyor** vs **killed** work. Authoritative o
 
 Multi-language product complete on the H1 conveyor:
 
-1. **P14** — multi-lang endgame plan + suite lock-in (R4–R6 pins, conveyor reshape)
-2. **P18** — Java language pack + Spring RealWorld (R4)
+1. ~~**P14** — multi-lang endgame plan + suite lock-in (R4–R6 pins, conveyor reshape)~~ **Shipped**
+2. ~~**P18** — Java language pack + Spring RealWorld (R4)~~ **Shipped**
 3. **P19** — TypeScript/JavaScript pack (R5 TS + R6 classic JS; name-collision)
 4. **P16** — incremental Zoekt indexing
 5. **P17** — cross-repo / commit-aware Zoekt search
@@ -20,7 +20,7 @@ Then **`next` → idle**. H3-vision remains strategic north star (not on conveyo
 |----------|---------------|------------|--------|
 | Go | Shipped (P3, P7, P9) | R2, R3 | **Product-proven** on fixtures |
 | Python | Shipped (P4, P10) | R1 | **Product-proven** on fixtures |
-| Java | Not yet | R4 (pinned) | **Planned — P18** |
+| Java | Shipped (P18) | R4 (pinned) | **Product-proven** on `r4-spring-slice` |
 | TypeScript | Not yet | R5 (pinned) | **Planned — P19** |
 | JavaScript | Not yet | R6 (pinned, classic Express era) | **Planned — P19** |
 
@@ -33,19 +33,19 @@ Then **`next` → idle**. H3-vision remains strategic north star (not on conveyo
 | P8–P11 | Docs hygiene, R2 delete/R3 Get, config pack, eval harness |
 | P12 | Zoekt operator hardening — [P12_ZOEKT_HARDENING.md](./P12_ZOEKT_HARDENING.md) |
 | P13 | Inventory MCP extensions — [P13_INVENTORY_GRAPH_EXTENSIONS.md](./P13_INVENTORY_GRAPH_EXTENSIONS.md) |
+| P14 | Multi-lang endgame plan + R4–R6 lock — [P14_MULTILANG_ENDGAME.md](./P14_MULTILANG_ENDGAME.md) |
 | P15 | Dev harness loop — [DEV_HARNESS_LOOP.md](./DEV_HARNESS_LOOP.md) |
+| P18 | Java stages + Spring pack + R4 suite-ready — [P18_PATH_FIDELITY.md](./P18_PATH_FIDELITY.md) |
 
 ## H1 conveyor (remaining)
 
 | Pitch | Work |
 |-------|------|
-| **P14** | Lock R4–R6; reshape pitches P18/P19; kill barium; docs — [P14_MULTILANG_ENDGAME.md](./P14_MULTILANG_ENDGAME.md) |
-| **P18** | Java stages + Spring pack + R4 suite-ready |
 | **P19** | TS/JS stages + Express pack + R5/R6 + name-collision |
 | **P16** | Incremental Zoekt |
 | **P17** | Cross-repo / commit-aware Zoekt |
 
-Conveyor: **P14 → P18 → P19 → P16 → P17**.
+Conveyor: **P14 → P18 → P19 → P16 → P17** (P14 and P18 complete).
 
 ## Killed / out of plan
 
@@ -62,5 +62,5 @@ Conveyor: **P14 → P18 → P19 → P16 → P17**.
 
 ## Suite instrument
 
-- R1–R3: ready-for-scoring + product-proven on fixtures — [EVALUATION_CASES.md](./EVALUATION_CASES.md)
-- R4–R6: **pinned** (suite 0.3.0); hand-labels and harness cases ship in P18/P19
+- R1–R4: ready-for-scoring + product-proven on fixtures — [EVALUATION_CASES.md](./EVALUATION_CASES.md)
+- R5–R6: **pinned** (suite 0.3.0); hand-labels and harness cases ship in P19
