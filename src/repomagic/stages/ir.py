@@ -245,4 +245,4 @@ class ResolveResult(BaseModel):
 
 
 # Literal aliases for type hints in protocols
-LanguageId = Literal["go", "python"]
+LanguageId = Literal["go", "python", "java"]

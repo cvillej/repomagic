@@ -2,7 +2,7 @@
 
 from repomagic.query.context import QueryContext, RepoContextError, resolve_query_context
 from repomagic.query.graph import GraphIndex
-from repomagic.query.loader import collect_go_files, collect_python_files, load_graph_index
+from repomagic.query.loader import collect_go_files, collect_java_files, collect_python_files, load_graph_index
 from repomagic.query.neighbors import query_callees, query_callers
 from repomagic.query.path import query_path
 from repomagic.query.errors import SymbolRefError
@@ -14,6 +14,7 @@ __all__ = [
     "RepoContextError",
     "SymbolRefError",
     "collect_go_files",
+    "collect_java_files",
     "collect_python_files",
     "load_graph_index",
     "query_callees",

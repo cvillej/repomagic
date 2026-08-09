@@ -1,0 +1,143 @@
+"""Java parse/extract/resolve pipeline and dispatch tests."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from repomagic.query import load_graph_index
+from repomagic.repos.collect import collect_java_files, detect_language
+from repomagic.stages import Confidence, ResolutionMethod, run_java_pipeline
+
+REPO_KEY = "java-fixture"
+
+SAME_FILE_SOURCE = b"""\
+package com.example;
+
+public class Main {
+    void run() {
+        helper();
+    }
+
+    void helper() {
+    }
+}
+"""
+
+IMPORT_MAIN_SOURCE = b"""\
+package com.example;
+
+import com.other.Helper;
+
+public class Main {
+    void run() {
+        Helper.process();
+    }
+}
+"""
+
+IMPORT_HELPER_SOURCE = b"""\
+package com.other;
+
+public class Helper {
+    void process() {
+    }
+}
+"""
+
+
+@pytest.fixture
+def java_fixture_dir(tmp_path: Path) -> Path:
+    root = tmp_path / REPO_KEY
+    (root / "com/example").mkdir(parents=True)
+    (root / "com/other").mkdir(parents=True)
+    (root / "com/example/Main.java").write_bytes(SAME_FILE_SOURCE)
+    return root
+
+
+@pytest.fixture
+def java_import_fixture_dir(tmp_path: Path) -> Path:
+    root = tmp_path / REPO_KEY
+    (root / "com/example").mkdir(parents=True)
+    (root / "com/other").mkdir(parents=True)
+    (root / "com/example/Main.java").write_bytes(IMPORT_MAIN_SOURCE)
+    (root / "com/other/Helper.java").write_bytes(IMPORT_HELPER_SOURCE)
+    return root
+
+
+def test_java_parse_units_have_language_java() -> None:
+    files = [("Main.java", SAME_FILE_SOURCE)]
+    parse_units, _, _ = run_java_pipeline(REPO_KEY, files)
+    assert len(parse_units) == 1
+    assert parse_units[0].language == "java"
+
+
+def test_java_extract_finds_methods_and_call_sites() -> None:
+    files = [("com/example/Main.java", SAME_FILE_SOURCE)]
+    _, bundle, _ = run_java_pipeline(REPO_KEY, files)
+    method_names = {symbol.name for symbol in bundle.symbols}
+    assert method_names == {"run", "helper"}
+    assert any(call.callee_name == "helper" for call in bundle.call_sites)
+
+
+def test_java_resolve_same_file_edge() -> None:
+    files = [("com/example/Main.java", SAME_FILE_SOURCE)]
+    _, bundle, result = run_java_pipeline(REPO_KEY, files)
+    run_symbol = next(symbol for symbol in bundle.symbols if symbol.name == "run")
+    helper_symbol = next(symbol for symbol in bundle.symbols if symbol.name == "helper")
+    edge = next(
+        resolved
+        for resolved in result.edges
+        if resolved.from_symbol_id == run_symbol.id
+        and resolved.to_symbol_id == helper_symbol.id
+    )
+    assert edge.confidence == Confidence.CONFIDENT
+    assert edge.method == ResolutionMethod.SAME_FILE_AST
+
+
+def test_java_resolve_import_qualified_edge() -> None:
+    files = [
+        ("com/example/Main.java", IMPORT_MAIN_SOURCE),
+        ("com/other/Helper.java", IMPORT_HELPER_SOURCE),
+    ]
+    _, bundle, result = run_java_pipeline(REPO_KEY, files)
+    run_symbol = next(symbol for symbol in bundle.symbols if symbol.name == "run")
+    process_symbol = next(
+        symbol for symbol in bundle.symbols if symbol.qualified_name.endswith("Helper.process")
+    )
+    edge = next(
+        resolved
+        for resolved in result.edges
+        if resolved.from_symbol_id == run_symbol.id
+        and resolved.to_symbol_id == process_symbol.id
+    )
+    assert edge.confidence == Confidence.CONFIDENT
+    assert edge.method == ResolutionMethod.IMPORT_RESOLVED
+
+
+def test_collect_java_files(java_fixture_dir: Path) -> None:
+    files = collect_java_files(REPO_KEY, repo_root=java_fixture_dir.parent)
+    paths = {path for path, _ in files}
+    assert "com/example/Main.java" in paths
+
+
+def test_detect_language_java(java_fixture_dir: Path) -> None:
+    language = detect_language(
+        go_files=None,
+        py_files=None,
+        java_files=None,
+        repo_key=REPO_KEY,
+        repo_root=java_fixture_dir.parent,
+    )
+    assert language == "java"
+
+
+def test_load_graph_index_java_files(java_import_fixture_dir: Path) -> None:
+    sources = [
+        ("com/example/Main.java", IMPORT_MAIN_SOURCE),
+        ("com/other/Helper.java", IMPORT_HELPER_SOURCE),
+    ]
+    index = load_graph_index(REPO_KEY, repo_root=java_import_fixture_dir.parent, java_files=sources)
+    assert len(index.symbols_by_id) >= 2
+    assert sum(len(edges) for edges in index.outgoing.values()) >= 1

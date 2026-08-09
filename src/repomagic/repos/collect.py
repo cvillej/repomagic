@@ -59,10 +59,33 @@ def collect_python_files(
     return files
 
 
+def collect_java_files(
+    repo_key: str,
+    *,
+    repo_root: Path | None = None,
+) -> list[tuple[str, bytes]]:
+    """Collect repo-relative Java source files under a repo key or path."""
+    root = repo_root if repo_root is not None else find_repo_root()
+    resolved = repo_path(repo_key, repo_root=root)
+    if not resolved.is_dir():
+        msg = f"Repo path does not exist: {resolved}"
+        raise FileNotFoundError(msg)
+
+    files: list[tuple[str, bytes]] = []
+    for path in sorted(resolved.rglob("*.java")):
+        rel = path.relative_to(resolved).as_posix()
+        files.append((rel, path.read_bytes()))
+    if not files:
+        msg = f"No Java files found under {resolved}"
+        raise FileNotFoundError(msg)
+    return files
+
+
 def detect_language(
     *,
     go_files: list[tuple[str, bytes]] | None,
     py_files: list[tuple[str, bytes]] | None,
+    java_files: list[tuple[str, bytes]] | None,
     repo_key: str,
     repo_root: Path | None,
 ) -> str:
@@ -70,12 +93,16 @@ def detect_language(
         return "go"
     if py_files is not None:
         return "python"
+    if java_files is not None:
+        return "java"
     resolved = repo_path(repo_key, repo_root=repo_root)
     if any(resolved.rglob("*.go")):
         return "go"
     if any(resolved.rglob("*.py")):
         return "python"
-    msg = f"No Go or Python files found under {resolved}"
+    if any(resolved.rglob("*.java")):
+        return "java"
+    msg = f"No Go, Python, or Java files found under {resolved}"
     raise FileNotFoundError(msg)
 
 
@@ -88,9 +115,12 @@ def collect_repo_sources(
     language = detect_language(
         go_files=None,
         py_files=None,
+        java_files=None,
         repo_key=repo_key,
         repo_root=repo_root,
     )
     if language == "go":
         return language, collect_go_files(repo_key, repo_root=repo_root)
-    return language, collect_python_files(repo_key, repo_root=repo_root)
+    if language == "python":
+        return language, collect_python_files(repo_key, repo_root=repo_root)
+    return language, collect_java_files(repo_key, repo_root=repo_root)

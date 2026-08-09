@@ -21,6 +21,7 @@ from repomagic.inventory.writers import (
 from repomagic.repos.collect import collect_repo_sources, repo_path
 from repomagic.stages.go.pipeline import run_go_pipeline
 from repomagic.stages.ir import ExtractBundle, ParseUnit, ResolveResult
+from repomagic.stages.java.pipeline import run_java_pipeline
 from repomagic.stages.python.pipeline import run_python_pipeline
 
 
@@ -54,7 +55,9 @@ def _run_pipeline(
 ) -> tuple[list[ParseUnit], ExtractBundle, ResolveResult]:
     if language == "go":
         return run_go_pipeline(repo_key, sources)
-    return run_python_pipeline(repo_key, sources)
+    if language == "python":
+        return run_python_pipeline(repo_key, sources)
+    return run_java_pipeline(repo_key, sources)
 
 
 def ingest_repo(

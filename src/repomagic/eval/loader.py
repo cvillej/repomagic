@@ -42,7 +42,7 @@ class FixtureSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     repo_key: str
-    language: Literal["go", "python"]
+    language: Literal["go", "python", "java"]
     files: list[str] = Field(min_length=1)
 
 

@@ -21,9 +21,10 @@ When the user asks what work is next, project status, what to work on, or simila
    - Run that activate command immediately (bet was already decided; this only unlocks it).
    - Run `uv run repomagic-shapeup next` again.
    - Then answer the user.
+   - **Also applies under Cursor Plan mode.** Do not defer unlock to implementation. Plan mode’s “no non-readonly tools” default does **not** block `cycle activate` or re-running `next`. Still never auto-`bet place` in plan mode.
 
 4. **If Mode is `place_bet`:**
-   - Do **not** run `bet place` unless the user explicitly asks.
+   - Do **not** run `bet place` unless the user explicitly asks (including in Plan mode).
    - Tell them the work and that a betting-table decision is still required.
 
 5. **User-facing answer (required):**
