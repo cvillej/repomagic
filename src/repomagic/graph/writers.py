@@ -5,7 +5,7 @@ from __future__ import annotations
 from neo4j import Session
 from sqlalchemy.orm import Session as OrmSession
 
-from repomagic.graph.ids import make_edge_id
+from repomagic.graph.ids import make_edge_id, make_imports_edge_id
 from repomagic.provenance.models import (
     EdgeConfidence,
     Evidence,
@@ -20,12 +20,16 @@ from repomagic.provenance.models import (
 from repomagic.stages.ir import (
     Confidence,
     EntryCandidate,
+    Import,
     ResolutionMethod,
     ResolveResult,
     SinkCandidate,
     Symbol,
     UnresolvedReason,
 )
+
+IMPORT_CONFIDENCE = "confident"
+IMPORT_METHOD = "extract_decl"
 
 UPSERT_SYMBOL = """
 MERGE (s:Symbol {repo_id: $repo_id, symbol_id: $symbol_id})
@@ -51,6 +55,31 @@ SET r.repo_id = $repo_id,
     r.index_run_id = $index_run_id,
     r.evidence_id = $evidence_id,
     r.call_site_id = $call_site_id,
+    r.confidence = $confidence,
+    r.method = $method
+"""
+
+UPSERT_FILE = """
+MERGE (f:File {repo_id: $repo_id, path: $path})
+SET f.index_run_id = $index_run_id,
+    f.language = $language
+"""
+
+UPSERT_PACKAGE = """
+MERGE (p:Package {repo_id: $repo_id, module_path: $module_path})
+SET p.index_run_id = $index_run_id
+"""
+
+CREATE_IMPORTS = """
+MATCH (f:File {repo_id: $repo_id, path: $file_path})
+MATCH (p:Package {repo_id: $repo_id, module_path: $module_path})
+CREATE (f)-[r:IMPORTS {edge_id: $edge_id}]->(p)
+SET r.repo_id = $repo_id,
+    r.index_run_id = $index_run_id,
+    r.import_id = $import_id,
+    r.alias = $alias,
+    r.is_dot = $is_dot,
+    r.is_blank = $is_blank,
     r.confidence = $confidence,
     r.method = $method
 """
@@ -118,6 +147,55 @@ def _upsert_symbols(
         )
 
 
+def _write_imports(
+    session: Session,
+    *,
+    repo_id: int,
+    index_run_id: int,
+    imports: list[Import],
+    file_languages: dict[str, str] | None = None,
+) -> None:
+    if not imports:
+        return
+
+    languages = file_languages or {}
+    file_paths = {imp.file for imp in imports}
+    module_paths = {imp.imported_path for imp in imports}
+
+    for path in sorted(file_paths):
+        session.run(
+            UPSERT_FILE,
+            repo_id=repo_id,
+            path=path,
+            index_run_id=index_run_id,
+            language=languages.get(path),
+        )
+
+    for module_path in sorted(module_paths):
+        session.run(
+            UPSERT_PACKAGE,
+            repo_id=repo_id,
+            module_path=module_path,
+            index_run_id=index_run_id,
+        )
+
+    for imp in imports:
+        session.run(
+            CREATE_IMPORTS,
+            repo_id=repo_id,
+            index_run_id=index_run_id,
+            file_path=imp.file,
+            module_path=imp.imported_path,
+            edge_id=make_imports_edge_id(repo_id, index_run_id, imp.id),
+            import_id=imp.id,
+            alias=imp.alias,
+            is_dot=imp.is_dot,
+            is_blank=imp.is_blank,
+            confidence=IMPORT_CONFIDENCE,
+            method=IMPORT_METHOD,
+        )
+
+
 def write_structure_run(
     neo4j: Session,
     provenance: OrmSession,
@@ -128,11 +206,14 @@ def write_structure_run(
     entry_candidates: list[EntryCandidate],
     sink_candidates: list[SinkCandidate],
     resolve_result: ResolveResult,
+    imports: list[Import] | None = None,
+    file_languages: dict[str, str] | None = None,
 ) -> None:
     """Persist one index run's structure to provenance and Neo4j.
 
     Write order: upsert symbols, insert evidence rows, create CALLS relationships,
-    then insert unresolved rows. Caller owns the provenance transaction boundary.
+    insert unresolved rows, then upsert File/Package nodes and IMPORTS relationships.
+    Caller owns the provenance transaction boundary.
     """
     entry_ids, sink_kinds = _entry_sink_maps(entry_candidates, sink_candidates)
     _upsert_symbols(
@@ -196,9 +277,38 @@ def write_structure_run(
             )
         )
 
+    _write_imports(
+        neo4j,
+        repo_id=repo_id,
+        index_run_id=index_run_id,
+        imports=imports or [],
+        file_languages=file_languages,
+    )
+
 
 def delete_repo_structure(session: Session, repo_id: int) -> None:
     """Remove all structure nodes and relationships for a repo partition."""
+    session.run(
+        """
+        MATCH ()-[r:IMPORTS {repo_id: $repo_id}]-()
+        DELETE r
+        """,
+        repo_id=repo_id,
+    )
+    session.run(
+        """
+        MATCH (f:File {repo_id: $repo_id})
+        DELETE f
+        """,
+        repo_id=repo_id,
+    )
+    session.run(
+        """
+        MATCH (p:Package {repo_id: $repo_id})
+        DELETE p
+        """,
+        repo_id=repo_id,
+    )
     session.run(
         """
         MATCH ()-[r:CALLS {repo_id: $repo_id}]-()

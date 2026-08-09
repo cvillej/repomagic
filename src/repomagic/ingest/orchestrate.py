@@ -120,6 +120,8 @@ def ingest_repo(
             entry_candidates=bundle.entry_candidates,
             sink_candidates=bundle.sink_candidates,
             resolve_result=resolve_result,
+            imports=bundle.imports,
+            file_languages={ingest.path: ingest.language for ingest in file_ingests},
         )
 
         finish_index_run(
@@ -131,6 +133,7 @@ def ingest_repo(
                 "files": len(file_ids),
                 "symbols": len(bundle.symbols),
                 "edges": len(resolve_result.edges),
+                "imports": len(bundle.imports),
             },
         )
 

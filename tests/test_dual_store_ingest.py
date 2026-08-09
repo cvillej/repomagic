@@ -148,7 +148,7 @@ def test_dual_store_ingest_same_file_chain(
     index_run = inventory_session.get(IndexRun, result.index_run_id)
     assert index_run is not None
     assert index_run.status == IndexRunStatus.SUCCEEDED
-    assert index_run.stats == {"files": 1, "symbols": 3, "edges": 2}
+    assert index_run.stats == {"files": 1, "symbols": 3, "edges": 2, "imports": 0}
 
     _assert_same_file_chain_inventory(
         inventory_session,

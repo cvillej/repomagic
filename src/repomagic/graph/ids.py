@@ -14,3 +14,12 @@ def make_edge_id(
     return (
         f"edge:{repo_id}:{index_run_id}:{from_symbol_id}:{to_symbol_id}:{call_site_id}"
     )
+
+
+def make_imports_edge_id(
+    repo_id: int,
+    index_run_id: int,
+    import_id: str,
+) -> str:
+    """Return deterministic edge id for an import declaration within an index run."""
+    return f"imports:{repo_id}:{index_run_id}:{import_id}"
