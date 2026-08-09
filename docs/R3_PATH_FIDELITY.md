@@ -37,7 +37,7 @@ Entry/sink **labels** for Chi handler + sqlx sink live in [`tests/test_chi_sqlx_
 | Repository | `BookRepository` interface + `bookRepository` impl calling store |
 | DB sink | `Store.InsertBook` / `QueryRowContext` |
 | must_not pressure | `entBookCreate` stub in handler (not on Create path) |
-| Get/Read | **Absent** — cut to P9 (see below) |
+| Get/Read | Shipped via P9 — see [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) |
 
 Wiring uses local interfaces (`BookCreator`, `BookWriter`) and `FieldBinding` resolution across handler → usecase → repository → store.
 
@@ -45,10 +45,10 @@ Wiring uses local interfaces (`BookCreator`, `BookWriter`) and `FieldBinding` re
 
 | Item | Disposition |
 |------|-------------|
-| Get/Read path (`r3-http-book-get-store`) | **Cut** — **P9**; contract in [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md); suite case remains hand-labeled until product-proven |
+| Get/Read path (`r3-http-book-get-store`) | **Shipped** — P9; contract in [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md); product-proven on chi-sqlx-slice |
 | Config-sink pack | **Cut** — separate pitch **P10** |
 | Pinned full go8 smoke | **Cut** |
-| R2 delete path case | **Cut** — **P9**; see [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) |
+| R2 delete path case | **Shipped** — P9; see [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md) |
 | R2 config path case | **Cut** — **P10** |
 
 Suite case `r3-http-resource-store` (pinned go8) is the labeled suite analogue for Create; product proof is on chi-sqlx-slice only. Full labeled-vs-proven matrix: [EVALUATION_CASES.md](./EVALUATION_CASES.md) § Labeled vs product-proven.
@@ -61,7 +61,7 @@ Barium; production Zoekt hardening; incremental/1000-repo; name-collision suite;
 
 - In-memory MCP `path` hit+clean for chi-sqlx Create→…→sqlx insert
 - Same via Neo4j after `ingest_repo` on the fixture
-- Get/Read explicitly cut (deferred to P9)
+- Get/Read shipped via P9 (see [P9_PATH_FIDELITY.md](./P9_PATH_FIDELITY.md))
 - MVP/ARCHITECTURE cleared of “R3 labels only / cut from P6” language
 
 ## Related
