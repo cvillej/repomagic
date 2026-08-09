@@ -23,6 +23,7 @@ from repomagic.stages.go.pipeline import run_go_pipeline
 from repomagic.stages.ir import ExtractBundle, ParseUnit, ResolveResult
 from repomagic.stages.java.pipeline import run_java_pipeline
 from repomagic.stages.python.pipeline import run_python_pipeline
+from repomagic.stages.typescript.pipeline import run_typescript_pipeline
 
 
 @dataclass(frozen=True)
@@ -57,7 +58,9 @@ def _run_pipeline(
         return run_go_pipeline(repo_key, sources)
     if language == "python":
         return run_python_pipeline(repo_key, sources)
-    return run_java_pipeline(repo_key, sources)
+    if language == "java":
+        return run_java_pipeline(repo_key, sources)
+    return run_typescript_pipeline(repo_key, sources)
 
 
 def ingest_repo(

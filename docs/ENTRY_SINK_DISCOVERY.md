@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define how **entry points** and **sinks** are discovered, classified, and labeled in v0 of the thin path tracer. Discovery model shaped in P3 scope 17; Go label wiring shipped in scope 20 ([`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py)); Python/FastAPI labels shipped in P4 ([`src/repomagic/stages/python/labels.py`](../src/repomagic/stages/python/labels.py)); Java/Spring labels shipped in P18 ([`src/repomagic/stages/java/labels.py`](../src/repomagic/stages/java/labels.py)).
+Define how **entry points** and **sinks** are discovered, classified, and labeled in v0 of the thin path tracer. Discovery model shaped in P3 scope 17; Go label wiring shipped in scope 20 ([`src/repomagic/stages/go/labels.py`](../src/repomagic/stages/go/labels.py)); Python/FastAPI labels shipped in P4 ([`src/repomagic/stages/python/labels.py`](../src/repomagic/stages/python/labels.py)); Java/Spring labels shipped in P18 ([`src/repomagic/stages/java/labels.py`](../src/repomagic/stages/java/labels.py)); TypeScript/Express labels shipped in P19 ([`src/repomagic/stages/typescript/labels.py`](../src/repomagic/stages/typescript/labels.py)).
 
 **Heuristic tables below distinguish:**
 
@@ -13,7 +13,7 @@ Define how **entry points** and **sinks** are discovered, classified, and labele
 | **Cut / deferred** | Intentionally not in v0 product Extract (separate pitch) |
 | **Harness-only** | Injected during eval scoring; never product runtime |
 
-Proof tests: [`tests/test_r2_entry_sink_labels.py`](../tests/test_r2_entry_sink_labels.py), [`tests/test_chi_sqlx_labels.py`](../tests/test_chi_sqlx_labels.py), [`tests/test_r1_fastapi_labels.py`](../tests/test_r1_fastapi_labels.py), [`tests/test_spring_entry_sink_labels.py`](../tests/test_spring_entry_sink_labels.py).
+Proof tests: [`tests/test_r2_entry_sink_labels.py`](../tests/test_r2_entry_sink_labels.py), [`tests/test_chi_sqlx_labels.py`](../tests/test_chi_sqlx_labels.py), [`tests/test_r1_fastapi_labels.py`](../tests/test_r1_fastapi_labels.py), [`tests/test_spring_entry_sink_labels.py`](../tests/test_spring_entry_sink_labels.py), [`tests/test_express_entry_sink_labels.py`](../tests/test_express_entry_sink_labels.py).
 
 Related docs: [MVP.md](./MVP.md), [MCP_TOOL_CONTRACT.md](./MCP_TOOL_CONTRACT.md) (`SinkLabel`, `path` tool), [ARCHITECTURE.md](./ARCHITECTURE.md) § Stage boundaries, [EVALUATION_CASES.md](./EVALUATION_CASES.md) (suite labels).
 
@@ -245,6 +245,21 @@ Implemented in [`src/repomagic/stages/java/labels.py`](../src/repomagic/stages/j
 | Heuristic id | Pattern | Discovery confidence | Notes |
 |--------------|---------|----------------------|-------|
 | `spring_data_repository_method` | Interface extending `Repository` / `CrudRepository` / `JpaRepository` with `save`, `saveAll`, `delete*`, `find*`, `exists*`, or `count*` methods | confident | R4 `ArticleRepository.save`, `UserRepository.findFirstByEmail` |
+
+### TypeScript / Express entry heuristics — shipped (P19)
+
+Implemented in [`src/repomagic/stages/typescript/labels.py`](../src/repomagic/stages/typescript/labels.py).
+
+| Heuristic id | Pattern | Discovery confidence | Notes |
+|--------------|---------|----------------------|-------|
+| `express_router_method` | `router`/`app` `.get`/`.post`/`.put`/`.delete`/`.patch` route registration with handler callback | confident | R5 `postArticleHandler` on `/articles` |
+
+### TypeScript / Express sink heuristics — `db` — shipped (P19)
+
+| Heuristic id | Pattern | Discovery confidence | Notes |
+|--------------|---------|----------------------|-------|
+| `prisma_client_method` | `prisma.<model>.create` / `find*` / `update` / `delete` / … | confident | R5 `prisma.article.create` |
+| `mongoose_model_method` | `<instance>.save`, `.remove`, `.find`, … on model instances | confident | R6 `article.save()` |
 
 ### Go sink heuristics — `config` — shipped (P10)
 

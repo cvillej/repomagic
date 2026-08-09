@@ -85,6 +85,23 @@ R4_FILES = [
 ]
 R4_FIXTURE_ROOT = Path("eval/fixtures/r4-spring-slice")
 
+R5_REPO = "eval/fixtures/r5-express-slice"
+R5_FILES = [
+    "src/app/routes/article/article.controller.ts",
+    "src/app/routes/article/article.service.ts",
+    "src/app/routes/decoy/decoy.service.ts",
+    "src/prisma/prisma-client.ts",
+]
+R5_FIXTURE_ROOT = Path("eval/fixtures/r5-express-slice")
+
+R6_REPO = "eval/fixtures/r6-express-slice"
+R6_FILES = [
+    "routes/api/articles.js",
+    "routes/auth.js",
+    "models/Article.js",
+]
+R6_FIXTURE_ROOT = Path("eval/fixtures/r6-express-slice")
+
 
 @pytest.fixture
 def control_index() -> GraphIndex:
@@ -550,6 +567,18 @@ def r4_spring_index() -> GraphIndex:
     return load_graph_index(R4_REPO, java_files=sources)
 
 
+@pytest.fixture
+def r5_express_index() -> GraphIndex:
+    sources = [(path, (R5_FIXTURE_ROOT / path).read_bytes()) for path in R5_FILES]
+    return load_graph_index(R5_REPO, typescript_files=sources)
+
+
+@pytest.fixture
+def r6_express_index() -> GraphIndex:
+    sources = [(path, (R6_FIXTURE_ROOT / path).read_bytes()) for path in R6_FILES]
+    return load_graph_index(R6_REPO, typescript_files=sources)
+
+
 def test_r4_create_path_hit_clean(r4_spring_index: GraphIndex) -> None:
     request = PathRequest(
         repo=R4_REPO,
@@ -630,4 +659,65 @@ def test_r4_login_path_hit_clean(r4_spring_index: GraphIndex) -> None:
         if "UserService" in (item.note or "") or "UserRepository" in (item.note or "")
     ]
     assert interface_unresolved == []
+
+
+def test_r5_create_path_hit_clean(r5_express_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R5_REPO,
+        entry=SymbolRef(
+            location=Location(
+                file="src/app/routes/article/article.controller.ts",
+                start_line=6,
+                symbol="postArticleHandler",
+            ),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r5_express_index, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 1
+    assert "createArticle" in (best_path.hops[0].to.symbol or "")
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+            if hop.to.symbol is not None:
+                assert "decoy" not in hop.to.symbol
+                assert "deleteArticle" not in hop.to.symbol
+
+
+def test_r6_create_path_hit_clean(r6_express_index: GraphIndex) -> None:
+    request = PathRequest(
+        repo=R6_REPO,
+        entry=SymbolRef(
+            location=Location(
+                file="routes/api/articles.js",
+                start_line=6,
+                symbol="postArticleHandler",
+            ),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path(r6_express_index, request)
+
+    assert result.paths
+    best_path = result.paths[0]
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
 

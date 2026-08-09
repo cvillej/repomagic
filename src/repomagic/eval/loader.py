@@ -25,6 +25,9 @@ READY_CASE_IDS = frozenset(
         "r3-http-book-get-store",
         "r4-http-create-article-db",
         "r4-http-login-db",
+        "r5-http-create-article-db",
+        "r5-name-collision-guard",
+        "r6-http-create-article-db",
     }
 )
 
@@ -44,7 +47,7 @@ class FixtureSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     repo_key: str
-    language: Literal["go", "python", "java"]
+    language: Literal["go", "python", "java", "typescript"]
     files: list[str] = Field(min_length=1)
 
 

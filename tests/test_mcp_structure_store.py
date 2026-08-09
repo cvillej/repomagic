@@ -30,6 +30,8 @@ R2_REPO = "eval/fixtures/r2-slice"
 CHI_REPO = "eval/fixtures/chi-sqlx-slice"
 R1_REPO = "eval/fixtures/r1-fastapi-slice"
 R4_REPO = "eval/fixtures/r4-spring-slice"
+R5_REPO = "eval/fixtures/r5-express-slice"
+R6_REPO = "eval/fixtures/r6-express-slice"
 
 
 @pytest.fixture(scope="session")
@@ -142,6 +144,38 @@ def ingested_r4_spring_slice(
     ingest_cleanup.append(result.repo_id)
     inventory_session.flush()
     return str(repo_path(R4_REPO).resolve())
+
+
+@pytest.fixture
+def ingested_r5_express_slice(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingest_cleanup: list[int],
+) -> str:
+    result = ingest_repo(
+        R5_REPO,
+        pg_session=inventory_session,
+        neo4j_session=neo4j_session,
+    )
+    ingest_cleanup.append(result.repo_id)
+    inventory_session.flush()
+    return str(repo_path(R5_REPO).resolve())
+
+
+@pytest.fixture
+def ingested_r6_express_slice(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingest_cleanup: list[int],
+) -> str:
+    result = ingest_repo(
+        R6_REPO,
+        pg_session=inventory_session,
+        neo4j_session=neo4j_session,
+    )
+    ingest_cleanup.append(result.repo_id)
+    inventory_session.flush()
+    return str(repo_path(R6_REPO).resolve())
 
 
 def test_resolve_query_context_uses_indexed_local_path(
@@ -628,3 +662,62 @@ def test_store_r4_login_path_hit_clean(
         if "UserService" in (item.note or "") or "UserRepository" in (item.note or "")
     ]
     assert interface_unresolved == []
+
+
+def test_store_r5_create_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_r5_express_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=R5_REPO,
+        entry=SymbolRef(
+            location=Location(
+                file="src/app/routes/article/article.controller.ts",
+                start_line=6,
+                symbol="postArticleHandler",
+            ),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    best_path = max(result.paths, key=lambda path: len(path.hops))
+    assert len(best_path.hops) >= 1
+    assert best_path.sink is not None
+    assert best_path.sink.kind == SinkKind.DB
+
+    for path in result.paths:
+        for hop in path.hops:
+            assert hop.confidence == Confidence.CONFIDENT
+            assert hop.method != ResolutionMethod.NAME_HEURISTIC
+
+
+def test_store_r6_create_path_hit_clean(
+    inventory_session: OrmSession,
+    neo4j_session: Session,
+    ingested_r6_express_slice: str,
+) -> None:
+    request = PathRequest(
+        repo=R6_REPO,
+        entry=SymbolRef(
+            location=Location(
+                file="routes/api/articles.js",
+                start_line=6,
+                symbol="postArticleHandler",
+            ),
+        ),
+        toward=["db"],
+        include_hypotheses=False,
+        max_hops=16,
+        max_paths=5,
+    )
+    result = query_path_store(neo4j_session, inventory_session, request)
+
+    assert result.paths
+    assert result.paths[0].sink is not None
+    assert result.paths[0].sink.kind == SinkKind.DB

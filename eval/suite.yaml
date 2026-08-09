@@ -295,3 +295,78 @@ cases:
       require_db_sink: true
     must_not_substrings: [signUp]
     partial_ok: false
+
+  - id: r5-http-create-article-db
+    fixture:
+      repo_key: eval/fixtures/r5-express-slice
+      language: typescript
+      files:
+        - src/app/routes/article/article.controller.ts
+        - src/app/routes/article/article.service.ts
+        - src/prisma/prisma-client.ts
+    path:
+      entry:
+        location:
+          file: src/app/routes/article/article.controller.ts
+          start_line: 6
+          symbol: postArticleHandler
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [createArticle]
+      min_hops: 1
+      require_db_sink: true
+    must_not_substrings: [deleteArticle]
+    partial_ok: false
+
+  - id: r5-name-collision-guard
+    fixture:
+      repo_key: eval/fixtures/r5-express-slice
+      language: typescript
+      files:
+        - src/app/routes/article/article.controller.ts
+        - src/app/routes/article/article.service.ts
+        - src/app/routes/decoy/decoy.service.ts
+        - src/prisma/prisma-client.ts
+    path:
+      entry:
+        location:
+          file: src/app/routes/article/article.controller.ts
+          start_line: 6
+          symbol: postArticleHandler
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      symbols: [createArticle]
+      min_hops: 1
+      require_db_sink: true
+    must_not_substrings: [decoy, deleteArticle]
+    partial_ok: false
+
+  - id: r6-http-create-article-db
+    fixture:
+      repo_key: eval/fixtures/r6-express-slice
+      language: typescript
+      files:
+        - routes/api/articles.js
+        - routes/auth.js
+        - models/Article.js
+    path:
+      entry:
+        location:
+          file: routes/api/articles.js
+          start_line: 6
+          symbol: postArticleHandler
+      toward: [db]
+      max_hops: 16
+      max_paths: 5
+      include_hypotheses: false
+    expect:
+      min_hops: 0
+      require_db_sink: true
+    must_not_substrings: [deleteArticleHandler]
+    partial_ok: false

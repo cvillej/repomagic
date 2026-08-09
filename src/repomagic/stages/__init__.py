@@ -25,6 +25,12 @@ from repomagic.stages.resolve import Resolver
 from repomagic.stages.go import GoExtractor, GoParser, GoResolver, SameFileResolver, run_go_pipeline, run_same_file_pipeline
 from repomagic.stages.java import JavaExtractor, JavaParser, JavaResolver, run_java_pipeline
 from repomagic.stages.python import PythonExtractor, PythonParser, PythonResolver, run_python_pipeline
+from repomagic.stages.typescript import (
+    TypeScriptExtractor,
+    TypeScriptParser,
+    TypeScriptResolver,
+    run_typescript_pipeline,
+)
 
 __all__ = [
     "CallSite",
@@ -61,5 +67,9 @@ __all__ = [
     "run_go_pipeline",
     "run_java_pipeline",
     "run_python_pipeline",
+    "run_typescript_pipeline",
     "run_same_file_pipeline",
+    "TypeScriptExtractor",
+    "TypeScriptParser",
+    "TypeScriptResolver",
 ]

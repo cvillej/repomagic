@@ -465,9 +465,8 @@ notes: |
 
 Repos pinned in 0.3.0; R4 ready-for-scoring (P18 scopes 955–956); harness wiring for R5–R6 in P19:
 
-- ~~`r4-http-create-article-db`, `r4-http-login-db`~~ — **ready-for-scoring** (P18 scopes 955–956); product proof on `r4-spring-slice`
-- `r5-http-create-article-db`, `r5-name-collision-guard` (**P19**)
-- `r6-http-create-article-db` (**P19**, JS parity)
+- ~~`r4-http-create-article-db`, `r4-http-login-db`~~ — **ready-for-scoring** (P18); product proof on `r4-spring-slice`
+- ~~`r5-http-create-article-db`, `r5-name-collision-guard`, `r6-http-create-article-db`~~ — **ready-for-scoring** (P19); product proof on `r5-express-slice` / `r6-express-slice`
 
 ---
 
@@ -485,7 +484,7 @@ Repos pinned in 0.3.0; R4 ready-for-scoring (P18 scopes 955–956); harness wiri
 | r3-http-book-get-store | ✓ | ✓ | | ✓ | | | ✓ |
 | ctrl-same-file-chain | | ✓ | | | | | |
 
-Name-collision column empty for R1–R3 scored set — dedicated case scheduled under P19 (`r5-name-collision-guard`).
+Name-collision column filled by `r5-name-collision-guard` (P19 shipped).
 
 ---
 
@@ -529,7 +528,7 @@ Agent runs must follow the **Agent-behavior evaluation protocol** in `EVALUATION
 
 ```text
 suite_version: 0.3.0
-status: R1–R4 ready-for-scoring; R5–R6 repos pinned with labels deferred to P19
+status: R1–R6 ready-for-scoring (14 cases in harness)
 ```
 
 ## Changelog

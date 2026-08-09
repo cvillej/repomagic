@@ -16,11 +16,15 @@ from repomagic.stages.mcpmap import Edge
 
 
 def call_site_location(call_site_id: str) -> Location | None:
-    """Parse ``cs:{file}:{line}`` into an MCP Location."""
+    """Parse ``cs:{file}:{line}`` (optional ``:{callee}`` suffix) into an MCP Location."""
     if not call_site_id.startswith("cs:"):
         return None
     rest = call_site_id.removeprefix("cs:")
-    file_path, line_str = rest.rsplit(":", 1)
+    parts = rest.rsplit(":", 2)
+    if len(parts) == 3 and not parts[2].isdigit():
+        file_path, line_str, _callee = parts
+    else:
+        file_path, line_str = rest.rsplit(":", 1)
     line = int(line_str)
     return Location(file=file_path, start_line=line, end_line=line)
 

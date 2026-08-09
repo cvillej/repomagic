@@ -59,6 +59,29 @@ def collect_python_files(
     return files
 
 
+def collect_typescript_files(
+    repo_key: str,
+    *,
+    repo_root: Path | None = None,
+) -> list[tuple[str, bytes]]:
+    """Collect repo-relative TypeScript/JavaScript source files under a repo key or path."""
+    root = repo_root if repo_root is not None else find_repo_root()
+    resolved = repo_path(repo_key, repo_root=root)
+    if not resolved.is_dir():
+        msg = f"Repo path does not exist: {resolved}"
+        raise FileNotFoundError(msg)
+
+    files: list[tuple[str, bytes]] = []
+    for pattern in ("*.ts", "*.js", "*.tsx", "*.jsx"):
+        for path in sorted(resolved.rglob(pattern)):
+            rel = path.relative_to(resolved).as_posix()
+            files.append((rel, path.read_bytes()))
+    if not files:
+        msg = f"No TypeScript/JavaScript files found under {resolved}"
+        raise FileNotFoundError(msg)
+    return files
+
+
 def collect_java_files(
     repo_key: str,
     *,
@@ -86,6 +109,7 @@ def detect_language(
     go_files: list[tuple[str, bytes]] | None,
     py_files: list[tuple[str, bytes]] | None,
     java_files: list[tuple[str, bytes]] | None,
+    typescript_files: list[tuple[str, bytes]] | None,
     repo_key: str,
     repo_root: Path | None,
 ) -> str:
@@ -95,6 +119,8 @@ def detect_language(
         return "python"
     if java_files is not None:
         return "java"
+    if typescript_files is not None:
+        return "typescript"
     resolved = repo_path(repo_key, repo_root=repo_root)
     if any(resolved.rglob("*.go")):
         return "go"
@@ -102,7 +128,9 @@ def detect_language(
         return "python"
     if any(resolved.rglob("*.java")):
         return "java"
-    msg = f"No Go, Python, or Java files found under {resolved}"
+    if any(resolved.rglob("*.ts")) or any(resolved.rglob("*.js")):
+        return "typescript"
+    msg = f"No Go, Python, Java, or TypeScript/JavaScript files found under {resolved}"
     raise FileNotFoundError(msg)
 
 
@@ -116,6 +144,7 @@ def collect_repo_sources(
         go_files=None,
         py_files=None,
         java_files=None,
+        typescript_files=None,
         repo_key=repo_key,
         repo_root=repo_root,
     )
@@ -123,4 +152,6 @@ def collect_repo_sources(
         return language, collect_go_files(repo_key, repo_root=repo_root)
     if language == "python":
         return language, collect_python_files(repo_key, repo_root=repo_root)
-    return language, collect_java_files(repo_key, repo_root=repo_root)
+    if language == "java":
+        return language, collect_java_files(repo_key, repo_root=repo_root)
+    return language, collect_typescript_files(repo_key, repo_root=repo_root)

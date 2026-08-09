@@ -243,6 +243,7 @@ def test_detect_language_java(java_fixture_dir: Path) -> None:
         go_files=None,
         py_files=None,
         java_files=None,
+        typescript_files=None,
         repo_key=REPO_KEY,
         repo_root=java_fixture_dir.parent,
     )

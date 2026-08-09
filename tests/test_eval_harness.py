@@ -23,7 +23,7 @@ from repomagic.stages.ir import Location
 from repomagic.stages.mcpmap import Edge
 
 
-def test_load_suite_has_nine_ready_cases() -> None:
+def test_load_suite_has_fourteen_ready_cases() -> None:
     suite = load_suite()
     assert isinstance(suite, EvalSuite)
     assert suite.suite_version == "0.3.0"
@@ -33,7 +33,7 @@ def test_load_suite_has_nine_ready_cases() -> None:
 def test_run_suite_all_hit() -> None:
     report = run_suite()
     assert isinstance(report, SuiteReport)
-    assert report.hit_count == 11
+    assert report.hit_count == 14
     assert report.miss_count == 0
     assert report.misleading_count == 0
     assert not report.failed()

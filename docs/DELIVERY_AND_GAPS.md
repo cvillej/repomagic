@@ -21,8 +21,8 @@ Then **`next` → idle**. H3-vision remains strategic north star (not on conveyo
 | Go | Shipped (P3, P7, P9) | R2, R3 | **Product-proven** on fixtures |
 | Python | Shipped (P4, P10) | R1 | **Product-proven** on fixtures |
 | Java | Shipped (P18) | R4 (pinned) | **Product-proven** on `r4-spring-slice` |
-| TypeScript | Not yet | R5 (pinned) | **Planned — P19** |
-| JavaScript | Not yet | R6 (pinned, classic Express era) | **Planned — P19** |
+| TypeScript | **Shipped (P19)** | R5 (pinned) | [`P19_PATH_FIDELITY.md`](./P19_PATH_FIDELITY.md) |
+| JavaScript | **Shipped (P19)** | R6 (pinned) | [`P19_PATH_FIDELITY.md`](./P19_PATH_FIDELITY.md) |
 
 ## Shipped (H1, not reopened)
 
@@ -45,7 +45,7 @@ Then **`next` → idle**. H3-vision remains strategic north star (not on conveyo
 | **P16** | Incremental Zoekt |
 | **P17** | Cross-repo / commit-aware Zoekt |
 
-Conveyor: **P14 → P18 → P19 → P16 → P17** (P14 and P18 complete).
+Conveyor: **P14 → P18 → P19 → P16 → P17** (P14, P18, and P19 complete).
 
 ## Killed / out of plan
 
@@ -63,4 +63,4 @@ Conveyor: **P14 → P18 → P19 → P16 → P17** (P14 and P18 complete).
 ## Suite instrument
 
 - R1–R4: ready-for-scoring + product-proven on fixtures — [EVALUATION_CASES.md](./EVALUATION_CASES.md)
-- R5–R6: **pinned** (suite 0.3.0); hand-labels and harness cases ship in P19
+- R5–R6: **ready-for-scoring** (suite 0.3.0); product proof on fixture slices ([P19_PATH_FIDELITY.md](./P19_PATH_FIDELITY.md))

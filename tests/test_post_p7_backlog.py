@@ -96,8 +96,8 @@ def test_ensure_post_p7_backlog_idempotent(shapeup_session) -> None:
     p18 = svc.get_pitch("P18")
     p19 = svc.get_pitch("P19")
     assert p18 is not None and p19 is not None
-    assert p18.status == PitchStatus.SHAPED
-    assert p19.status == PitchStatus.SHAPED
+    assert p18.status == PitchStatus.DONE
+    assert p19.status in {PitchStatus.SHAPED, PitchStatus.BET}
 
     barium = svc.get_pitch("H3-barium")
     if barium is not None:

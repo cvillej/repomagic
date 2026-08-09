@@ -24,4 +24,6 @@ def build_index(case: EvalCase, repo_root: Path) -> GraphIndex:
         return load_graph_index(case.fixture.repo_key, go_files=sources)
     if language == "python":
         return load_graph_index(case.fixture.repo_key, py_files=sources)
-    return load_graph_index(case.fixture.repo_key, java_files=sources)
+    if language == "java":
+        return load_graph_index(case.fixture.repo_key, java_files=sources)
+    return load_graph_index(case.fixture.repo_key, typescript_files=sources)

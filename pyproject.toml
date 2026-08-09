@@ -19,6 +19,7 @@ dependencies = [
     "typer>=0.15",
     "pyyaml>=6.0",
     "tree-sitter-java>=0.23.5",
+    "tree-sitter-typescript>=0.23.2",
 ]
 
 [project.optional-dependencies]
