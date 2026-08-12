@@ -1,0 +1,606 @@
+{
+  "adrs_index": [],
+  "approvals_index": [],
+  "backlog_order": [
+    "975",
+    "976",
+    "977",
+    "978"
+  ],
+  "dirty": "clean",
+  "dirty_reason": null,
+  "dispatch": {
+    "armed_slice_id": null,
+    "state": "await_dispatch"
+  },
+  "pitch_queue": [
+    "P21",
+    "P22",
+    "P23",
+    "H3-vision",
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11",
+    "P12",
+    "P13",
+    "P14",
+    "P15",
+    "P16",
+    "P17",
+    "P18",
+    "P19",
+    "P20",
+    "H2-dual-store",
+    "H3-barium"
+  ],
+  "pitches": {
+    "H2-dual-store": {
+      "approach": "Postgres inventory schema + graph store per ARCHITECTURE.md. Inventory MCP + Zoekt MCP product surfaces. Shaping scopes first, then build. Optional barium enrichment deferred.",
+      "bet": {
+        "approved_at": "2026-08-08T15:39:59.031919Z",
+        "closed_at": "2026-08-08T15:39:59.031919Z"
+      },
+      "deps": [
+        "P3"
+      ],
+      "done_when": "Postgres 3NF inventory schema + graph persistence schema sketched and accepted; inventory and Zoekt MCP tool contracts sketched; MVP/architecture docs reflect dual-store as current H1 wedge. Barium optional/cut.",
+      "no_gos": "",
+      "problem": "Product inventory + graph stores after path fidelity proves out.",
+      "queue_position": 25,
+      "rabbit_holes": "",
+      "state": "shipped"
+    },
+    "H3-barium": {
+      "approach": "When promoted to H1: define barium attachment model and MCP tools driven by suite pressure.",
+      "bet": null,
+      "deps": [],
+      "done_when": "Attachment model + tools exist with suite-driven proofs, or pitch remains H3 vision until promoted.",
+      "no_gos": "Blocking H1 path/config/harness work; production Zoekt as a substitute for barium.",
+      "problem": "ARCHITECTURE D3 and MCP reserve barium tools, but runtime enrichment is cut/optional; no attachment model until suite pressure demands it.",
+      "queue_position": 26,
+      "rabbit_holes": "Building barium before path/config/harness maturity; speculative runtime instrumentation without eval cases.",
+      "state": "cut"
+    },
+    "H3-vision": {
+      "approach": "Eval-driven, pivot-friendly program graph with honest confidence.",
+      "bet": null,
+      "deps": [],
+      "done_when": "Senior engineer trust on evaluation suite as primary exploration tool.",
+      "no_gos": "",
+      "problem": "Agents need trustworthy HTTP\u2192DB/config path answers on real repos.",
+      "queue_position": 3,
+      "rabbit_holes": "",
+      "state": "shaped"
+    },
+    "P0": {
+      "approach": "Docker compose, Alembic 3NF schema, Python module + CLI, seed P0-P4.",
+      "bet": {
+        "approved_at": "2026-08-08T13:00:38.178328Z",
+        "closed_at": "2026-08-08T13:00:38.178328Z"
+      },
+      "deps": [],
+      "done_when": "`repomagic-shapeup status` and `next` work against live Postgres.",
+      "no_gos": "",
+      "problem": "Need Docker Postgres, shapeup schema, planning module, and seeded plan.",
+      "queue_position": 4,
+      "rabbit_holes": "",
+      "state": "shipped"
+    },
+    "P1": {
+      "approach": "Pin R1-R3, hand-label >=8 cases, control + name-collision or deferral.",
+      "bet": {
+        "approved_at": "2026-08-08T13:08:50.683052Z",
+        "closed_at": "2026-08-08T13:08:50.683052Z"
+      },
+      "deps": [],
+      "done_when": "suite_version bumped; EVALUATION_CASES checklist complete for R1-R3.",
+      "no_gos": "",
+      "problem": "Evaluation cases are candidates without pinned SHAs or hand labels.",
+      "queue_position": 5,
+      "rabbit_holes": "Hand-walking framework paths takes longer than expected.",
+      "state": "shipped"
+    },
+    "P10": {
+      "approach": "Implement config/env heuristics under fixture pressure; deepen R2 envvar/NewPostgreSQL/pool-open and R1 Settings+db consumers; prove config-terminal or toward=config paths; implement G6 heuristics demanded by those cases.",
+      "bet": {
+        "approved_at": "2026-08-09T12:57:57.872177Z",
+        "closed_at": "2026-08-09T12:57:57.872177Z"
+      },
+      "deps": [
+        "P9"
+      ],
+      "done_when": "r2-config-db-open and r1-config-settings have fixture depth + label/path proofs; ENTRY_SINK product tables match implemented config/DB heuristic IDs for this pack.",
+      "no_gos": "Eval harness at scale; Zoekt production; R4/R5; barium; inventory/graph contract extensions beyond labels needed for proofs.",
+      "problem": "SinkKind.CONFIG and MCP toward=config exist, but Go/Python lack config heuristics; suite cases r2-config-db-open and r1-config-settings have incomplete fixtures and no path proofs; documented DB heuristics (pgx_pool_open, etc.) are ahead of code.",
+      "queue_position": 14,
+      "rabbit_holes": "Full pinned R1/R2 repos; production config frameworks beyond suite pressure; numeric confidence overhaul.",
+      "state": "shipped"
+    },
+    "P11": {
+      "approach": "Build suite runner + reporting that loads EVALUATION_CASES, invokes MCP/path queries against fixtures/stores, and produces score reports; optional specialist harness agents later if appetite allows.",
+      "bet": {
+        "approved_at": "2026-08-09T13:05:44.449110Z",
+        "closed_at": "2026-08-09T13:05:44.449110Z"
+      },
+      "deps": [
+        "P10"
+      ],
+      "done_when": "Automated runner scores ready-for-scoring cases with clear hit/miss reporting; docs point agents at the harness entrypoint.",
+      "no_gos": "Zoekt production hardening; barium; inventing new suite repos beyond runner needs.",
+      "problem": "EVALUATION_CASES is a hand-labeled ready-for-scoring instrument with no src/repomagic/eval runner that loads cases and scores MCP output; agents cannot automatically report suite pass/fail at scale.",
+      "queue_position": 15,
+      "rabbit_holes": "Full multi-agent specialist fleet before a working local runner; scoring R4/R5 before those cases exist.",
+      "state": "shipped"
+    },
+    "P12": {
+      "approach": "Harden Zoekt deploy and operator paths beyond local demo: runbook, health/rebuild, clearer not-indexed/Zoekt-down errors. Incremental indexing \u2192 P16; cross-repo/commit-aware search \u2192 P17.",
+      "bet": {
+        "approved_at": "2026-08-09T13:35:00.921769Z",
+        "closed_at": "2026-08-09T13:35:00.921769Z"
+      },
+      "deps": [
+        "P11",
+        "P15"
+      ],
+      "done_when": "Documented operator path beyond local demo; failure surfaces usable by harness HITL; scale/incremental/cross-repo explicitly cut to P16/P17.",
+      "no_gos": "Incremental indexing (P16); cross-repo/commit-aware search (P17); barium; R4/R5 language packs; changing path-tracer core heuristics.",
+      "problem": "Zoekt MCP search/read_chunk works for local deploy but lacks a documented production-ish operator path and honest failure surfaces for missing/stale/unavailable index (harness HITL).",
+      "queue_position": 16,
+      "rabbit_holes": "Replacing Zoekt; building a second search stack; barium attachment; incremental/~1000-repo scale in this bet.",
+      "state": "shipped"
+    },
+    "P13": {
+      "approach": "Ship the deferred contract extensions under suite/operator pressure: inventory tools/models, graph edge types as needed, schema/docs alignment; cut what appetite cannot hold.",
+      "bet": {
+        "approved_at": "2026-08-09T13:35:00.921769Z",
+        "closed_at": "2026-08-09T13:35:00.921769Z"
+      },
+      "deps": [
+        "P12"
+      ],
+      "done_when": "Deferred tools/edges chosen for this bet are implemented with tests and contract docs updated; remainder explicitly cut or left for later bets.",
+      "no_gos": "Barium runtime enrichment; R4/R5 pinning; Zoekt scale work belonging to P12.",
+      "problem": "INVENTORY_MCP, GRAPH_SCHEMA, INVENTORY_SCHEMA, and STAGE_IR defer list_imports, index-run history, eval metadata tools, IMPORTS/CONTAINS/ENTRY_REACHES, GDS, eval tables, numeric confidence, and JSON Schema files.",
+      "queue_position": 17,
+      "rabbit_holes": "Neo4j GDS enterprise features; full JSON Schema for every IR type without consumers.",
+      "state": "shipped"
+    },
+    "P14": {
+      "approach": "Lock R4\u2013R6 repos; reshape conveyor P14\u2192P18\u2192P19\u2192P16\u2192P17; kill H3-barium; seed P18/P19 scopes. Language implementation \u2192 P18/P19.",
+      "bet": {
+        "approved_at": "2026-08-09T13:35:00.921769Z",
+        "closed_at": "2026-08-09T13:35:00.921769Z"
+      },
+      "deps": [
+        "P13"
+      ],
+      "done_when": "R4\u2013R6 pinned in EVALUATION_CASES; P18/P19 seeded; conveyor verified; H3-barium killed; DELIVERY_AND_GAPS and P14_MULTILANG_ENDGAME updated.",
+      "no_gos": "Java/TS/JS stage implementation (P18/P19); Zoekt scale (P16/P17); barium.",
+      "problem": "EVALUATION_CASES deferred R4/R5 without SHAs; old P14 scopes pinned cases without Java/TS/JS language packs on the conveyor; barium lingered as optional deferred work.",
+      "queue_position": 18,
+      "rabbit_holes": "Implementing language packs inside P14 planning bet.",
+      "state": "shipped"
+    },
+    "P15": {
+      "approach": "Cursor-native Explorer/Querier/Evaluator/Supervisor; JSON artifacts under eval/harness/; light Python validate + stop routing; docs for HITL; Labeler human-only in v0.",
+      "bet": {
+        "approved_at": "2026-08-09T13:22:30.875543Z",
+        "closed_at": "2026-08-09T13:22:30.875543Z"
+      },
+      "deps": [
+        "P11"
+      ],
+      "done_when": "Contract doc + artifact schemas + Cursor role rules + repomagic-harness validate/status; one recorded dry-run with correct stop taxonomy; ARCHITECTURE/AGENT_NOTES/MVP understand harness vs product; Shape Up deps make P15 the next bet before P12.",
+      "no_gos": "Product UX multi-agent path answers; barium; R4/R5 suite expansion (P14); Zoekt production hardening implementation (P12) inside this bet.",
+      "problem": "No harness-only improve loop: suite scores exist but agents lack roles, typed handoffs, and a supervisor that HITLs Zoekt/Postgres deficiencies vs graph misses.",
+      "queue_position": 19,
+      "rabbit_holes": "Full multi-agent fleet; LLM auto-patch of Extract/Resolve; product-time orchestration; auto-closing HITL without human.",
+      "state": "shipped"
+    },
+    "P16": {
+      "approach": "Design and ship a cheap reindex/incremental path so ordinary file changes update Zoekt without full multi-repo rebuild.",
+      "bet": {
+        "approved_at": "2026-08-09T13:35:00.921769Z",
+        "closed_at": "2026-08-09T13:35:00.921769Z"
+      },
+      "deps": [
+        "P19"
+      ],
+      "done_when": "Ordinary file changes update Zoekt without full multi-repo rebuild, or explicit cut with decision.",
+      "no_gos": "Cross-repo/commit-aware product features (P17); path-tracer heuristics.",
+      "problem": "Operator Zoekt path fully rebuilds shards via one-shot zoekt-index; no incremental update on ordinary file changes toward multi-repo operability.",
+      "queue_position": 20,
+      "rabbit_holes": "Replacing Zoekt; second search stack; ~1000-repo benchmark theater.",
+      "state": "shipped"
+    },
+    "P17": {
+      "approach": "Extend Zoekt MCP contract and query layer for multi-repo search (repo XOR repos; SearchHit.repo). See docs/P17_ZOEKT_CROSS_REPO.md.",
+      "bet": {
+        "approved_at": "2026-08-09T13:35:00.921769Z",
+        "closed_at": "2026-08-09T13:35:00.921769Z"
+      },
+      "deps": [
+        "P16"
+      ],
+      "done_when": "Cross-repo search shipped with tests and contract docs (scopes 849\u2013852 pattern).",
+      "no_gos": "Commit-aware search (\u2192 P20); zoekt-git-index; incremental indexing (P16); path-tracer heuristics; search-all-indexed with no repo list.",
+      "problem": "MCP search is single-repo (repo:\u2026$ pin); suite/operator pressure needs searching multiple indexed repos in one call.",
+      "queue_position": 21,
+      "rabbit_holes": "Replacing Zoekt; fake commit awareness via HEAD meta stamps.",
+      "state": "shipped"
+    },
+    "P18": {
+      "approach": "Ship stages/java (parse/extract/resolve), Spring entry/sink heuristics, R4 hand-labels, fixture slice, suite.yaml + repomagic-eval proof.",
+      "bet": {
+        "approved_at": "2026-08-09T14:08:06.804258Z",
+        "closed_at": "2026-08-09T14:08:06.804258Z"
+      },
+      "deps": [
+        "P14"
+      ],
+      "done_when": "R4 cases ready-for-scoring with fixtures and honest product proof path, or explicit cut with decision.",
+      "no_gos": "Barium; NestJS; TS/JS (P19); Zoekt scale (P16/P17).",
+      "problem": "No Java tracer stages or eval dispatch; R4 Spring RealWorld is pinned but not suite-ready.",
+      "queue_position": 22,
+      "rabbit_holes": "Full Gradle/build dependency; every Spring variant.",
+      "state": "shipped"
+    },
+    "P19": {
+      "approach": "One TS/JS pipeline (tree-sitter-typescript for .ts/.js); Express/Prisma and classic Express heuristics; R5/R6 labels; name-collision case; fixtures + repomagic-eval proof.",
+      "bet": {
+        "approved_at": "2026-08-09T14:08:06.804258Z",
+        "closed_at": "2026-08-09T14:08:06.804258Z"
+      },
+      "deps": [
+        "P18"
+      ],
+      "done_when": "R5/R6 cases ready-for-scoring including name-collision pressure, with fixtures and scoring, or explicit cut with decision.",
+      "no_gos": "Barium; Java (P18); Zoekt scale (P16/P17).",
+      "problem": "No TS/JS tracer stages; R5 TS and R6 classic JS pins exist but no hand-labels, fixtures, or name-collision case.",
+      "queue_position": 23,
+      "rabbit_holes": "NestJS RealWorld; separate grammars per file extension without need.",
+      "state": "shipped"
+    },
+    "P2": {
+      "approach": "Write MVP.md (wedge, kill criteria, deferrals). Reorganize docs index; add charter/architecture wedge notes; refresh docs/README status.",
+      "bet": {
+        "approved_at": "2026-08-08T13:08:50.683052Z",
+        "closed_at": "2026-08-08T13:08:50.683052Z"
+      },
+      "deps": [],
+      "done_when": "MVP.md merged; docs/README sectioned; charter + architecture include current H1 wedge; planning SoT points to Shape Up CLI.",
+      "no_gos": "",
+      "problem": "Scope creep risk without explicit wedge and circuit breakers.",
+      "queue_position": 6,
+      "rabbit_holes": "",
+      "state": "shipped"
+    },
+    "P20": {
+      "approach": "When pressure demands: zoekt-git-index (or equivalent), commit/revision on MCP search contract, and git-backed read_chunk so search hits and reads stay revision-consistent.",
+      "bet": {
+        "approved_at": "2026-08-09T16:01:06.060417Z",
+        "closed_at": "2026-08-09T16:01:06.060417Z"
+      },
+      "deps": [
+        "P17"
+      ],
+      "done_when": "Commit/revision-aware search + matching read_chunk shipped with tests and contract docs, or explicitly cut/killed.",
+      "no_gos": "Cross-repo search (P17); incremental tree reindex (P16); path-tracer heuristics.",
+      "problem": "Tree zoekt-index has no revision/commit; agents cannot search or read at a historical SHA without a git-backed index path.",
+      "queue_position": 24,
+      "rabbit_holes": "Replacing Zoekt; stamping HEAD SHA in meta without searchable history; search\u2194read revision skew.",
+      "state": "shipped"
+    },
+    "P21": {
+      "approach": "Ship Neo4j :IMPORTS from existing extract/inventory facts; writers + query/MCP surface as needed. :CONTAINS / :ENTRY_REACHES and numeric confidence \u2192 cut or defer.",
+      "bet": {
+        "approved_at": "2026-08-09T16:09:44.416446Z",
+        "closed_at": null
+      },
+      "deps": [
+        "P20"
+      ],
+      "done_when": ":IMPORTS edges written on ingest with tests; graph/query proof; GRAPH_SCHEMA and contract docs updated; cuts recorded.",
+      "no_gos": "GDS; numeric confidence; Labeler fleet (P22); NestJS pack (P23); barium (killed).",
+      "problem": "P13 shipped inventory import facts but cut Neo4j :IMPORTS / :CONTAINS / :ENTRY_REACHES; structure queries cannot traverse import relationships in the graph store.",
+      "queue_position": 0,
+      "rabbit_holes": "Neo4j GDS analytics; full :CONTAINS / :ENTRY_REACHES sprawl; numeric confidence without suite consumers.",
+      "state": "active"
+    },
+    "P22": {
+      "approach": "Add automated Labeler role to dev harness: Cursor rule, typed artifacts, suite-label workflow, dry-run proof via repomagic-harness validate.",
+      "bet": null,
+      "deps": [
+        "P21"
+      ],
+      "done_when": "Labeler harness role + artifacts shipped; validate passes on example; DEV_HARNESS_LOOP and AGENT_NOTES updated.",
+      "no_gos": "LLM auto-patch of Extract/Resolve; product multi-agent answers; NestJS pack (P23); barium (killed).",
+      "problem": "P15 cut automated Labeler at scale; suite labels stay human/HITL only with no Cursor specialist role or typed artifacts for labeling workflow.",
+      "queue_position": 1,
+      "rabbit_holes": "LLM auto-patch of Extract/Resolve; product multi-agent answers; Labeler fleet at enterprise scale.",
+      "state": "shaped"
+    },
+    "P23": {
+      "approach": "Pin NestJS RealWorld repo+SHA (R7); NestJS parse/extract/resolve + entry/sink heuristics; fixture slice; suite wiring; in-memory + Neo4j path proof.",
+      "bet": null,
+      "deps": [
+        "P22"
+      ],
+      "done_when": "R7 cases ready-for-scoring with fixtures and honest product proof path, or explicit cut with decision.",
+      "no_gos": "Barium; extra RealWorld variants; Zoekt scale; changing core path-tracer heuristics for other langs.",
+      "problem": "H1 conveyor covers Go/Python/Java/TS/JS but not NestJS; no R7 suite slot or path-fidelity proof for NestJS RealWorld.",
+      "queue_position": 2,
+      "rabbit_holes": "Extra frameworks beyond NestJS; equal depth on all languages day one; full monorepo build dependency.",
+      "state": "shaped"
+    },
+    "P3": {
+      "approach": "Import-aware resolve, persist, MCP path/callers with confidence; R2/R3 first.\\n\\nVariable scopes when bet:\\n- Same-file control green\\n- Import-aware cross-package edges on R2\\n- Entry + DB sink labels\\n- MCP path tool with confident vs hypothesis\\n- Cut if needed: config sinks, incremental index, second language",
+      "bet": {
+        "approved_at": "2026-08-08T13:08:50.683052Z",
+        "closed_at": "2026-08-08T13:08:50.683052Z"
+      },
+      "deps": [
+        "P1",
+        "P2"
+      ],
+      "done_when": "Go HTTP\u2192DB case hit+clean or honest unresolved; no dual-store requirement.\\n\\nScope 19 (strict import-aware): import proof for confident edges; interface hops honest unresolved. Full R2 create-path hit may require constructor wiring (scope order 9) or hypothesis paths (order 10 / MCP path tool).",
+      "no_gos": "Postgres product inventory schema, Zoekt, barium until suite pressure demands.\\n\\n- Confident unique-implementor matching for interface method calls.",
+      "problem": "Need minimal parse\u2192extract\u2192resolve\u2192MCP path answers before dual-store.",
+      "queue_position": 7,
+      "rabbit_holes": "Framework entry/sink modeling; false high-confidence edges.\\n\\n- Confident unique-implementor / name-only cross-package matching (false high-confidence trap; do not schedule as a scope).",
+      "state": "shipped"
+    },
+    "P4": {
+      "approach": "Framework patterns for R1 login/create paths.",
+      "bet": {
+        "approved_at": "2026-08-08T15:26:30.355470Z",
+        "closed_at": "2026-08-08T15:26:30.355470Z"
+      },
+      "deps": [
+        "P3"
+      ],
+      "done_when": "R1 cases move without high-confidence false edges.",
+      "no_gos": "",
+      "problem": "R1 FastAPI paths need framework-aware resolution after Go wedge.",
+      "queue_position": 8,
+      "rabbit_holes": "",
+      "state": "shipped"
+    },
+    "P5": {
+      "approach": "Alembic + SQLAlchemy for inventory/provenance, Neo4j structure writers, inventory ingest, live inventory + Zoekt MCP handlers per existing contracts; barium cut.",
+      "bet": {
+        "approved_at": "2026-08-08T16:09:43.659479Z",
+        "closed_at": "2026-08-08T16:09:43.659479Z"
+      },
+      "deps": [
+        "H2-dual-store"
+      ],
+      "done_when": "Migrations apply from reference SQL; writers persist inventory + structure/provenance; MCP handlers answer contract examples against local stores; MVP/ARCHITECTURE wedge updated to build status.",
+      "no_gos": "No barium; no FastAPI reopen; no inventing schema entities beyond sketches; Zoekt production hardening cuttable if local search works.",
+      "problem": "Shaped dual-store schemas/contracts are not yet runtime product surfaces.",
+      "queue_position": 9,
+      "rabbit_holes": "",
+      "state": "shipped"
+    },
+    "P6": {
+      "approach": "Thin product path: CLI that runs dual-store ingest + Zoekt index; automated proof that R2 (and control) path answers via store MCP match current in-memory expectations; MVP/ARCHITECTURE wedge update.",
+      "bet": {
+        "approved_at": "2026-08-09T00:24:58.985420Z",
+        "closed_at": "2026-08-09T00:24:58.985420Z"
+      },
+      "deps": [
+        "P5"
+      ],
+      "done_when": "repomagic-ingest persists inventory + structure and indexes Zoekt for one local checkout; MCP path/callers/callees against Neo4j after ingest matches R2 wired hit+clean and control expectations; MVP/ARCHITECTURE current wedge updated; stale P4-deferred language removed.",
+      "no_gos": "No barium; no production Zoekt hardening; no incremental/1000-repo; no name-collision suite; no R4/R5; config-sink pack cuttable; no FastAPI reopen.",
+      "problem": "Dual-store + MCP exist, but an operator cannot index a checkout end-to-end, and path fidelity is not proven through Neo4j on the eval suite.",
+      "queue_position": 10,
+      "rabbit_holes": "",
+      "state": "shipped"
+    },
+    "P7": {
+      "approach": "Deepen chi-sqlx-slice toward suite layering; prove Create (and ideally Get) path hit+clean in-memory and via Neo4j after ingest; update MVP wedge docs.",
+      "bet": {
+        "approved_at": "2026-08-09T00:39:11.269344Z",
+        "closed_at": "2026-08-09T00:39:11.269344Z"
+      },
+      "deps": [
+        "P6"
+      ],
+      "done_when": "In-memory MCP path hit+clean for chi-sqlx Create\u2192\u2026\u2192sqlx insert; same via Neo4j after ingest_repo on fixture; Get/Read covered or explicitly cut; MVP/ARCHITECTURE R3 labels-only language cleared.",
+      "no_gos": "No pinned full go8 smoke as must-have; config-sink pack cuttable; R2 delete/config path cases; name-collision; R4/R5; barium; Zoekt production; multi-repo scale; eval harness at scale.",
+      "problem": "R2/control paths are proven through Neo4j, but R3 (Chi\u2192sqlx)\u2014the remaining Go HTTP\u2192DB suite pressure\u2014is still labels-only; the mini fixture under-models the labeled go8 chain.",
+      "queue_position": 11,
+      "rabbit_holes": "",
+      "state": "shipped"
+    },
+    "P8": {
+      "approach": "Rewrite R3_PATH_FIDELITY to Create-shipped/Get-cut; align ENTRY_SINK tables with implemented heuristic IDs; clarify ready-for-scoring vs product-proven in suite docs; fix test_seed_and_status; optionally stop exporting Stub* from public stages.",
+      "bet": {
+        "approved_at": "2026-08-09T12:04:56.589455Z",
+        "closed_at": "2026-08-09T12:04:56.589455Z"
+      },
+      "deps": [
+        "P7"
+      ],
+      "done_when": "R3_PATH_FIDELITY and ENTRY_SINK match shipped heuristics; EVALUATION_CASES (or suite docs) distinguish labeled vs product-proven; test_seed_and_status passes; Stub* export cleaned or explicitly kept with rationale.",
+      "no_gos": "Config-sink pack; R3 Get/Read product proof; R2 delete path tests; eval harness; Zoekt hardening; R4/R5; barium.",
+      "problem": "After P7, agents are misled by stale R3/ENTRY_SINK docs (Create still described as labels-only), suite ready-for-scoring is conflated with product-proven, and test_seed_and_status fails when all cycles are closed\u2014planning substrate and docs do not match shipped reality.",
+      "queue_position": 12,
+      "rabbit_holes": "Rewriting MVP narrative beyond hygiene; implementing config/Get/delete product work under a docs pitch.",
+      "state": "shipped"
+    },
+    "P9": {
+      "approach": "Prove R2 delete path (memory + Neo4j, must_not InsertTask); deepen chi-sqlx for Get/Read and prove hit+clean memory + Neo4j; deepen slices toward suite expectations as needed.\\n\\nContract: docs/P9_PATH_FIDELITY.md\\n\\nBuild scopes (STOPPED on cycle-7; activate before build \u2014 do not auto-place IN_PROGRESS bet):\\n1. Write P9 path fidelity contract\\n2. R2 delete fixture + proof plan\\n3. R3 Get fixture + proof plan\\n4. Betting-table ready\\n5. R2 delete in-memory proof\\n6. R2 delete Neo4j proof\\n7. chi-sqlx Get/Read fixture deepen\\n8. R3 Get in-memory proof\\n9. R3 Get Neo4j proof\\n10. Suite matrix + deferred-list updates\\n11. P9 done-when check\\n",
+      "bet": {
+        "approved_at": "2026-08-09T12:23:41.956854Z",
+        "closed_at": "2026-08-09T12:23:41.956854Z"
+      },
+      "deps": [
+        "P8"
+      ],
+      "done_when": "r2-http-delete-task-db and r3-http-book-get-store have in-memory and Neo4j hit+clean proofs (or explicit cut with decision); MVP/ARCHITECTURE deferred lists updated.",
+      "no_gos": "Config-sink pack; eval harness at scale; Zoekt production; R4/R5; barium; name-collision suite.",
+      "problem": "Suite cases r2-http-delete-task-db and r3-http-book-get-store are ready-for-scoring but lack automated hit+clean product proof; R3 Get layers are missing from chi-sqlx-slice; R2 delete code exists without dedicated path tests.",
+      "queue_position": 13,
+      "rabbit_holes": "Pinned full go8 smoke; config-sink work; unrelated framework packs.",
+      "state": "shipped"
+    }
+  },
+  "recovery": null,
+  "session_claim": null,
+  "slices": {
+    "975": {
+      "backlog_position": 0,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "docs/P21_GRAPH_IMPORTS.md + GRAPH_SCHEMA/contract delta; appetite cuts for :CONTAINS/:ENTRY_REACHES/GDS.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "done",
+      "title": "P21 design note + GRAPH_SCHEMA delta"
+    },
+    "976": {
+      "backlog_position": 1,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "Write :IMPORTS edges from existing extract/inventory facts during ingest; structure writer tests.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "done",
+      "title": "Neo4j :IMPORTS writers from ingest facts"
+    },
+    "977": {
+      "backlog_position": 2,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "Query layer or MCP surface proving :IMPORTS traversal; integration tests.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "done",
+      "title": "Graph query + MCP proof"
+    },
+    "978": {
+      "backlog_position": 3,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "DELIVERY_AND_GAPS, ARCHITECTURE, CHARTER, GRAPH_SCHEMA pointers; bet shipped.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "Docs closeout P21"
+    },
+    "979": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "DEV_HARNESS_LOOP.md delta: Labeler role, artifacts, suite-label workflow, cuts from P15.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "Labeler harness design note"
+    },
+    "980": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "harness-labeler.mdc + label.json schema; align with repomagic-harness validate.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "Cursor Labeler rule + artifact schema"
+    },
+    "981": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "Example harness run demonstrating Labeler stop; validate passes.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "Dry-run validate path"
+    },
+    "982": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "AGENT_NOTES, DEV_HARNESS_LOOP, ARCHITECTURE pointers; bet shipped.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "Docs closeout P22"
+    },
+    "983": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "EVALUATION_CASES R7 slot + docs/P23_NESTJS_PATH_FIDELITY.md; repo SHA lock.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "Pin R7 NestJS repo + design note"
+    },
+    "984": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "NestJS stages: parse/extract/resolve; entry/sink heuristics for NestJS RealWorld patterns.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "NestJS parse/extract/resolve + heuristics"
+    },
+    "985": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "r7-nestjs-slice fixture; suite.yaml cases; repomagic-eval hooks.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "Fixture slice + suite wiring"
+    },
+    "986": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "MCP path hit+clean in-memory and via Neo4j after ingest on r7-nestjs-slice.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "In-memory + Neo4j path proof"
+    },
+    "987": {
+      "backlog_position": null,
+      "blocked_reason": null,
+      "claimed_at": null,
+      "done_when": "DELIVERY_AND_GAPS, MVP, CHARTER, language matrix; bet shipped.",
+      "evidence_sha": null,
+      "holder": null,
+      "path_hints": [],
+      "state": "open",
+      "title": "Docs closeout P23"
+    }
+  }
+}
