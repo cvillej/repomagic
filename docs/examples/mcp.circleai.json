@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "circleai": {
+      "command": "uv",
+      "args": ["run", "circleai-mcp"],
+      "cwd": "/Users/jfortney/dev/repomagic",
+      "env": {
+        "DATABASE_URL": "postgresql+psycopg://circleai:circleai@localhost:15433/circleai"
+      }
+    }
+  }
+}

@@ -52,13 +52,40 @@ If you believe denormalization, document storage, or other non-3NF relational mo
 2. **Prompt the user** for explicit approval with a short rationale.
 3. Record the decision in circleai (project planning repo) when approved.
 
-## Project planning (circleai)
+## Project planning (CircleAI)
 
-Shape Up project planning moved to the separate **circleai** repository. Repomagic retains only product schemas (`inventory`, `provenance`) and the Neo4j structure store.
+RepoPlan **source of record** is git under [`.circleai/`](../.circleai/) in this repo (migrated from Shape Up Postgres). Do **not** use `repomagic-shapeup next` or markdown roadmaps as authoritative plan state.
 
-- Planning DB and CLI: [circleai](https://github.com/cvillej/circleai)
-- Future: Shape Up MCP server for agent-driven project management (no always-on Cursor rules in repomagic until then)
-- Do not maintain parallel markdown roadmaps as authoritative state in this repo.
+| What | Where |
+|------|-------|
+| Plan SOR | `.circleai/` (pitches, slices, dispatch) |
+| MCP server | [circleai](https://github.com/cvillej/circleai) — run `circleai-mcp` with **`cwd` = this repo** |
+| Agent guide | `~/dev/circleai/docs/agent-intro.md` |
+| Migration map | `~/dev/circleai/docs/shapeup-to-circleai.md` |
+
+### Cursor MCP setup
+
+Merge [docs/examples/mcp.circleai.json](./examples/mcp.circleai.json) into Cursor MCP settings. Point `command`/`args` at your circleai checkout; keep `cwd` on **this repo**.
+
+### Agent loop
+
+1. Call MCP `orient` before product work.
+2. Follow WorkOrder `action` exactly.
+3. When `await_dispatch`: tell the human to run `uv run --directory ~/dev/circleai circleai arm-dispatch --repo . --expected-revision <n>`.
+4. Only call `start_slice` when WorkOrder action is `start_slice` (after human arm).
+
+### Git hooks
+
+One-time per clone (from repo root):
+
+```bash
+uv run --directory ~/dev/circleai circleai hooks install --repo .
+```
+
+### Current focus (post-migration)
+
+Active bet **P21** (Neo4j `:IMPORTS`). Remaining slice **978** — docs closeout (DELIVERY_AND_GAPS, ARCHITECTURE, CHARTER, GRAPH_SCHEMA). Human must **arm** slice 978 before agent implementation.
+
 
 ## Infrastructure
 
